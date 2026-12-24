@@ -574,14 +574,9 @@ public final class Client implements Wayfinder.Bridge {
                 var opt=options[part*rows+i];
                 int x=left+(i%cols)*(block/cols+3),y=start+(i/cols)*pitch;
                 int w=cols==2?block/2-3:block;
-                String label=edit.label(opt);
-                boolean modified=edit.changed(opt);
-                if(found.equals(opt.key()))label="> "+label;
-                button(x,y,16,bh,"‹","Previous value",()->{edit.step(opt,-1);init();});
-                var value=button(x+17,y,w-58,bh,label,opt.help()+" Default: "+opt.values()[0]+".",()->{edit.step(opt,1);init();});
-                if(modified)@gold@
-                var reset=button(x+w-40,y,40,bh,"Reset","Restore "+opt.label()+" to "+opt.values()[0]+".",()->{edit.reset(opt);init();});
-                reset.active=modified;
+                settingRow(this,this::button,edit,opt,x,y,w,bh,found.equals(opt.key()),choice->{
+                    edit.set(opt.key(),choice);init();
+                });
             }
             }
             if(tab==6&&(cols==2||part==1)){

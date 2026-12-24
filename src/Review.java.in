@@ -60,11 +60,7 @@
                 for(int i=0;i<Settings.DISCOVERY.length;i++){
                     var opt=Settings.DISCOVERY[i];
                     int y=38+i*24;
-                    String label=rules().label(opt);
-                    var value=btn(0,y,block-46,19,label,opt.help(),()->change(opt,false));
-                    if(rules().changed(opt))@gold@
-                    var reset=btn(block-44,y,44,19,"Reset","Restore default",()->change(opt,true));
-                    reset.active=rules().changed(opt);
+                    settingRow(this,this::btn,rules(),opt,0,y,block,19,false,choice->change(opt,choice));
                 }
                 return;
             }
@@ -83,14 +79,14 @@
             btn(0,168,65,18,"Previous","",()->{cursor=Math.floorMod(cursor-1,count());init();});
             btn(block-65,168,65,18,"Next","",()->{cursor=(cursor+1)%count();init();});
         }
-        void change(Settings.Opt opt,boolean reset){
+        void change(Settings.Opt opt,String choice){
             if(panel!=null){
-                if(reset)panel.edit.reset(opt);else panel.edit.step(opt,1);
+                panel.edit.set(opt.key(),choice);
                 init();return;
             }
             if(book!=store)return;
             var draft=config.copy();
-            if(reset)draft.reset(opt);else draft.step(opt,1);
+            draft.set(opt.key(),choice);
             if(!draft.save(activeFile)){error="Could not save setting";return;}
             config=draft;
             if(previous instanceof Manager manager&&manager.previous instanceof Panel panel)panel.edit.set(opt.key(),config.get(opt.key()));

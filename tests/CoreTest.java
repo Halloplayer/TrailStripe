@@ -23,6 +23,28 @@ public class CoreTest implements Dial.Canvas {
             assert s.changed(opt)&&s.label(opt).startsWith(opt.label()+": ");
             s.reset(opt);assert !s.changed(opt);
         }
+        // All settings screens share the same ordered choices, directions and reset semantics.
+        for(var opt:Settings.FIELDS.values()){
+            var choices=Settings.choices(opt);
+            assert choices.size()<=21 : "Value picker needs another page: "+opt.key();
+            assert new HashSet<>(choices).size()==choices.size();
+            int last=Integer.MIN_VALUE;
+            for(int i=0;i<choices.size();i++){
+                String choice=choices.get(i);
+                if(choice.matches("-?[0-9]+")){
+                    assert Integer.parseInt(choice)>last:opt.key();
+                    last=Integer.parseInt(choice);
+                }
+                s.set(opt.key(),choice);
+                assert s.label(opt).equals(opt.label()+": "+Settings.display(opt,choice));
+                assert s.adjacent(opt,1).equals(choices.get((i+1)%choices.size()));
+                s.step(opt,-1);
+                assert s.get(opt.key()).equals(choices.get(Math.floorMod(i-1,choices.size())));
+                s.step(opt,1);
+                assert s.is(opt.key(),choice);
+            }
+            s.reset(opt);assert !s.changed(opt)&&s.is(opt.key(),opt.values()[0]);
+        }
         var marker=Waypoints.create("Camp","-13","78","-80","#ffaa00",1,true);
         var data=List.of(new Dial.Point(true,"Alex",9,85,-10,0x5577aa,"skin"),new Dial.Point(false,"Trial Chambers",-20,0,-12,-1,"sprite"),marker.point());
         var path=Files.createTempDirectory("wayfinder-test");

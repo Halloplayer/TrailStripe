@@ -7,6 +7,16 @@ From the repository root, use Python 3.11 or later with JDK 25 and curl on PATH.
 
 The second command checks the packaged resources and version adapters, then compiles and runs the Java assertions against the JAR. The core suite exercises 12,000 HUD layouts, settings resets, marker filtering, world separation, legacy files, death retention, recovery distance, quick marks, focus priority negative portal coordinates, share parsing, groups, friends and ping expiry. It writes its test configuration in a temporary directory.
 
+## Interface consistency on every release
+
+Run these checks on **every version**, including hotfixes. Record the version, GUI scales, screens tested, failures and any untested cases in the release notes or test log.
+
+1. Run `python test.py`. The core suite checks every registered setting for unique choices, numeric order, both directions, wrapping, label formatting, picker capacity and the original default after Reset.
+2. In a disposable world at 960 x 720, compare GUI scales 2 and 3. Resize while a menu is open. Check alignment, readable values and units, hit areas, tooltips, and no overlapping or unreachable controls.
+3. Compare Layout, Navigation and Discovery side by side. Use both arrows, choose a value directly, cancel a choice, and reset. Verify orange text for changes and a disabled Reset at the default. Check that long labels reveal their full text on hover.
+4. Verify Tab, Enter, Escape, Back, Cancel and Save. Confirm changes from J apply on Save and changes from Y discovery settings save immediately. Reopen to check persistence.
+5. Check keybinds, HUD Studio, waypoint lists and editor, review, sharing and import. Exercise empty, crowded, long-name and error states. Check focused markers with boss bars visible. Update screenshots when layouts change.
+
 ## In-game release checks
 
 Use a separate profile with Fabric API, matching game and Java versions and a disposable world. Keep personal profiles and locations outside the repository.

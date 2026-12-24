@@ -1,3 +1,59 @@
+    interface RowButton {
+        Button add(int x,int y,int w,int h,String label,String hint,Runnable action);
+    }
+    static void settingRow(Screen parent,RowButton buttons,Settings settings,Settings.Opt opt,
+            int x,int y,int w,int h,boolean found,java.util.function.Consumer<String> apply){
+        String before=settings.adjacent(opt,-1),after=settings.adjacent(opt,1);
+        String original=opt.values()[0];
+        String full=(found?"> ":"")+settings.label(opt);
+        String label=full;
+        var mc=Minecraft.getInstance();
+        int center=w-82;
+        if(mc.font.width(label)>center-6){
+            String suffix="...: "+Settings.display(opt,settings.get(opt.key()));
+            String name=opt.label();
+            while(!name.isEmpty()&&mc.font.width(name+suffix)>center-6)name=name.substring(0,name.length()-1);
+            label=name+suffix;
+        }
+        buttons.add(x,y,18,h,"<","Previous: "+Settings.display(opt,before),()->apply.accept(before));
+        var value=buttons.add(x+20,y,center,h,label,full+"\nChoose a value. "+opt.help()+"\nDefault: "+Settings.display(opt,original),()->{
+            @show@(new ValuePicker(parent,opt,settings.get(opt.key()),apply));
+        });
+        if(settings.changed(opt))@gold@
+        buttons.add(x+w-60,y,18,h,">","Next: "+Settings.display(opt,after),()->apply.accept(after));
+        var reset=buttons.add(x+w-40,y,40,h,"Reset","Restore "+opt.label()+" to "+Settings.display(opt,original)+".",()->apply.accept(original));
+        reset.active=settings.changed(opt);
+    }
+    public static final class ValuePicker extends WayScreen {
+        final Settings.Opt option;
+        final String selected;
+        final java.util.function.Consumer<String> apply;
+        ValuePicker(Screen source,Settings.Opt opt,String current,java.util.function.Consumer<String> select){
+            super(source,null,opt.label());option=opt;selected=current;apply=select;
+        }
+        @Override public void init(){
+            layout();
+            var options=Settings.choices(option);
+            int cols=options.size()<=7?1:options.size()<=14?2:3;
+            int width=(block+3)/cols;
+            for(int i=0;i<options.size();i++){
+                String choice=options.get(i);
+                String label=Settings.display(option,choice);
+                if(choice.equals(selected))label="> "+label+" <";
+                var value=btn(i%cols*width,44+i/cols*22,width-3,20,label,
+                    choice.equals(option.values()[0])?"Default value":option.label(),()->{
+                        onClose();
+                        if(!choice.equals(selected))apply.accept(choice);
+                    });
+                if(choice.equals(selected))@gold@
+            }
+            btn(0,206,block,19,"Cancel","Return without changing this setting.",this::onClose);
+        }
+        @Override void drawPanel(Surface g){
+            middle(g,option.label(),5,0xffffcd61);
+            middle(g,"Current: "+Settings.display(option,selected)+"   /   Default: "+Settings.display(option,option.values()[0]),23,0xffeeeeee);
+        }
+    }
     public static final class GuideOptions extends WayScreen {
         final Panel panel;
         GuideOptions(Panel p){super(p,null,"Navigation");panel=p;}
@@ -6,12 +62,9 @@
             for(int i=0;i<Settings.GUIDE.length;i++){
                 var opt=Settings.GUIDE[i];
                 int y=26+i*25;
-                String label=panel.edit.label(opt);
-                btn(0,y,18,19,"‹","Previous",()->{panel.edit.step(opt,-1);init();});
-                var value=btn(20,y,block-66,19,label,opt.help(),()->{panel.edit.step(opt,1);init();});
-                if(panel.edit.changed(opt))@gold@
-                var reset=btn(block-44,y,44,19,"Reset","Restore default",()->{panel.edit.reset(opt);init();});
-                reset.active=panel.edit.changed(opt);
+                settingRow(this,this::btn,panel.edit,opt,0,y,block,19,false,choice->{
+                    panel.edit.set(opt.key(),choice);init();
+                });
             }
             btn(0,206,block,19,"Back to settings","",this::onClose);
         }

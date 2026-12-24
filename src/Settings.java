@@ -155,27 +155,37 @@ public final class Settings {
         if(o!=null && (Arrays.asList(o.values).contains(value) ||
             o.values==SWATCHES && value.matches("#[A-Fa-f0-9]{6}")))values.put(key,value);
     }
-    public void step(Opt o,int by){
-        int i=Arrays.asList(o.values).indexOf(get(o.key));
+    // Keep the stored default at values[0] while displaying numbers in ascending order.
+    public static List<String> choices(Opt o){
+        var list=new ArrayList<>(Arrays.asList(o.values));
+        if(list.stream().anyMatch(v->v.matches("-?[0-9]+")))
+            list.sort(Comparator.comparingInt(Settings::order));
+        return list;
+    }
+    private static int order(String v){
+        return switch(v){
+            case "Off"->Integer.MIN_VALUE;
+            case "Full","No Limit","All"->Integer.MAX_VALUE;
+            default->Integer.parseInt(v);
+        };
+    }
+    public String adjacent(Opt o,int by){
+        var options=choices(o);
+        String current=get(o.key);
+        int i=options.indexOf(current);
         if(i<0&&(o.key.equals("margin")||o.key.equals("offset"))){
-            int current=n(o.key),best=by>0?Integer.MAX_VALUE:Integer.MIN_VALUE;
-            for(String v:o.values){
-                int candidate=Integer.parseInt(v);
-                if(by>0&&candidate>current)best=Math.min(best,candidate);
-                if(by<0&&candidate<current)best=Math.max(best,candidate);
-            }
-            if(best==Integer.MAX_VALUE||best==Integer.MIN_VALUE)best=current+by;
-            set(o.key,Integer.toString(best));
-            return;
+            int pos=-Collections.binarySearch(options,current,Comparator.comparingInt(Settings::order))-1;
+            return options.get(Math.floorMod(by>0?pos:pos-1,options.size()));
         }
         if(i<0)i=by>0?-1:0;
-        set(o.key,o.values[Math.floorMod(i+by,o.values.length)]);
+        return options.get(Math.floorMod(i+by,options.size()));
     }
+    public void step(Opt o,int by){set(o.key,adjacent(o,by));}
     public void reset(int page){for(var o:OPT[page])values.put(o.key,o.values[0]);}
     public void reset(Opt o){values.put(o.key,o.values[0]);}
     public boolean changed(Opt o){return !is(o.key,o.values[0]);}
-    public String label(Opt o){
-        String v=get(o.key);
+    public String label(Opt o){return o.label+": "+display(o,get(o.key));}
+    public static String display(Opt o,String v){
         if(o.values==SWATCHES&&v.equals("Theme"))v="Default";
         else if(v.matches("-?[0-9]+"))v+=switch(o.key){
             case "scale","opacity","idle"->"%";
@@ -183,7 +193,7 @@ public final class Settings {
             case "bossGap","minSize","width","size","offset","margin"->" px";
             case "smooth"->" ms";
             case "fade","delay","pingTime"->" s";
-            case "stopRadius","near","shrink","radius","markRange","markArrival","pingRange","recover","arrival","range","mapRange","threshold"->" m";
+            case "recoveryRadius","near","shrink","radius","markRange","markArrival","pingRange","recover","arrival","range","mapRange","threshold"->" m";
             default->"";
         };
         if(v.equals("Both"))v=switch(o.key){
@@ -192,7 +202,7 @@ public final class Settings {
             case "mapLabel"->"Type + distance";
             default->v;
         };
-        return o.label+": "+v;
+        return v;
     }
     private static int index(String[] choices,String value){
         for(int i=0;i<choices.length;i++)if(choices[i].equals(value))return i;

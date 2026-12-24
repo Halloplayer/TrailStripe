@@ -117,9 +117,11 @@
             var mc=Minecraft.getInstance();
             var opt=field();
             String label=panel.edit.label(opt);
-            var value=btn(0,21,block-46,19,label,"Cycle through six HUD colors.",()->{index=(index+1)%6;refresh();});
+            btn(0,21,18,19,"<","Previous color role",()->{index=(index+5)%6;refresh();});
+            var value=btn(20,21,block-82,19,label,"Next color role",()->{index=(index+1)%6;refresh();});
+            btn(block-60,21,18,19,">","Next color role",()->{index=(index+1)%6;refresh();});
             if(panel.edit.changed(opt))@gold@
-            var reset=btn(block-44,21,44,19,"Reset","Restore the theme color.",()->{panel.edit.reset(opt);refresh();});
+            var reset=btn(block-40,21,40,19,"Reset","Restore the theme color.",()->{panel.edit.reset(opt);refresh();});
             reset.active=panel.edit.changed(opt);
             for(int i=0;i<12;i++){
                 String name=Settings.SWATCHES[i];

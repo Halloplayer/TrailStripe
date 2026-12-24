@@ -1,4 +1,4 @@
-# TrailStripe 1.7.1
+# TrailStripe 1.7.2
 
 This standalone client mod supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
@@ -115,7 +115,7 @@ Example message
 
 **Search settings.** Click **Find** in the top left of J, enter a keyword and choose Find. Pick a result to open its tab. A chevron marks the matching option.
 
-![Waypoint settings after a search](docs/waypoints.png)
+![Navigation settings](docs/navigation.png)
 
 
 ## Travel
@@ -125,7 +125,6 @@ Example message
 - Press **J → Keybinds** and assign **Quick waypoint** for a one-press cyan marker. **New waypoint** opens the full editor. Use **Save & close** to apply key changes. On narrow displays the tab is labeled Keys.
 - Death markers use the position observed by the client when it detects death. A server that respawns players instantly may skip this state. Portal targets assume standard Overworld and Nether scaling. Actual portal links can vary.
 
-![Travel settings](docs/options.png)
 
 ## Saved waypoints
 
@@ -137,7 +136,11 @@ Waypoints are local to the profile in config/trailstripe-waypoints. Each singlep
 
 ## Controls and display
 
-Press J for settings. Toggle HUD, New waypoint, Quick waypoint and Temporary ping are unbound by default. Open Keybinds to change all seven shortcuts. Select an action and press a key or mouse button. Esc cancels capture, and Clear unbinds the action. An asterisk warns of shared shortcuts. Save & close applies the changes to Minecraft Controls. In the settings screen, click a value to advance, use the left chevron to go back and hover for descriptions. Save & close writes config/trailstripe.json. Escape discards the current edits. In the Style tab, each color follows the theme until you choose a swatch. Use HUD Studio for exact colors.
+Press J for settings. Toggle HUD, New waypoint, Quick waypoint and Temporary ping are unbound by default. Open Keybinds to change all seven shortcuts. Select an action and press a key or mouse button. Esc cancels capture, and Clear unbinds the action. An asterisk warns of shared shortcuts. Save & close applies the changes to Minecraft Controls. Use the left and right arrows to cycle through choices. Hover over an arrow to preview its value. Click the middle label to choose directly from a list showing the current and default values. Reset restores the default. Save & close writes config/trailstripe.json. Escape discards the current edits. In the Style tab, each color follows the theme until you choose a swatch. Use HUD Studio for exact colors.
+
+![Layout with previous and next buttons](docs/layout.png)
+
+![Choose a HUD scale directly](docs/picker.png)
 
 Maps > Map source defaults to Inventory. It scans the main 36 slots and the offhand every five ticks. Hotbar includes offhand, Held covers both hands, and Off leaves the tooltip setting independent. Only destinations with coordinates on the map item can be tracked. Container contents, hand-drawn markings and player dots rendered only on the map are outside that data. Map center needs the map scale, which may require holding a new map once. Map coordinates are interpreted in the current dimension. Repeated copies of the same destination share one marker.
 

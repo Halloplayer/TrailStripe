@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.2
+
+- Use the left and right arrows in Settings, Navigation and Discovery. Hover to preview the next choice in either direction.
+- Click the setting label to choose a value directly. The picker shows your current value and the default.
+- Cycle numeric choices in ascending order, with the original defaults preserved. Use both arrows to switch color roles in HUD Studio.
+- Add automated setting checks and a recurring visual review to the release checklist.
+
 ## 1.7.1
 
 - Keep target labels clear of the compass when the bar shifts for bosses or raids.
