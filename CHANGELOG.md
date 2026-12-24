@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0
+
+- Added waypoint sharing through the clipboard or an editable chat draft, with preview, dimension checks and duplicate prevention on import.
+- Added custom groups, batch visibility, search, distance sorting and cross-dimension browsing.
+- Added local temporary pings with configurable reach and lifetime. The key starts unbound.
+- Added the Friends player filter, a dedicated Waypoints settings tab and a global settings search.
+- Older saves load into Ungrouped. Back up waypoint files before downgrading, since earlier versions discard group names when saving.
+
 ## 1.3.0
 
 - Added the Travel tab and a Focus button in the waypoint manager.

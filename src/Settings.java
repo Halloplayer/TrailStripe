@@ -7,7 +7,7 @@ import com.google.gson.*;
 import static java.nio.file.StandardCopyOption.*;
 
 public final class Settings {
-    public static final String[] PAGES={"Layout","Compass","Players","Maps","Style","Travel"};
+    public static final String[] PAGES={"Layout","Compass","Players","Maps","Style","Travel","Waypoints"};
     public static final String[] SWATCHES={"Theme","White","Gold","Coral","Rose","Violet","Sky","Mint","Lime","Orange","Cyan","Black"};
     static final int[] RGB={0,0xFFFFFF,0xFFD676,0xFF706A,0xFF85BC,0xBA9BFF,0x74C9FF,0x63F2CD,0xBAEF63,0xFF9C44,0x58F3FF,0x10131C};
     static final int[][] THEMES={
@@ -47,7 +47,7 @@ public final class Settings {
             o("orientation","Rotation","Follow camera rotation, player yaw or lock north in the middle.","Camera|Player|North"),
             on("line","Baseline","Draw a thin rail under the degree ticks.")
         },{
-            o("players","Players","Track visible, living players loaded by the client. Team uses the scoreboard team.","All|Team|Others|Off"),
+            o("players","Players","Track visible, living players loaded by the client. Team uses the scoreboard team.","All|Team|Others|Friends|Off"),
             o("range","Range","Limit distance in blocks. Loaded uses every player the server currently sends.","Loaded|16|32|48|64|96|128|192|256|512"),
             o("playerIcon","Icon","Draw a skin portrait, diamond, square or the first letter of the name.","Head|Diamond|Square|Initial"),
             o("playerLabel","Labels","Choose what is printed below a player marker.","Both|Name|Distance|Off"),
@@ -83,18 +83,42 @@ public final class Settings {
             on("portalGuide","Portal guide","Project a focused waypoint into the other dimension when no local target is focused."),
             on("focusLabel","Focus distance","Reserve one label row for the target even when normal labels are off."),
             o("focusQuick","Focus quick marks","Switch focus to a newly saved quick waypoint.","Off|On")
+        },{
+            on("marks","Show waypoints","Show saved waypoints, including death and portal markers."),
+            o("markLabel","Labels","Choose what appears beneath saved markers.","Both|Name|Distance|Off"),
+            o("markRange","Max distance","Limit ordinary waypoints. Focused destinations remain visible.","All|128|256|512|1000|5000|10000"),
+            o("markArrival","Hide within","Hide ordinary waypoints on arrival without deleting them.","Off|2|4|8|16|32"),
+            o("markIcon","Default icon","Used for newly created and quick waypoints.","Flag|Home|Star|Pickaxe|Gem|Portal|Chest|Skull|Tree|Heart"),
+            o("pingTime","Ping lifetime","Local pings disappear after this many seconds or on leaving the dimension.","15|5|10|30|60|120"),
+            o("pingRange","Ping reach","Target the first solid block in sight within this distance.","128|32|64|256")
         }
     };
     static final Map<String,Opt> FIELDS=new LinkedHashMap<>();
     static {for(var page:OPT) for(var o:page)FIELDS.put(o.key,o);}
     private final Map<String,String> values=new LinkedHashMap<>();
+    private Set<String> friends=Set.of();
+    public void friends(String text){
+        var names=new TreeSet<String>();
+        for(String word:text.split("[, ]+")){
+            if(word.isBlank())continue;
+            if(!word.matches("[a-zA-Z0-9_]{1,16}"))throw new IllegalArgumentException("Enter player names separated by commas");
+            names.add(word.toLowerCase(Locale.ROOT));
+        }
+        if(String.join(", ",names).length()>1024)throw new IllegalArgumentException("Friends list too long");
+        friends=Collections.unmodifiableSet(names);
+        values.put("friendNames",String.join(", ",names));
+    }
+    public String friendNames(){return values.getOrDefault("friendNames","");}
+    public boolean friend(String name){return friends.contains(name.toLowerCase(Locale.ROOT));}
+    public int defaultIcon(){return Arrays.asList(Waypoints.ICONS).indexOf(get("markIcon"));}
     public Settings(){for(var o:FIELDS.values())values.put(o.key,o.values[0]);}
-    public Settings copy(){var s=new Settings();s.values.putAll(values);return s;}
+    public Settings copy(){var s=new Settings();s.values.putAll(values);s.friends=friends;return s;}
     public String get(String key){return values.get(key);}
     public boolean is(String key,String value){return value.equals(get(key));}
     public boolean on(String key){return is(key,"On");}
     public int n(String key){return Integer.parseInt(get(key));}
     public void set(String key,String value){
+        if(key.equals("friendNames")){try{friends(value);}catch(IllegalArgumentException ignored){}return;}
         Opt o=FIELDS.get(key);
         if(o!=null && (Arrays.asList(o.values).contains(value) ||
             o.values==SWATCHES && value.matches("#[A-Fa-f0-9]{6}")))values.put(key,value);
@@ -113,7 +137,8 @@ public final class Settings {
             case "scale","opacity"->"%";
             case "span","ticks"->"°";
             case "width","size","offset","margin"->" px";
-            case "recover","arrival","range","mapRange","threshold"->" m";
+            case "pingTime"->" s";
+            case "markRange","markArrival","pingRange","recover","arrival","range","mapRange","threshold"->" m";
             default->"";
         };
         if(v.equals("Both"))v=switch(o.key){

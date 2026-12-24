@@ -45,6 +45,7 @@ public final class Dial {
                 Math.sqrt(dx*dx+dz*dz+(p.player&&s.is("playerDist","3D")?dy*dy:0));
             if(!custom&&(p.player?(s.is("players","Off")||d>limit(s,"range","Loaded")):
                 (s.is("source","Off")||d>limit(s,"mapRange","All")||(!s.is("arrival","Off")&&d<s.n("arrival")))))continue;
+            if(custom&&!focused(p)&&(d>limit(s,"markRange","All")||(!s.is("markArrival","Off")&&d<s.n("markArrival"))))continue;
             double a=bearing(dx,dz,yaw);
             if(!Double.isFinite(a)||!Double.isFinite(d)||!focused(p)&&s.is("edge","Hide")&&Math.abs(a)>s.n("span")/2.0)continue;
             pins.add(new Pin(p,d,a,(int)Math.round(dy)));
@@ -119,7 +120,7 @@ public final class Dial {
     String label(Pin pin){
         boolean player=pin.point.player;
         boolean custom=pin.point.icon instanceof Waypoints.Mark;
-        String mode=custom?"Both":s.get(player?"playerLabel":"mapLabel");
+        String mode=custom?(focused(pin.point)&&s.on("focusLabel")?"Both":s.get("markLabel")):s.get(player?"playerLabel":"mapLabel");
         String d=Math.round(pin.distance)+"m";
         String t=switch(mode){
             case "Off"->"";
@@ -128,7 +129,7 @@ public final class Dial {
             case "XZ"->coord(pin.point.x)+", "+coord(pin.point.z);
             default->pin.point.name;
         };
-        if(custom&&Math.abs(pin.dy)>=3)t+=" "+(pin.dy>0?"↑":"↓")+Math.abs(pin.dy);
+        if(custom&&!t.isEmpty()&&Math.abs(pin.dy)>=3)t+=" "+(pin.dy>0?"↑":"↓")+Math.abs(pin.dy);
         if(player&&!t.isEmpty()&&Math.abs(pin.dy)>=s.n("threshold")&&!s.is("vertical","Off"))
             t+=" "+(pin.dy>0?"↑":"↓")+(s.is("vertical","Blocks")?Math.abs(pin.dy):"");
         return t;
@@ -194,7 +195,7 @@ public final class Dial {
             if(limit==0)continue;
             String t=label(pin);
             if(t.isEmpty())continue;
-            if(custom&&g.measure(t)>w-4){
+            if(custom&&t.startsWith(p.name)&&g.measure(t)>w-4){
                 String suffix=t.substring(p.name.length());
                 String shortName=p.name;
                 while(shortName.length()>1&&g.measure(shortName+"…"+suffix)>w-4)

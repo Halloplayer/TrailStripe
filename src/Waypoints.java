@@ -43,7 +43,11 @@ public final class Waypoints {
             }
         }
     }
-    public record Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible,boolean focused,long deathTime){
+    public record Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible,boolean focused,long deathTime,String group){
+        public Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible,boolean focused,long deathTime){
+            this(name,x,y,z,rgb,icon,visible,focused,deathTime,"");
+        }
+        public Mark grouped(String folder){return new Mark(name,x,y,z,rgb,icon,visible,focused,deathTime,folder);}
         public Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible){
             this(name,x,y,z,rgb,icon,visible,false,0);
         }
@@ -51,14 +55,17 @@ public final class Waypoints {
             if(name==null||name.isBlank()||name.length()>32||name.chars().anyMatch(Character::isISOControl))
                 throw new IllegalArgumentException("Enter a name of 1 to 32 characters");
             name=name.strip();
+            group=group==null?"":group.strip();
+            if(group.length()>20||group.chars().anyMatch(Character::isISOControl)||group.contains("§"))
+                throw new IllegalArgumentException("Use a group name of up to 20 characters");
             if(Math.abs((long)x)>30000000||Math.abs((long)z)>30000000)
                 throw new IllegalArgumentException("X and Z must be within 30 million blocks");
             if(y!=null&&Math.abs((long)y)>30000000)throw new IllegalArgumentException("Y is out of range");
             if(rgb<0||rgb>0xffffff||icon<0||icon>=ICONS.length)throw new IllegalArgumentException("Invalid icon or color");
         }
         public String xyz(){return x+", "+(y==null?"—":y)+", "+z;}
-        public Mark toggle(){return new Mark(name,x,y,z,rgb,icon,!visible,false,deathTime);}
-        public Mark focus(boolean selected){return new Mark(name,x,y,z,rgb,icon,visible||selected,selected,deathTime);}
+        public Mark toggle(){return new Mark(name,x,y,z,rgb,icon,!visible,false,deathTime,group);}
+        public Mark focus(boolean selected){return new Mark(name,x,y,z,rgb,icon,visible||selected,selected,deathTime,group);}
         public Mark project(String source){
             long tx,tz;
             if(source.equals("minecraft:overworld")){tx=Math.floorDiv(x,8);tz=Math.floorDiv(z,8);}
@@ -91,6 +98,29 @@ public final class Waypoints {
         private boolean deaths;
         public Mark target(){return target;}
         public boolean hasDeaths(){return deaths;}
+        public List<Integer> filtered(String query,String group,boolean nearest,double x,double y,double z){
+            String term=query.strip().toLowerCase(Locale.ROOT);
+            var results=new ArrayList<Integer>();
+            for(int i=0;i<entries.size();i++){
+                Mark m=entries.get(i);
+                if(group!=null&&!group.equalsIgnoreCase(m.group))continue;
+                if((m.name+" "+m.group+" "+ICONS[m.icon]+" "+m.xyz()).toLowerCase(Locale.ROOT).contains(term))results.add(i);
+            }
+            if(nearest)results.sort(Comparator.comparingDouble(i->entries.get(i).distance(x,y,z)));
+            return results;
+        }
+        public void showGroup(String group,boolean show)throws IOException{
+            var list=new ArrayList<>(entries);
+            for(int i=0;i<list.size();i++){
+                var m=list.get(i);
+                if(m.group.equalsIgnoreCase(group)&&m.visible!=show)list.set(i,m.toggle());
+            }
+            persist(list);
+        }
+        public boolean duplicate(Mark incoming){
+            return entries.stream().anyMatch(m->m.x==incoming.x&&m.z==incoming.z&&Objects.equals(m.y,incoming.y)
+                &&m.name.equalsIgnoreCase(incoming.name));
+        }
         public void focus(int index)throws IOException{
             var list=new ArrayList<>(entries);
             for(int i=0;i<list.size();i++){
@@ -99,9 +129,10 @@ public final class Waypoints {
             }
             persist(list);
         }
-        public Mark quick(int x,int y,int z)throws IOException{
+        public Mark quick(int x,int y,int z)throws IOException{return quick(x,y,z,1);}
+        public Mark quick(int x,int y,int z,int icon)throws IOException{
             String name="Mark "+x+", "+z;
-            var mark=new Mark(name,x,y,z,0x54daff,1,true);
+            var mark=new Mark(name,x,y,z,0x54daff,icon,true);
             for(var m:entries)if(m.visible&&m.focus(false).equals(mark))return m;
             change(-1,mark);
             return mark;

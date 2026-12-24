@@ -8,11 +8,11 @@ TrailStripe keeps directions, players and destinations in a narrow compass bar. 
 | --- | --- | --- |
 | 1.2.2 | Baseline | Customize the compass, track nearby players and inventory maps, save waypoints and rebind shortcuts |
 | 1.3.0 | Implemented | Focus a destination, mark the current block instantly, retrace a death and estimate portal coordinates |
-| 1.4.0 | Proposed | Find, organize and share places, ping a target and filter players |
+| 1.4.0 | Implemented | Find, organize and share places, ping a target and filter players |
 | 1.5.0 | Proposed | Adjust the HUD in place and keep it readable in crowded areas |
 | 1.6.0 | Proposed | Estimate travel time, remember useful places and import other waypoint collections |
 
-Later milestones are proposals. Release numbers describe the intended order. There are no scheduled publication dates.
+Milestones after 1.4.0 are proposals. Release numbers describe the intended order. There are no scheduled publication dates.
 
 ## Design rules
 

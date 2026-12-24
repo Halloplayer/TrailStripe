@@ -1,6 +1,6 @@
 public abstract static class WayScreen extends Screen {
         final Screen previous;
-        final Waypoints.Book store;
+        Waypoints.Book store;
         int left,top,block;
         String error="";
         WayScreen(Screen parent,Waypoints.Book store,String title){
@@ -49,61 +49,110 @@ public abstract static class WayScreen extends Screen {
             @superdraw@
             var canvas=new Surface(gui,Minecraft.getInstance());
             drawPanel(canvas);
-            if(store.readOnly())error="Waypoint file unreadable. Editing disabled.";
+            if(store!=null&&store.readOnly())error="Waypoint file unreadable. Editing disabled.";
             if(!error.isEmpty())middle(canvas,fit(canvas,error,block),192,0xffff8888);
         }
     }
+    static List<String> groups(Waypoints.Book data){
+        var names=new TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
+        names.addAll(Navigation.GROUPS);
+        for(var m:data.all())names.add(m.group());
+        names.add("");
+        return List.copyOf(names);
+    }
     public static final class Manager extends WayScreen {
         private int page;
-        private static final int COUNT=5;
-        public Manager(Screen parent,Waypoints.Book store){super(parent,store,"Waypoints");}
-        private int pages(){return Math.max(1,(store.all().size()+COUNT-1)/COUNT);}
+        private static final int COUNT=4;
+        private String folder,query="";
+        private EditBox search;
+        private boolean nearest;
+        private List<Integer> hits=List.of();
+        private final Waypoints.Book home;
+        public Manager(Screen parent,Waypoints.Book data){super(parent,data,"Waypoints");home=data;}
+        private int pages(){return Math.max(1,(hits.size()+COUNT-1)/COUNT);}
+        private void refresh(){
+            page=0;
+            error="";
+            init();
+        }
+        private void dimension(){
+            if(home!=book)return;
+            var dims=new ArrayList<>(List.of("minecraft:overworld","minecraft:the_nether","minecraft:the_end"));
+            if(!dims.contains(home.dimension))dims.add(home.dimension);
+            String next=dims.get((dims.indexOf(store.dimension)+1)%dims.size());
+            store=next.equals(home.dimension)?home:new Waypoints.Book(Wayfinder.POINTS,worldScope,next);
+            folder=null;refresh();
+        }
         @Override public void init(){
             layout();
+            block=Math.min(456,this.WIDTH-16);
+            left=(this.WIDTH-block)/2;
+            if(search!=null)query=search.getValue();
+            var mc=Minecraft.getInstance();
+            var me=mc.player;
+            boolean local=store==book&&me!=null;
+            hits=store.filtered(query,folder,nearest&&local,local?me.getX():0,local?me.getY():0,local?me.getZ():0);
             page=Math.clamp(page,0,pages()-1);
-            btn(0,0,66,19,"+ New","Create a waypoint here or enter coordinates.",()->{
-                var mc=Minecraft.getInstance();@show@(new Editor(this,store,-1));
+            if(local){
+                btn(0,0,45,19,"+ New","Create a waypoint.",()->@show@(new Editor(this,store,-1)));
+                btn(48,0,51,19,"Import","Paste a shared waypoint for review.",()->@show@(new Exchange(this,store,null)));
+            }
+            btn(block-42,0,42,19,"Done","Return to the previous screen.",this::onClose);
+            btn(block-130,0,85,19,dimensionLabel(),"Browse another dimension. Go there to edit its locations.",this::dimension);
+            search=new EditBox(mc.font,left+1,top+24,block-194,17,Component.literal("Find"));
+            search.setMaxLength(48);search.setHint(Component.literal("Name, icon, X/Z"));search.setValue(query);
+            addRenderableWidget(search);
+            btn(block-190,23,36,19,"Find","Search names, groups, icons and coordinates.",this::refresh);
+            var options=groups(store);
+            String title=folder==null?"All groups":folder.isEmpty()?"Ungrouped":folder;
+            btn(block-151,23,81,19,title.length()>12?title.substring(0,11)+"…":title,"Group: "+title+". Click to cycle.",()->{
+                int pos=folder==null?0:options.indexOf(folder)+1;
+                folder=pos==options.size()?null:options.get(pos);refresh();
             });
-            btn(block-66,0,66,19,"Done","Return to the previous screen.",this::onClose);
-            for(int i=0;i<COUNT;i++){
-                final int index=page*COUNT+i;
-                if(index>=store.all().size())break;
+            if(local)btn(block-67,23,67,19,nearest?"Nearest":"Saved","Switch between distance and saved order.",()->{nearest=!nearest;refresh();});
+            if(local&&folder!=null){
+                boolean show=store.all().stream().noneMatch(m->m.group().equalsIgnoreCase(folder)&&m.visible());
+                btn(0,173,82,17,show?"Show group":"Hide group","Apply to every location in this group.",()->{
+                    if(store!=book)return;
+                    try{store.showGroup(folder,show);init();}catch(java.io.IOException e){error="Cannot save group.";}
+                });
+            }
+            for(int i=0;i<COUNT&&page*COUNT+i<hits.size();i++){
+                final int index=hits.get(page*COUNT+i);
                 var entry=store.all().get(index);
-                int y=38+i*30;
-                btn(block-146,y,50,19,entry.focused()?"Unfocus":"Focus","Prioritize this location on the compass.",()->{
-                    if(store!=book){error="World changed. Reopen waypoints.";return;}
-                    try{store.focus(index);init();}catch(java.io.IOException e){error="Cannot save focus.";}
-                });
-                btn(block-94,y,45,19,entry.visible()?"Hide":"Show","Change compass visibility.",()->{
-                    if(saveToDisk(index,entry.toggle()))init();
-                });
-                btn(block-46,y,46,19,"Edit","Edit or delete "+entry.name(),()->{
-                    var mc=Minecraft.getInstance();@show@(new Editor(this,store,index));
-                });
+                int y=50+i*31;
+                if(local){
+                    btn(block-165,y,48,19,entry.focused()?"Unfocus":"Focus","Prioritize "+entry.name(),()->{
+                        if(store!=book)return;
+                        try{store.focus(index);init();}catch(java.io.IOException e){error="Cannot save focus.";}
+                    });
+                    btn(block-115,y,35,19,entry.visible()?"Hide":"Show","Change compass visibility.",()->{
+                        if(saveToDisk(index,entry.toggle()))init();
+                    });
+                    btn(block-78,y,34,19,"Edit","Edit, move or delete "+entry.name(),()->@show@(new Editor(this,store,index)));
+                }
+                btn(block-42,y,42,19,"Share","Preview before copying or sharing "+entry.name(),()->@show@(new Exchange(this,store,entry)));
             }
             if(page>0)btn(0,206,68,19,"Previous","",()->{page--;init();});
             if(page<pages()-1)btn(block-68,206,68,19,"Next","",()->{page++;init();});
         }
         @Override void drawPanel(Surface g){
-            middle(g,"WAYPOINTS",5,0xffffd66b);
-            middle(g,fit(g,dimensionLabel()+"  /  "+store.all().size()+" saved",block),22,0xffd0dbe3);
+            write(g,"WAYPOINTS",(block-31-g.measure("WAYPOINTS"))/2,5,0xffffd66b);
             var me=Minecraft.getInstance().player;
-            if(store.all().isEmpty()){
-                middle(g,"No saved waypoints here yet",88,0xffffffff);
-                middle(g,"Choose + New to mark a location",106,0xffb7c8d6);
+            boolean local=store==book&&me!=null;
+            if(hits.isEmpty())middle(g,store.all().isEmpty()?"No saved waypoints here yet":"No matches. Check search and group.",100,0xffffffff);
+            int w=block-(local?169:46);
+            for(int i=0;i<COUNT&&page*COUNT+i<hits.size();i++){
+                var entry=store.all().get(hits.get(page*COUNT+i));
+                int y=46+i*31,ink=entry.visible()?0xff000000|entry.rgb():0xffa7a7ac;
+                g.rect(left,top+y,w,27,entry.focused()?0xe0443822:0xb0111822);
+                Waypoints.paint(g,left+4,top+y+6,14,entry.icon(),ink);
+                String distance=local?Math.round(entry.distance(me.getX(),me.getY(),me.getZ()))+"m":"";
+                write(g,fit(g,entry.name(),w-28-g.measure(distance)),21,y+3,ink);
+                write(g,distance,w-4-g.measure(distance),y+3,0xffccd5dc);
+                write(g,fit(g,entry.xyz()+(entry.group().isEmpty()?"":" / "+entry.group()),w-25),21,y+15,0xffdfebef);
             }
-            for(int i=0;i<COUNT;i++){
-                int index=page*COUNT+i;
-                if(index>=store.all().size())break;
-                var entry=store.all().get(index);
-                int y=35+i*30,ink=entry.visible()?0xff000000|entry.rgb():0xffa7a7ac;
-                g.rect(left,top+y,block-150,26,entry.focused()?0xe0443822:0xa5111822);
-                Waypoints.paint(g,left+5,top+y+6,14,entry.icon(),ink);
-                String distance=me==null?"":Math.round(entry.distance(me.getX(),me.getY(),me.getZ()))+"m";
-                write(g,fit(g,entry.name(),block-184-g.measure(distance)),24,y+3,ink);
-                write(g,distance,block-155-g.measure(distance),y+3,0xffccd5dc);
-                write(g,fit(g,entry.xyz(),block-180),24,y+15,0xffdfebef);
-            }
+            middle(g,local?hits.size()+" of "+store.all().size()+" saved":"Browsing only",178,0xffd0dbe3);
             if(error.isEmpty()&&store.target()!=null&&config.on("portalGuide")){
                 var target=store.target().project(store.dimension);
                 if(target!=null)middle(g,fit(g,(store.dimension.equals("minecraft:overworld")?"Nether":"Overworld")+" X/Z ~ "+target.x()+", "+target.z(),block),192,0xffcdb2ff);
@@ -111,11 +160,150 @@ public abstract static class WayScreen extends Screen {
             middle(g,"Page "+(page+1)+" / "+pages(),211,0xffdce6ed);
         }
     }
+    public static final class Exchange extends WayScreen {
+        private final Manager manager;
+        private final Waypoints.Mark outgoing;
+        private Navigation.Share preview;
+        private EditBox input;
+        private String status="";
+        Exchange(Manager manager,Waypoints.Book store,Waypoints.Mark outgoing){
+            super(manager,store,"Share waypoint");this.manager=manager;this.outgoing=outgoing;
+        }
+        private void inspect(){
+            error="";preview=null;
+            try{
+                preview=Navigation.Share.parseText(input.getValue());
+                if(!store.dimension.equals(preview.dimension()))error="Travel to the shared dimension before importing.";
+                else if(store.duplicate(preview.mark()))error="Already saved here with this name.";
+            }catch(IllegalArgumentException ex){error=ex.getMessage();}
+            init();
+        }
+        @Override public void init(){
+            layout();
+            var mc=Minecraft.getInstance();
+            if(outgoing==null){
+                String text=input==null?"":input.getValue();
+                input=new EditBox(mc.font,left+2,top+29,block-74,18,Component.literal("Waypoint"));
+                input.setMaxLength(512);input.setHint(Component.literal("Paste [TS1] text here"));input.setValue(text);
+                addRenderableWidget(input);setInitialFocus(input);
+                btn(block-68,28,68,20,"Preview","Check coordinates without saving.",this::inspect);
+                if(preview!=null&&error.isEmpty()){
+                    var shown=preview;
+                    btn(block-106,206,106,19,"Save waypoint","Save locally in this dimension.",()->{
+                        if(!shown.equals(parseCurrent())){inspect();return;}
+                        if(store.duplicate(shown.mark())){error="Already saved.";return;}
+                        if(saveToDisk(-1,shown.mark())){
+                            manager.folder=null;manager.search.setValue("");manager.page=0;manager.nearest=false;onClose();
+                        }
+                    });
+                }
+            }else{
+                try{
+                    preview=new Navigation.Share(store.dimension,outgoing);
+                    String text=preview.text();
+                    btn(block-166,206,68,19,"Copy","Copy the waypoint to your clipboard.",()->{@copy@;status="Copied";});
+                    btn(block-95,206,95,19,"Chat draft","Review in chat. Press Enter yourself to send.",()->{
+                        if(manager.home!=book){error="World changed.";return;}
+                        @show@(@chat@);
+                    });
+                }catch(IllegalArgumentException e){error=e.getMessage();}
+            }
+            btn(0,206,70,19,"Back","Close without saving.",this::onClose);
+        }
+        private Navigation.Share parseCurrent(){
+            try{return Navigation.Share.parseText(input.getValue());}
+            catch(IllegalArgumentException ex){return null;}
+        }
+        @Override void drawPanel(Surface g){
+            middle(g,outgoing==null?"IMPORT WAYPOINT":"SHARE WAYPOINT",6,0xffffd66b);
+            if(preview==null){if(outgoing==null)middle(g,"Copy a [TS1] message and paste it above.",91,0xffdddddd);return;}
+            var m=preview.mark();
+            g.rect(left,top+57,block,93,0xc0111822);
+            Waypoints.paint(g,left+block/2-9,top+63,18,m.icon(),m.rgb());
+            middle(g,fit(g,m.name(),block-12),87,0xff000000|m.rgb());
+            middle(g,m.xyz(),103,0xffffffff);
+            middle(g,fit(g,preview.dimension(),block-12),119,0xffccd5dc);
+            middle(g,Waypoints.ICONS[m.icon()]+"   "+Waypoints.hex(m.rgb()),134,0xffccd5dc);
+            middle(g,outgoing!=null?"Chat draft opens chat. Enter sends it.":"Only save locations you trust.",164,0xffdddddd);
+            middle(g,status,180,0xff80ffbe);
+        }
+    }
+    private static final class FindOptions extends WayScreen {
+        final Panel panel;
+        final boolean friends;
+        EditBox input;
+        int page;
+        FindOptions(Panel panel,boolean friends){
+            super(panel,null,"Settings");this.panel=panel;this.friends=friends;
+        }
+        @Override public void init(){
+            layout();
+            String term=input!=null?input.getValue():friends?panel.edit.friendNames():"";
+            var mc=Minecraft.getInstance();
+            input=new EditBox(mc.font,left+1,top+24,block-62,18,Component.literal("Search"));
+            input.setMaxLength(friends?1024:48);
+            input.setHint(Component.literal(friends?"Alex, Steve":"Setting name or keyword"));
+            input.setValue(term);addRenderableWidget(input);setInitialFocus(input);
+            btn(0,206,70,19,"Back","",this::onClose);
+            if(friends){
+                btn(block-58,23,58,20,"Clear","Remove all names.",()->input.setValue(""));
+                btn(block-96,206,96,19,"Apply","Return to settings. Use Save & close to keep changes.",()->{
+                    try{panel.edit.friends(input.getValue());onClose();}
+                    catch(IllegalArgumentException ex){error=ex.getMessage();}
+                });
+                return;
+            }
+            btn(block-58,23,58,20,"Find","Find settings by name or description.",()->{page=0;init();});
+            String needle=term.strip().toLowerCase(Locale.ROOT);
+            var results=new ArrayList<Runnable>();
+            for(int i=0;i<Settings.OPT.length;i++){
+                for(int j=0;j<Settings.OPT[i].length;j++){
+                    var option=Settings.OPT[i][j];
+                    String label=Settings.PAGES[i]+" / "+option.label();
+                    if((label+" "+option.help()).toLowerCase(Locale.ROOT).contains(needle)){
+                        final int section=i,part=j/6;
+                        int pos=results.size()%6;
+                        results.add(()->btn(0,51+pos*23,block,20,label,option.help(),()->{
+                            panel.tab=section;panel.part=part;panel.found=option.key();onClose();
+                        }));
+                    }
+                }
+            }
+            if("players friends allowlist".contains(needle)){
+                int pos=results.size()%6;
+                results.add(()->btn(0,51+pos*23,block,20,"Players / Edit friends","",()->{
+                    panel.tab=2;panel.part=1;@show@(new FindOptions(panel,true));
+                }));
+            }
+            for(String name:panel.names){
+                if(("keybinds "+name).toLowerCase(Locale.ROOT).contains(needle)){
+                    int pos=results.size()%6;
+                    results.add(()->btn(0,51+pos*23,block,20,"Keybinds / "+name,"",()->{
+                        panel.tab=Panel.KEYS;panel.part=0;onClose();
+                    }));
+                }
+            }
+            if(results.isEmpty())error="No settings match.";
+            else error="";
+            page=Math.min(page,Math.max(0,(results.size()-1)/6));
+            results.stream().skip(page*6).limit(6).forEach(Runnable::run);
+            if(page>0)btn(block-142,206,70,19,"Previous","",()->{page--;init();});
+            if(page*6+6<results.size())btn(block-70,206,70,19,"Next","",()->{page++;init();});
+        }
+        @Override void drawPanel(Surface g){
+            middle(g,friends?"FRIENDS":"FIND SETTINGS",6,0xffffd66b);
+            if(friends){
+                middle(g,"Separate player names with commas.",68,0xffeeeeee);
+                middle(g,"Set Players to Friends to use the list.",84,0xffffd66b);
+                middle(g,"The list is local to this Minecraft profile.",100,0xffcccccc);
+            }
+        }
+    }
     public static final class Editor extends WayScreen {
         private final int index;
         private int icon;
         private boolean visible=true,confirm;
-        private EditBox nameField,fx,fy,fz,hex;
+        private EditBox nameField,fx,fy,fz,hex,folder;
         public Editor(Screen parent,Waypoints.Book store,int index){super(parent,store,"Waypoint editor");this.index=index;}
         private EditBox field(int x,int y,int w,int max,String hint,String value){
             var f=new EditBox(Minecraft.getInstance().font,left+x,top+y,w,18,Component.literal(hint));
@@ -131,9 +319,11 @@ public abstract static class WayScreen extends Screen {
         }
         private void saveMark(){
             try{
-                var entry=Waypoints.create(nameField.getValue(),fx.getValue(),fy.getValue(),fz.getValue(),hex.getValue(),icon,visible);
+                var entry=Waypoints.create(nameField.getValue(),fx.getValue(),fy.getValue(),fz.getValue(),hex.getValue(),icon,visible).grouped(folder.getValue());
                 if(saveToDisk(index,entry)){
-                    if(previous instanceof Manager m&&index<0)m.page=0;
+                    if(previous instanceof Manager m){
+                        m.page=0;m.search.setValue("");m.folder=null;
+                    }
                     onClose();
                 }
             }catch(IllegalArgumentException ex){error=ex.getMessage();}
@@ -153,7 +343,13 @@ public abstract static class WayScreen extends Screen {
             fx=field(0,70,cw,10,"X",x);fy=field(cw+6,70,cw,10,"Optional",y);
             fz=field(2*(cw+6),70,block-2*(cw+6),10,"Z",z);
             hex=field(0,106,65,7,"#RRGGBB",color);
-            if(fresh&&old==null)here();
+            if(fresh&&old==null){here();icon=config.defaultIcon();}
+            String group=fresh?(old!=null?old.group():previous instanceof Manager m&&m.folder!=null?m.folder:""):folder.getValue();
+            folder=field(34,170,block-227,20,"None",group);
+            btn(block-190,169,22,20,">","Cycle groups or type a new group name.",()->{
+                var choices=groups(store);
+                folder.setValue(choices.get((choices.indexOf(folder.getValue())+1)%choices.size()));
+            });
             btn(block-80,35,80,20,"Use current","Fill X, Y and Z with your current block.",this::here);
             for(int i=0;i<10;i++){
                 int j=i,start=71+(block-71)*i/10;
@@ -165,7 +361,7 @@ public abstract static class WayScreen extends Screen {
                 int j=i;
                 btn(i*block/10,143,(i+1)*block/10-i*block/10-1,22,"",Waypoints.ICONS[i],()->icon=j);
             }
-            btn(0,170,102,18,visible?"Visible":"Hidden","Show this marker on your compass.",()->{visible=!visible;init();});
+            btn(block-166,169,62,20,visible?"Visible":"Hidden","Show this marker on your compass.",()->{visible=!visible;init();});
             if(index>=0)btn(block-101,170,101,18,confirm?"Confirm delete":"Delete","Remove this waypoint permanently.",()->{
                 if(!confirm){confirm=true;error="Click Confirm delete to remove this waypoint.";init();}
                 else if(saveToDisk(index,null))onClose();
@@ -182,6 +378,7 @@ public abstract static class WayScreen extends Screen {
             int cw=(block-12)/3;
             write(g,"Name",0,23,0xffedf6ff);
             write(g,"X",0,58,0xffedf6ff);write(g,"Y (optional)",cw+6,58,0xffedf6ff);write(g,"Z",2*(cw+6),58,0xffedf6ff);
+            write(g,"Group",0,175,0xffedf6ff);
             write(g,"Color",0,94,0xffedf6ff);
             write(g,"Icon   "+Waypoints.ICONS[icon],0,131,0xffedf6ff);
             for(int i=0;i<10;i++){
@@ -193,6 +390,6 @@ public abstract static class WayScreen extends Screen {
                 Waypoints.paint(g,left+(a+b)/2-7,top+147,13,i,rgb);
                 if(i==icon)g.rect(left+a,top+164,b-a-1,2,0xff000000|rgb);
             }
-            Waypoints.paint(g,left+block/2-7,top+172,14,icon,rgb);
+            Waypoints.paint(g,left+block-16,top+4,13,icon,rgb);
         }
     }

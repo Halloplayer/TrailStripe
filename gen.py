@@ -96,5 +96,9 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;''',
   code=code.replace("reset.active","reset.field_22763")
  else:
   attr.update(gold="value.setMessage(Component.literal(label).withColor(0xffaa00));",subtitle="mc.options.getBackgroundColor(0.8f)")
+ if i<8:
+  attr.update(ray='me.method_5745(config.n("pingRange"),1.0f,false)',blockHit='hit instanceof class_3965 blockHit && hit.method_17783()==class_239.class_240.field_1332',pos='blockHit.method_17777()',xyz='pos.method_10263(),pos.method_10264(),pos.method_10260()',copy='mc.field_1774.method_1455(text)',chat='new class_408(text'+(',false' if i>=5 else '')+')')
+ else:
+  attr.update(ray='me.pick(config.n("pingRange"),1.0f,false)',blockHit='hit instanceof net.minecraft.world.phys.BlockHitResult blockHit && hit.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK',pos='blockHit.getBlockPos()',xyz='pos.getX(),pos.getY(),pos.getZ()',copy='mc.keyboardHandler.setClipboard(text)',chat='new net.minecraft.client.gui.screens.ChatScreen(text,false)')
  for k,n in attr.items():code=code.replace('@'+k+'@',n.replace('Graphics gui','class_332 gui'))
  return code

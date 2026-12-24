@@ -1,4 +1,4 @@
-# TrailStripe 1.3.0
+# TrailStripe 1.4.0
 
 This standalone client mod supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
@@ -6,14 +6,40 @@ This standalone client mod supports the 15 stable Fabric versions from 1.21.4 th
 
 ![A focused village on the compass](docs/focus.png)
 
-## Travel in 1.3.0
+## New in 1.4.0
+
+**Organize locations with Y.** In the editor, enter a group name or use the arrow to cycle between Bases, Farms, Villages, Portals and existing custom groups. Use **All groups** to cycle filters. With a group selected, **Hide group** or **Show group** changes visibility for all members, including those outside the search results. Hiding a focused location clears its focus.
+
+Type a name, group, icon or coordinate and click **Find**. Clear the field and click **Find** to reset the search. Toggle **Saved** to see the nearest places first. The dimension button browses other dimensions in the same world or server. Visit a dimension to create, import or edit its locations.
+
+![Grouped waypoint manager](docs/manager.png)
+
+**Share a location.** Choose **Share** and review the coordinates. **Copy** puts a readable message on the clipboard. **Chat draft** opens Minecraft chat. Only press Enter if everyone in that chat should see the coordinates. No group, world name or server address is included.
+
+Example message
+
+    [TS1] minecraft:overworld | -16, 62, 250 | #FF5454 | Heart | Red Tower
+
+**Import a location.** Open **Y → Import**, paste the message, click **Preview**, then **Save waypoint**. A tilde means the height was omitted. The name, icon, coordinates and color transfer. The location is saved in this world only. An existing name at the same coordinates blocks a duplicate. Select **Edit** to move an imported marker into a group or delete it.
+
+![A waypoint ready for review](docs/import.png)
+
+**Ping a block.** Assign Temporary ping in **J → Keybinds** and aim at a block. Up to eight local stars can be active. A repeated ping refreshes its timer. They expire after 15 seconds by default and clear on dimension change or disconnect. Change lifetime (5–120 seconds) and reach (32–256 blocks) under **J → Waypoints**. This tab also controls saved marker visibility, labels, range, arrival hiding and the default icon. On small screens the tab is called Marks. Arrival hiding preserves the saved location.
+
+**Choose friends.** Open **J → Players → Edit friends**. On a narrow window use page two. Enter comma-separated Minecraft usernames, click Apply, set Players to Friends and choose Save & close. The list is local to your profile and matches names without regard to case. Visibility, range and sneaking rules still apply. Reset tab on Players clears the list when saved.
+
+**Search settings.** Click **Find** in the top left of J, enter a keyword and choose Find. Pick a result to open its tab. A chevron marks the matching option.
+
+![Waypoint settings after a search](docs/waypoints.png)
+
+
+## Travel
 
 - Press **Y** and select **Focus**. A gold outline marks the active target. Choose **Unfocus** to end navigation. The list shows the estimated X/Z in the paired dimension. A purple portal marker guides you there after crossing dimensions if you have no local focus.
 - Press **J → Travel**. Choose Dim, Priority or Solo for nearby markers. Portal guide and Focus distance are enabled by default. Change Death history from Off to a count to save deaths. Enable Clear deaths within only if you want automatic removal. This uses distance, not item pickup. Save a death marker with Keep permanently to protect it.
-- Press **J → Keybinds** and assign **Quick waypoint** for a one-press cyan flag. **New waypoint** opens the full editor. Use **Save & close** to apply key changes. On narrow displays the tab is labeled Keys.
+- Press **J → Keybinds** and assign **Quick waypoint** for a one-press cyan marker. **New waypoint** opens the full editor. Use **Save & close** to apply key changes. On narrow displays the tab is labeled Keys.
 - Death markers use the position observed by the client when it detects death. A server that respawns players instantly may skip this state. Portal targets assume standard Overworld and Nether scaling. Actual portal links can vary.
 
-![Focus and Nether coordinates](docs/travel.png)
 ![Travel settings](docs/options.png)
 
 ## Saved waypoints
@@ -22,11 +48,11 @@ Press Y and select + New to add a waypoint. The editor starts with the block you
 
 Press Y to open the waypoint manager, or use the Waypoints button in J settings while in a world. You can hide, show, edit, or delete each location. Deleting takes two clicks. Waypoints work independently of inventory maps. The compass uses the Crowding setting in Layout to prioritize markers sharing a bearing. Select Waypoints there to give saved marks priority. Off screen controls edge arrows. Set Label rows to at least one for names.
 
-Waypoints are local to the profile in config/trailstripe-waypoints. Each singleplayer save folder or multiplayer server address and dimension has its own file. Renaming a save folder or changing the address can select a different list. Back up this directory before transferring profiles. The mod does not send waypoints to a server.
+Waypoints are local to the profile in config/trailstripe-waypoints. Each singleplayer save folder or multiplayer server address and dimension has its own file. Renaming a save folder or changing the address can select a different list. Back up this directory before transferring profiles. Waypoints stay local unless you choose to share them.
 
 ## Controls and display
 
-Press J for settings. Toggle HUD, New waypoint and Quick waypoint are unbound by default. Open Keybinds to change all five shortcuts. Select an action and press a key or mouse button. Esc cancels capture, and Clear unbinds the action. An asterisk warns of shared shortcuts. Save & close applies the changes to Minecraft Controls. In the settings screen, click a value to advance, use the left chevron to go back and hover for descriptions. Save & close writes config/trailstripe.json. Escape discards the current edits. In the Style tab, each color follows the theme until you choose a swatch. For exact colors, close Minecraft and put a quoted #RRGGBB string in the panel, text, red, accent, person or destination field in the JSON file.
+Press J for settings. Toggle HUD, New waypoint, Quick waypoint and Temporary ping are unbound by default. Open Keybinds to change all six shortcuts. Select an action and press a key or mouse button. Esc cancels capture, and Clear unbinds the action. An asterisk warns of shared shortcuts. Save & close applies the changes to Minecraft Controls. In the settings screen, click a value to advance, use the left chevron to go back and hover for descriptions. Save & close writes config/trailstripe.json. Escape discards the current edits. In the Style tab, each color follows the theme until you choose a swatch. For exact colors, close Minecraft and put a quoted #RRGGBB string in the panel, text, red, accent, person or destination field in the JSON file.
 
 Maps > Map source defaults to Inventory. It scans the main 36 slots and the offhand every five ticks. Hotbar includes offhand, Held covers both hands, and Off leaves the tooltip setting independent. Only destinations with coordinates on the map item can be tracked. Container contents, hand-drawn markings and player dots rendered only on the map are outside that data. Map center needs the map scale, which may require holding a new map once. Map coordinates are interpreted in the current dimension. Repeated copies of the same destination share one marker.
 

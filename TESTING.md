@@ -5,7 +5,7 @@ From the repository root, use Python 3.11 or later with JDK 25 and curl on PATH.
     python rebuild.py
     python test.py
 
-The second command checks the packaged resources and version adapters, then compiles and runs the Java assertions against the JAR. The core suite exercises 12,000 HUD layouts, settings resets, marker filtering, world separation, legacy files, death retention, recovery distance, quick marks, focus priority and negative portal coordinates. It writes its test configuration in a temporary directory.
+The second command checks the packaged resources and version adapters, then compiles and runs the Java assertions against the JAR. The core suite exercises 12,000 HUD layouts, settings resets, marker filtering, world separation, legacy files, death retention, recovery distance, quick marks, focus priority negative portal coordinates, share parsing, groups, friends and ping expiry. It writes its test configuration in a temporary directory.
 
 ## In-game release checks
 
@@ -18,6 +18,12 @@ Use a separate profile with Fabric API, matching game and Java versions and a di
 5. In a disposable world, set Death history to 3, then test death and respawn. Check the skull coordinates. Keep one marker permanently. Enable proximity cleanup and return to it. Only automatic markers should be removed.
 6. On a private test server, confirm player filters, key conflicts and per-server separation. A server may immediately respawn the client, so test that case separately.
 
+## 1.4.0 verification scope
+
+Two disposable 1.21.4 worlds at GUI scales 2 and 3 exercised a block ping, group editing, visibility, filtering, focus, chat draft opening, import preview, duplicate prevention, settings search and saving friend names. No chat messages were sent. The multiplayer allowlist still needs testing against actual remote players.
+
+For manual checks, import the sample from README twice. The second preview should block saving. Change the dimension and verify the preview refuses to save. Filter the list by icon, hide a match and confirm the correct location changed. Reopen the list after leaving a dimension and confirm that pings have disappeared. Confirm that Friends excludes unknown names and does not reveal invisible or spectator players.
+
 ## 1.3.0 verification scope
 
-The local release build passed 15 headless Fabric checks and the core suite. A Minecraft 1.21.4 singleplayer test exercised quick-save logic, the manager, focus, the travel and keybind screens, and a simulated client health drop. The images in docs are from that test. Live multiplayer, an actual portal crossing and server-driven respawn remain manual checks.
+The local release build passed 15 headless Fabric checks and the core suite. A Minecraft 1.21.4 singleplayer test exercised quick-save logic, the manager, focus, the travel and keybind screens, and a simulated client health drop. The focus screenshot is from that test. Live multiplayer, an actual portal crossing and server-driven respawn remain manual checks.

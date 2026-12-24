@@ -27,5 +27,6 @@
   "wayfinder.target.minecraft.desert_pyramid": "沙漠神殿",
   "wayfinder.target.minecraft.mineshaft": "废弃矿井",
   "wayfinder.target.minecraft.abandoned_camp": "废弃营地",
-  "wayfinder.target.minecraft.warm_ocean_ruins": "暖水海底废墟"
+  "wayfinder.target.minecraft.warm_ocean_ruins": "暖水海底废墟",
+  "key.wayfinder.ping": "临时标记"
 }

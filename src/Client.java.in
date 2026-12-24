@@ -8,7 +8,7 @@ import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 @imports@
 
 public final class Client implements Wayfinder.Bridge {
-    private static KeyMapping settingsKey, toggleKey, listKey, newKey, quickKey;
+    private static KeyMapping settingsKey, toggleKey, listKey, newKey, quickKey, pingKey;
     private static Object waypointLevel;
     static Waypoints.Book book;
     static List<Dial.Point> maps=List.of();
@@ -21,6 +21,7 @@ public final class Client implements Wayfinder.Bridge {
         listKey=key("waypoints",89);
         newKey=key("mark",-1);
         quickKey=key("quick",-1);
+        pingKey=key("ping",-1);
         ClientTickEvents.END_CLIENT_TICK.register(Client::tick);
         registerEvents();
     }
@@ -58,15 +59,17 @@ public final class Client implements Wayfinder.Bridge {
             out.computeIfAbsent(key,unused->new Dial.Point(false,name(p),p.x(),0,p.z(),-1,p));
         }
     }
+    private static String worldScope;
+    static final Navigation.Pings pings=new Navigation.Pings();
     private static Dial.Point projection;
     private static boolean wasDead;
     private static int checkReturn,noticeTicks;
     private static String notice="";
     private static void notifyUser(String message){notice=message;noticeTicks=60;}
     static void updateBook(Minecraft mc){
-        if(mc.level==null||mc.player==null){waypointLevel=null;book=null;projection=null;wasDead=false;noticeTicks=0;return;}
+        if(mc.level==null||mc.player==null){pings.clear();waypointLevel=null;book=null;projection=null;wasDead=false;noticeTicks=0;return;}
         if(waypointLevel==mc.level)return;
-        book=null;
+        pings.clear();book=null;
         var local=mc.getSingleplayerServer();
         var remote=mc.getCurrentServer();
         String scope;
@@ -74,6 +77,7 @@ public final class Client implements Wayfinder.Bridge {
         else if(remote!=null&&@address@!=null&&!@address@.isBlank())scope="server/"+@address@.strip().toLowerCase(Locale.ROOT);
         else if(mc.getConnection()!=null)scope="direct/"+@remote@;
         else return;
+        worldScope=scope;
         book=new Waypoints.Book(Wayfinder.POINTS,scope,@dimension@);
         projection=null;
         String other=switch(book.dimension){
@@ -106,7 +110,7 @@ public final class Client implements Wayfinder.Bridge {
             }
             if(dead||@screen@!=null)return;
             if(quick){
-                var mark=book.quick(x,y,z);
+                var mark=book.quick(x,y,z,config.defaultIcon());
                 if(config.on("focusQuick")&&!mark.focused()){
                     int index=book.all().indexOf(mark);
                     book.focus(index);
@@ -123,8 +127,19 @@ public final class Client implements Wayfinder.Bridge {
             System.err.println("[TrailStripe] "+ex);
         }
     }
+    static void ping(Minecraft mc){
+        var me=mc.player;
+        if(me==null||book==null||@screen@!=null||me.isDeadOrDying()||me.isSpectator())return;
+        var hit=@ray@;
+        if(@blockHit@){
+            var pos=@pos@;
+            pings.put(@xyz@,config.n("pingTime"),System.nanoTime());
+            notifyUser("Ping  /  "+config.n("pingTime")+"s");
+        }else notifyUser("No block in sight");
+    }
     static void tick(Minecraft mc){
         updateBook(mc);
+        while(pingKey.consumeClick())ping(mc);
         boolean quick=false;
         while(quickKey.consumeClick())quick=true;
         travel(mc,quick);
@@ -175,11 +190,13 @@ public final class Client implements Wayfinder.Bridge {
         if(!config.on("enabled"))return;
         var points=new ArrayList<Dial.Point>();
         if(mc.level==waypointLevel&&book!=null){
-            points.addAll(book.points());
-            if(config.on("portalGuide")&&book.target()==null&&projection!=null)points.add(projection);
+            pings.append(points,System.nanoTime());
+            if(config.on("marks"))points.addAll(book.points());
+            if(config.on("marks")&&config.on("portalGuide")&&book.target()==null&&projection!=null)points.add(projection);
         }
         if(mc.level==levelRef)points.addAll(maps);
         if(!config.is("players","Off"))for(var other:mc.level.players()){
+            if(config.is("players","Friends")&&!config.friend(other.getName().getString()))continue;
             if(!Dial.accept(config,other==me,other.isAlive(),other.isSpectator(),other.isInvisible(),
                     other.isShiftKeyDown(),me.isAlliedTo(other)))continue;
             points.add(new Dial.Point(true,other.getName().getString(),other.getX(),other.getY(),other.getZ(),
@@ -216,11 +233,12 @@ public final class Client implements Wayfinder.Bridge {
     public static final class Panel extends Screen{
         private final Screen previous;
         private Settings edit=config.copy();
-        private int tab,part,tabY,block,left,top,pitch,bh;
+        private String found="";
+        private int tab,part,tabY,block,left,top,pitch,bh,underline,lineWidth;
         private boolean failed;
         private static final int KEYS=Settings.PAGES.length, TABS=KEYS+1;
-        private final KeyMapping[] actions={settingsKey,toggleKey,listKey,newKey,quickKey};
-        private final String[] names={"Open settings","Toggle HUD","Manage waypoints","New waypoint","Quick waypoint"};
+        private final KeyMapping[] actions={settingsKey,toggleKey,listKey,newKey,quickKey,pingKey};
+        private final String[] names={"Open settings","Toggle HUD","Manage waypoints","New waypoint","Quick waypoint","Temporary ping"};
         private final InputKey[] pending=new InputKey[actions.length];
         private int listening=-1;
         private InputKey current(KeyMapping action){return InputApi.getKey(action.saveString());}
@@ -278,7 +296,7 @@ public final class Client implements Wayfinder.Bridge {
         }
         private void resetPage(){
             if(tab==KEYS)for(int i=0;i<actions.length;i++)pending[i]=actions[i].getDefaultKey();
-            else edit.reset(tab);
+            else {edit.reset(tab);if(tab==2)edit.friends("");}
             init();
         }
         public Panel(Screen previous){super(Component.literal("TrailStripe"));this.previous=previous;for(int i=0;i<actions.length;i++)pending[i]=current(actions[i]);}
@@ -299,11 +317,21 @@ public final class Client implements Wayfinder.Bridge {
             int tabsY=Math.min(164,sh-rows*pitch-47);
             top=Math.max(2,(sh-(tabsY+rows*pitch+43))/2);
             tabY=top+tabsY;
+            String[] headers=Arrays.copyOf(Settings.PAGES,TABS);
+            headers[KEYS]=block<357?"Keys":"Keybinds";
+            if(block<357)headers[6]="Marks";
+            var font=Minecraft.getInstance().font;
+            int extra=block;
+            for(String title:headers)extra-=font.width(title);
+            int cursor=0;
             for(int i=0;i<TABS;i++){
                 final int page=i;
-                int a=block*i/TABS,b=block*(i+1)/TABS;
-                var tabButton=button(left+a,tabY,b-a-1,18,i==KEYS?(block<357?"Keys":"Keybinds"):Settings.PAGES[i],"",()->{tab=page;part=0;init();});
+                int a=cursor;
+                cursor+=font.width(headers[i])+extra*(i+1)/TABS-extra*i/TABS;
+                int b=cursor;
+                var tabButton=button(left+a,tabY,b-a-1,18,headers[i],"",()->{tab=page;part=0;found="";init();});
                 tabButton.active=i!=tab;
+                if(i==tab){underline=a;lineWidth=b-a-1;}
             }
             int start=tabY+21;
             if(cols==2)part=0;
@@ -317,12 +345,23 @@ public final class Client implements Wayfinder.Bridge {
                 int w=cols==2?block/2-3:block;
                 String label=edit.label(opt);
                 boolean modified=edit.changed(opt);
+                if(found.equals(opt.key()))label="> "+label;
                 button(x,y,16,bh,"‹","Previous value",()->{edit.step(opt,-1);init();});
                 var value=button(x+17,y,w-58,bh,label,opt.help()+" Default: "+opt.values()[0]+".",()->{edit.step(opt,1);init();});
                 if(modified)@gold@
                 var reset=button(x+w-40,y,40,bh,"Reset","Restore "+opt.label()+" to "+opt.values()[0]+".",()->{edit.reset(opt);init();});
                 reset.active=modified;
             }
+            }
+            if(tab==2&&(cols==2||part==1)){
+                int y=start+(cols==2?5:4)*pitch,w=cols==2?block/2-3:block;
+                String label="Edit friends ("+(edit.friendNames().isEmpty()?0:edit.friendNames().split(",").length)+")";
+                var value=button(left,y,w-42,bh,label,"Choose names and set Players to Friends.",()->{
+                    var mc=Minecraft.getInstance();@show@(new FindOptions(this,true));
+                });
+                if(!edit.friendNames().isEmpty())@gold@
+                var reset=button(left+w-40,y,40,bh,"Reset","Clear the list.",()->{edit.friends("");init();});
+                reset.active=!edit.friendNames().isEmpty();
             }
             int footer=start+rows*pitch+1;
             int k=(block-8)/3;
@@ -331,7 +370,10 @@ public final class Client implements Wayfinder.Bridge {
             button(left+2*k+8,footer,block-2*k-8,18,"Save & close","Apply and save your changes.",()->{
                 if(edit.save(Wayfinder.FILE)){saveKeys();config=edit;cooldown=0;onClose();}else failed=true;
             });
-            if(cols==1&&tab!=KEYS&&Settings.OPT[tab].length>rows)button(left,top,82,16,part==0?"Next  1/2 >":"< Back  2/2","Switch pages of this tab.",()->{part=1-part;init();});
+            if(cols==1&&tab!=KEYS&&Settings.OPT[tab].length>rows)button(left,top,45,16,part==0?"1/2 >":"< 2/2","Switch pages of this tab.",()->{part=1-part;init();});
+            button(left+(cols==1&&tab!=KEYS&&Settings.OPT[tab].length>rows?47:0),top,45,16,"Find","Search all settings.",()->{
+                var mc=Minecraft.getInstance();@show@(new FindOptions(this,false));
+            });
             if(book!=null)button(left+block-73,top,73,16,"Waypoints","Manage saved locations here.",()->{
                 var mc=Minecraft.getInstance();if(book!=null)@show@(new Manager(this,book));
             });
@@ -351,16 +393,16 @@ public final class Client implements Wayfinder.Bridge {
             preview.add(new Dial.Point(true,"Alex",Math.sin(a)*14,72,-Math.cos(a)*14,0x77ddff,mc.player));
             preview.add(new Dial.Point(false,"Treasure",Math.sin(b)*96,0,-Math.cos(b)*96,-1,null));
             int previewHeight=(edit.is("heading","Off")?19:30)+edit.n("size")+3+(edit.n("rows")==0?0:12)+(edit.is("coords","Off")?0:12);
-            float scale=Math.min(edit.n("scale")/100f,(tabY-top-21f)/previewHeight);
+            float scale=Math.min(edit.n("scale")/100f,(tabY-top-(tab==KEYS?34f:21f))/previewHeight);
             drawScaled(gui,mc,edit,0,64,0,angle-180,preview,top+18,scale);
             if(tab==KEYS){
                 String help=listening<0?"Select a key. * Shared shortcut (hover for details).":"Press a key or mouse button. Esc cancels.";
 
-                canvas.text(help,(this.WIDTH-canvas.measure(help))/2,tabY+21+pitch*5+4,0xffffffff,true);
+                canvas.text(help,(this.WIDTH-canvas.measure(help))/2,tabY-12,0xffffffff,true);
 
             }
-            int tw=block/TABS;
-            canvas.rect(left+tab*block/TABS,tabY+18,tw-1,2,edit.rgb("accent",3));
+
+            canvas.rect(left+underline,tabY+18,lineWidth,2,edit.rgb("accent",3));
         }
     }
 }

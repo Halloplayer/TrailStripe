@@ -86,6 +86,40 @@ public class CoreTest implements Dial.Canvas {
         assert s.save(file);
         assert Settings.read(file).is("source","Off")&&Settings.read(file).rgb("person",4)==0xff12a4bc;
         s=new Settings();
+        var sharing=new Waypoints.Book(path,"share","minecraft:overworld");
+        var tower=Waypoints.create("Keep | West","-252","","19","#ffee00",5,true);
+        var shared=new Navigation.Share(sharing.dimension,tower);
+        assert Navigation.Share.parseText("<Alex> "+shared.text()).equals(shared);
+        assert Navigation.Share.parseText(new Navigation.Share(sharing.dimension,marker).text()).mark().equals(marker);
+        for(var bad:List.of("","/op Alex",shared.text()+"\n/invalid",shared.text().replace("-252","30000001"),
+                shared.text().replace("Portal","Bad"),shared.text().replace("minecraft:overworld","wrong"),"a".repeat(513))){
+            try{Navigation.Share.parseText(bad);throw new AssertionError(bad);}catch(IllegalArgumentException expected){}
+        }
+        sharing.change(-1,tower.grouped("Bases"));
+        sharing.change(-1,marker.grouped("Forests"));
+        assert sharing.duplicate(tower);
+        assert sharing.filtered("portal","bases",false,0,0,0).equals(List.of(1));
+        assert sharing.filtered("",null,true,-252,54,19).equals(List.of(1,0));
+        sharing.focus(1);sharing.showGroup("Bases",false);
+        assert sharing.target()==null&&sharing.points().size()==1;
+        sharing.showGroup("bases",true);
+        var reload=new Waypoints.Book(path,"share","minecraft:overworld");
+        assert reload.all().get(1).group().equals("Bases")&&reload.points().size()==2;
+        String before=Files.readString(sharing.file);
+        var pings=new Navigation.Pings();
+        pings.put(1,2,3,5,0);pings.put(1,2,3,5,1);
+        var live=new ArrayList<Dial.Point>();pings.append(live,5_000_000_000L);assert live.size()==1;
+        live.clear();pings.append(live,5_000_000_001L);assert live.isEmpty();
+        for(int i=0;i<10;i++)pings.put(i,1,1,1,0);
+        pings.append(live,2);assert live.size()==8;
+        pings.clear();live.clear();pings.append(live,3);assert live.isEmpty()&&before.equals(Files.readString(sharing.file));
+        var opts=new Settings();opts.friends("Alex, Steve, alex");opts.set("players","Friends");
+        assert opts.friend("ALEX")&&!opts.friend("Alice")&&opts.friendNames().equals("alex, steve");
+        assert opts.save(path.resolve("options.json"));
+        assert Settings.read(path.resolve("options.json")).friend("Steve");
+        var draft=opts.copy();draft.friends("");assert opts.friend("alex")&&!draft.friend("alex");
+        opts.set("markRange","128");assert Dial.arrange(opts,List.of(tower.point()),0,0,0,0).isEmpty();
+        assert Dial.arrange(opts,List.of(tower.focus(true).point()),0,0,0,0).size()==1;
         Random rng=new Random(234);
         for(int i=0;i<12000;i++){
             for(var page:Settings.OPT)for(var o:page)s.set(o.key(),o.values()[rng.nextInt(o.values().length)]);
