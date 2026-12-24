@@ -5,6 +5,7 @@ def gen(v):
  i=vs.index(v)
  code=Path('src/Client.java.in').read_text(encoding='utf-8').replace('VERSION','v'+v.replace('.','_')).replace('@wayScreens@',Path('src/WayScreens.java.in').read_text(encoding='utf8'))
  code=code.replace('@review@',Path('src/Review.java.in').read_text(encoding='utf8'))
+ code=code.replace('@guideScreens@',Path('src/GuideScreens.java.in').read_text(encoding='utf8'))
  code=code.replace('@studio@',Path('src/Studio.java.in').read_text(encoding='utf8'))
  if i<5:
   events="""@Override public boolean method_25404(int key,int scan,int mods){
@@ -122,5 +123,10 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;''',
   attr.update(look='mc.field_1765',feet='me.method_24515()',blockName='class_7923.field_41175.method_10221(mc.field_1687.method_8320(pos).method_26204()).toString()')
  else:
   attr.update(look='mc.hitResult',feet='me.blockPosition()',blockName='net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(pos).getBlock()).toString()')
+ if i<8:
+  click='new class_2558(class_2558.class_2559.field_21462,text)' if i==0 else 'new class_2558.class_10606(text)'
+  attr.update(linkEvent=click,styleClick='((class_2583)style).method_10970()',senderId='sender.getId()' if i<5 else 'sender.id()',chatLink='mc.field_1705.method_1743().method_1812(class_2561.method_43470(label).method_54663(0xffcc66).method_27694(style->style.method_10958(event)))',viewCam='mc.field_1773.method_19418()',eye='cam.'+('method_19326()' if i<7 else 'method_71156()'),viewArgs='eye.field_1352,eye.field_1351,eye.field_1350,cam.method_19330(),cam.method_19329(),mc.field_1690.method_41808().method_41753()')
+ else:
+  attr.update(linkEvent='new net.minecraft.network.chat.ClickEvent.CopyToClipboard(text)',styleClick='((net.minecraft.network.chat.Style)style).getClickEvent()',senderId='sender.id()',chatLink='mc.player.sendSystemMessage(Component.literal(label).withColor(0xffcc66).withStyle(style->style.withClickEvent(event)))',viewCam='mc.gameRenderer.'+('getMainCamera()' if i<11 else 'mainCamera()'),eye='cam.position()',viewArgs='eye.x,eye.y,eye.z,cam.yRot(),cam.xRot(),mc.options.fov().get()')
  for k,n in attr.items():code=code.replace('@'+k+'@',n.replace('Graphics gui','class_332 gui'))
  return code

@@ -14,6 +14,7 @@ TrailStripe keeps directions, players and destinations in a narrow compass bar. 
 | 1.5.1 | Implemented | Move the compass below visible boss and raid bars |
 | 1.6.0 | Implemented | Estimate travel time, remember useful places and import other waypoint collections |
 | 1.6.1 | Implemented | Find discovery rules, review locations, confirm preset replacements and keep focused icons visible |
+| 1.7.0 | Implemented | Review the newest suggestion, open shared waypoints in chat, follow a target beacon, recover after death and set waypoint timers |
 
 No further feature release has been scheduled. Release numbers describe the intended order. There are no scheduled publication dates.
 
@@ -76,4 +77,4 @@ GitHub Actions builds and tests main, pull requests and manual runs. New version
 
 ### Next steps
 
-Decide on licensing before making the repository public. Ask bug reporters for Minecraft, Java, Fabric Loader and Fabric API versions and a redacted log.
+Ask bug reporters for Minecraft, Java, Fabric Loader and Fabric API versions and a redacted log.

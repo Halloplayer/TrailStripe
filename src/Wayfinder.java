@@ -13,9 +13,11 @@ public final class Wayfinder implements ClientModInitializer {
     public static Settings config=Settings.read(FILE);
     public interface Bridge {
         void start();
+        boolean click(Object style);
         Object settings(Object previous);
     }
     private static Bridge bridge;
+    public static boolean openLink(Object style){return style!=null&&bridge!=null&&bridge.click(style);}
     public static Bridge bridge(){
         if(bridge==null)try{
             String v=FabricLoader.getInstance().getModContainer("minecraft").orElseThrow().getMetadata().getVersion().getFriendlyString();

@@ -111,6 +111,12 @@ public abstract static class WayScreen extends Screen {
                 folder=pos==options.size()?null:options.get(pos);refresh();
             });
             if(local)btn(block-67,23,67,19,nearest?"Nearest":"Saved","Switch between distance and saved order.",()->{nearest=!nearest;refresh();});
+            if(local&&(guide.recovering()||store.latestDeath()!=null))
+                btn(block-96,173,96,17,guide.recovering()?"End recovery":"Last death","Toggle guidance to your last visible death.",()->{
+                    if(store!=book)return;
+                    if(guide.recovering())endRecovery();else guide.recover(store.latestDeath());
+                    init();
+                });
             if(local&&folder!=null){
                 boolean show=store.all().stream().noneMatch(m->m.group().equalsIgnoreCase(folder)&&m.visible());
                 btn(0,173,82,17,show?"Show group":"Hide group","Apply to every location in this group.",()->{
@@ -125,7 +131,7 @@ public abstract static class WayScreen extends Screen {
                 if(local){
                     btn(block-165,y,48,19,entry.focused()?"Unfocus":"Focus","Prioritize "+entry.name(),()->{
                         if(store!=book)return;
-                        try{store.focus(index);init();}catch(java.io.IOException e){error="Cannot save focus.";}
+                        try{store.focus(index);endRecovery();init();}catch(java.io.IOException e){error="Cannot save focus.";}
                     });
                     btn(block-115,y,35,19,entry.visible()?"Hide":"Show","Change compass visibility.",()->{
                         if(saveToDisk(index,entry.toggle()))init();
@@ -149,6 +155,7 @@ public abstract static class WayScreen extends Screen {
                 g.rect(left,top+y,w,27,entry.focused()?0xe0443822:0xb0111822);
                 Waypoints.paint(g,left+4,top+y+6,14,entry.icon(),ink);
                 String distance=local?Math.round(entry.distance(me.getX(),me.getY(),me.getZ()))+"m":"";
+                if(entry.expiresAt()>0)distance="~"+Math.max(1,(entry.expiresAt()-System.currentTimeMillis()+59999)/60000)+"m left";
                 write(g,fit(g,entry.name(),w-28-g.measure(distance)),21,y+3,entry.visible()?0xfff6f7fa:ink);
                 write(g,distance,w-4-g.measure(distance),y+3,0xffccd5dc);
                 write(g,fit(g,entry.xyz()+(entry.group().isEmpty()?"":" / "+entry.group()),w-25),21,y+15,0xffdfebef);
@@ -187,6 +194,11 @@ public abstract static class WayScreen extends Screen {
                 input=new EditBox(mc.font,left+2,top+29,block-74,18,Component.literal("Waypoint"));
                 input.setMaxLength(512);input.setHint(Component.literal("Paste [TS1] text here"));input.setValue(text);
                 addRenderableWidget(input);setInitialFocus(input);
+                if(preview==null||!error.isEmpty())btn((block-105)/2,206,105,19,"Paste & preview","Read a copied waypoint without saving it.",()->{
+                    String message=@paste@;
+                    if(message==null||message.length()>512){error="Copy a single waypoint first.";return;}
+                    input.setValue(message);inspect();
+                });
                 btn(block-68,28,68,20,"Preview","Check coordinates without saving.",this::inspect);
                 if(preview!=null&&error.isEmpty()){
                     var shown=preview;
@@ -278,6 +290,13 @@ public abstract static class WayScreen extends Screen {
                     results.add(()->btn(0,51+pos*23,block,20,label,opt.help(),()->@show@(new Review(panel))));
                 }
             }
+            for(var opt:Settings.GUIDE){
+                String label="Navigation / "+opt.label();
+                if((label+" "+opt.help()).toLowerCase(Locale.ROOT).contains(needle)){
+                    int pos=results.size()%6;
+                    results.add(()->btn(0,51+pos*23,block,20,label,opt.help(),()->@show@(new GuideOptions(panel))));
+                }
+            }
             if("players friends allowlist".contains(needle)){
                 int pos=results.size()%6;
                 results.add(()->btn(0,51+pos*23,block,20,"Players / Edit friends","",()->{
@@ -311,6 +330,8 @@ public abstract static class WayScreen extends Screen {
     public static final class Editor extends WayScreen {
         private final int index;
         private int icon;
+        private int timer;
+        private final int[] minutes={0,5,15,30,60,180,1440};
         private boolean visible=true,confirm;
         private EditBox nameField,fx,fy,fz,hex,folder;
         public Editor(Screen parent,Waypoints.Book store,int index){super(parent,store,"Waypoint editor");this.index=index;}
@@ -329,6 +350,8 @@ public abstract static class WayScreen extends Screen {
         private void saveMark(){
             try{
                 var entry=Waypoints.create(nameField.getValue(),fx.getValue(),fy.getValue(),fz.getValue(),hex.getValue(),icon,visible).grouped(folder.getValue());
+                if(timer<0)entry=entry.until(store.all().get(index).expiresAt());
+                else if(timer>0)entry=entry.until(System.currentTimeMillis()+minutes[timer]*60000L);
                 if(saveToDisk(index,entry)){
                     if(previous instanceof Manager m){
                         m.page=0;m.search.setValue("");m.folder=null;
@@ -341,7 +364,7 @@ public abstract static class WayScreen extends Screen {
             layout();
             boolean fresh=nameField==null;
             var old=index<0?null:store.all().get(index);
-            if(fresh&&old!=null){icon=old.icon();visible=old.visible();}
+            if(fresh&&old!=null){icon=old.icon();visible=old.visible();if(old.expiresAt()>0)timer=-1;}
             String n=fresh?(old==null?"":old.name()):nameField.getValue();
             String x=fresh?(old==null?"":Integer.toString(old.x())):fx.getValue();
             String y=fresh?(old==null||old.y()==null?"":Integer.toString(old.y())):fy.getValue();
@@ -359,6 +382,7 @@ public abstract static class WayScreen extends Screen {
                 var choices=groups(store);
                 folder.setValue(choices.get((choices.indexOf(folder.getValue())+1)%choices.size()));
             });
+            btn(block-128,15,128,17,"Expires: "+(timer<0?"Keep timer":timer==0?"Never":minutes[timer]+" min"),"Real-world time, including time offline.",()->{timer=(timer+1)%minutes.length;init();});
             btn(block-80,35,80,20,"Use current","Fill X, Y and Z with your current block.",this::here);
             for(int i=0;i<10;i++){
                 int j=i,start=71+(block-71)*i/10;
@@ -399,6 +423,6 @@ public abstract static class WayScreen extends Screen {
                 Waypoints.paint(g,left+(a+b)/2-7,top+147,13,i,rgb);
                 if(i==icon)g.rect(left+a,top+164,b-a-1,2,0xff000000|rgb);
             }
-            Waypoints.paint(g,left+block-16,top+4,13,icon,rgb);
+            Waypoints.paint(g,left+block-16,top+1,13,icon,rgb);
         }
     }

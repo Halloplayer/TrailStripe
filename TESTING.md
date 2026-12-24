@@ -56,3 +56,11 @@ In a disposable client world, add one standard boss event and then two more. Che
 2. Use Find to open Lodestones, change the rule, return and cancel. Check the original rule. Open the same rule from Waypoints, save and check the new value.
 3. Save a preset twice. Confirm Replace appears before the occupied slot is written. Switch profiles and check that returning restores unsaved edits.
 4. Check grouped markers, long coordinates, dragged offsets, and empty input paths. Repeat the UI checks at GUI scales 2 and 3.
+
+## 1.7.0 navigation and sharing
+
+- Queue two different discoveries. Press M while the second prompt is visible. Check that the second location opens. Dismiss it, wait eight seconds and verify M does nothing. Confirm the first remains under Y → Review.
+- Rebind Review suggestion, then clear it. Check the prompt and the manual review path in each case.
+- Have a friend send a shared waypoint. Check the local button, Back to chat, Save waypoint and Save & focus. Verify ordinary chat links still work. Try another dimension, duplicates, disabled chat links and a client without TrailStripe.
+- Focus a location and turn away. Check the beacon and edge arrow. Record a death and verify recovery restores the previous focus inside the selected radius.
+- Create a timed waypoint and a permanent waypoint. Reopen the world after the timer expires and check that only the permanent one remains.

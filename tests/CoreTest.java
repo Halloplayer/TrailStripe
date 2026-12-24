@@ -203,6 +203,12 @@ public class CoreTest implements Dial.Canvas {
         assert inbox.pending.isEmpty();
         inbox.radius=1;inbox.block(pref,places,"minecraft:blue_bed",4,64,0);
         inbox.structure(pref,places,"minecraft:monument",82,-48);assert inbox.pending.size()==2;
+        inbox.suggest(100);
+        assert inbox.recentIndex(101)==1;
+        inbox.pending.removeFirst();
+        assert inbox.recentIndex(8_000_000_099L)==0;
+        assert inbox.recentIndex(8_000_000_100L)==-1&&inbox.pending.size()==1;
+        inbox.suggest(102);inbox.clearPrompt();assert inbox.recentIndex(103)==-1;
         pref.set("portals","Auto-save");
         inbox.block(pref,places,"minecraft:nether_portal",60,80,40);
         inbox.block(pref,places,"minecraft:nether_portal",61,80,40);
@@ -238,6 +244,31 @@ public class CoreTest implements Dial.Canvas {
         Dial.render(polish,c,-29999999,320,-29999999,0,List.of(),-1);
         assert c.texts.contains("-29999999 320 -29999999");
         try{WaypointFiles.read("  ",places.dimension);throw new AssertionError();}catch(java.io.IOException expected){}
+        var guide=new Guide();
+        var trip=new Waypoints.Book(path,"guide-test","minecraft:overworld");
+        long expiry=System.currentTimeMillis()+900000;
+        var camp=marker.until(expiry);
+        assert camp.toggle().toggle().focus(true).grouped("Route").expiresAt()==expiry;
+        trip.change(-1,camp);trip.change(-1,goal);
+        trip=new Waypoints.Book(path,"guide-test","minecraft:overworld");
+        assert trip.all().contains(camp);
+        trip.death(12,65,21,2);guide.recover(trip.latestDeath());
+        assert guide.target(trip).deathTime()>0;
+        var pins=new ArrayList<Dial.Point>();guide.append(trip,pins);
+        assert pins.stream().filter(Dial::focused).count()==1&&trip.target().equals(goal);
+        guide.recover(null);
+        assert guide.target(trip).equals(goal);
+        assert trip.expire(expiry-1)==0&&trip.expire(expiry)==1;
+        assert new Settings().on("chatLinks");
+        trip.change(-1,marker.focus(true));
+        assert trip.all().stream().filter(Waypoints.Mark::focused).count()==1;
+        assert !new Waypoints.Book(path,"guide-test","minecraft:overworld").all().contains(camp);
+        assert !Guide.project(320,240,0,0,100,0,0,70).outside();
+        assert Guide.project(320,240,0,0,-100,0,0,70).outside();
+        assert Guide.project(320,240,100,0,0,0,0,70).left()<20;
+        var nav=new Settings();nav.set("screenArrow","On");nav.set("beacon","Beam");
+        for(int yaw=-180;yaw<180;yaw+=5)for(int pitch=-90;pitch<=90;pitch+=5)
+            Guide.beacon(c,nav,goal,0,64,0,yaw,pitch,70,"");
         Random rng=new Random(234);
         for(int i=0;i<12000;i++){
             for(var page:Settings.OPT)for(var o:page)s.set(o.key(),o.values()[rng.nextInt(o.values().length)]);

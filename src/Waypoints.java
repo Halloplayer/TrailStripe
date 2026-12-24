@@ -56,11 +56,16 @@ public final class Waypoints {
             }
         }
     }
-    public record Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible,boolean focused,long deathTime,String group){
+    public record Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible,boolean focused,long deathTime,String group,long expiresAt){
+        public Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible,boolean focused,long deathTime,String group){
+            this(name,x,y,z,rgb,icon,visible,focused,deathTime,group,0);
+        }
+        public Mark until(long end){return new Mark(name,x,y,z,rgb,icon,visible,focused,deathTime,group,end);}
+        public boolean expired(long now){return expiresAt>0&&now>=expiresAt;}
         public Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible,boolean focused,long deathTime){
             this(name,x,y,z,rgb,icon,visible,focused,deathTime,"");
         }
-        public Mark grouped(String folder){return new Mark(name,x,y,z,rgb,icon,visible,focused,deathTime,folder);}
+        public Mark grouped(String folder){return new Mark(name,x,y,z,rgb,icon,visible,focused,deathTime,folder,expiresAt);}
         public Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible){
             this(name,x,y,z,rgb,icon,visible,false,0);
         }
@@ -77,8 +82,8 @@ public final class Waypoints {
             if(rgb<0||rgb>0xffffff||icon<0||icon>=ICONS.length)throw new IllegalArgumentException("Invalid icon or color");
         }
         public String xyz(){return x+", "+(y==null?"—":y)+", "+z;}
-        public Mark toggle(){return new Mark(name,x,y,z,rgb,icon,!visible,false,deathTime,group);}
-        public Mark focus(boolean selected){return new Mark(name,x,y,z,rgb,icon,visible||selected,selected,deathTime,group);}
+        public Mark toggle(){return new Mark(name,x,y,z,rgb,icon,!visible,false,deathTime,group,expiresAt);}
+        public Mark focus(boolean selected){return new Mark(name,x,y,z,rgb,icon,visible||selected,selected,deathTime,group,expiresAt);}
         public Mark project(String source){
             long tx,tz;
             if(source.equals("minecraft:overworld")){tx=Math.floorDiv(x,8);tz=Math.floorDiv(z,8);}
@@ -109,6 +114,19 @@ public final class Waypoints {
         private boolean readOnly;
         private Mark target;
         private boolean deaths;
+        private long nextExpiry=Long.MAX_VALUE;
+        public int expire(long now)throws IOException{
+            if(now<nextExpiry)return 0;
+            var fresh=new ArrayList<>(entries);
+            fresh.removeIf(m->m.expired(now));
+            int removed=entries.size()-fresh.size();
+            if(removed>0)persist(fresh);
+            return removed;
+        }
+        public Mark latestDeath(){
+            for(var m:entries)if(m.visible&&m.deathTime>0)return m;
+            return null;
+        }
         public Mark target(){return target;}
         public boolean hasDeaths(){return deaths;}
         public List<Integer> filtered(String query,String group,boolean nearest,double x,double y,double z){
@@ -175,7 +193,8 @@ public final class Waypoints {
             if(Files.notExists(file))return;
             try{
                 Mark[] loaded=JSON.fromJson(Files.readString(file),Mark[].class);
-                install(List.of(loaded));
+                long now=System.currentTimeMillis();
+                install(List.of(loaded).stream().filter(m->!m.expired(now)).toList());
             }catch(RuntimeException|IOException e){
                 readOnly=true;
                 System.err.println("[TrailStripe] Could not load "+file+": "+e);
@@ -183,6 +202,8 @@ public final class Waypoints {
         }
         private void install(List<Mark> list){
             entries=List.copyOf(list);
+            nextExpiry=Long.MAX_VALUE;
+            for(var m:entries)if(m.expiresAt>0)nextExpiry=Math.min(nextExpiry,m.expiresAt);
             target=entries.stream().filter(m->m.focused&&m.visible).findFirst().orElse(null);
             deaths=entries.stream().anyMatch(m->m.deathTime>0);
             visible=entries.stream().filter(Mark::visible).map(Mark::point).toList();
@@ -194,7 +215,10 @@ public final class Waypoints {
         public void change(int index,Mark replacement) throws IOException{
             if(readOnly)throw new IOException("Unable to read existing waypoint file");
             var list=new ArrayList<>(entries);
-            if(index<0)list.add(0,Objects.requireNonNull(replacement));
+            if(index<0){
+                if(Objects.requireNonNull(replacement).focused)list.replaceAll(m->m.focused?m.focus(false):m);
+                list.add(0,replacement);
+            }
             else if(replacement==null)list.remove(index);
             else {
                 var old=list.get(index);

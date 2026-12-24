@@ -14,9 +14,10 @@ public final class LegacyPlugin implements IMixinConfigPlugin {
         var loader=FabricLoader.getInstance();
         String version=loader.getModContainer("minecraft").orElseThrow().getMetadata().getVersion().getFriendlyString();
         String overlay=version.startsWith("1.21.")?"BossOverlay":"ModernBossOverlay";
+        String chat=version.equals("1.21.11")?"RecentChatClick":version.startsWith("1.21.")?"ClassicChatClick":"ModernChatClick";
         return loader.getModContainer("map-locator")
           .filter(c->c.getMetadata().getVersion().getFriendlyString().equals("1.2.0+mc1.21.4.local1")).isPresent()
-          ?List.of(overlay,"Legacy"):List.of(overlay);
+          ?List.of(overlay,chat,"Legacy"):List.of(overlay,chat);
     }
     public void preApply(String target,ClassNode node,String name,IMixinInfo info){}
     public void postApply(String target,ClassNode node,String name,IMixinInfo info){}

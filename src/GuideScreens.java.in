@@ -1,0 +1,61 @@
+    public static final class GuideOptions extends WayScreen {
+        final Panel panel;
+        GuideOptions(Panel p){super(p,null,"Navigation");panel=p;}
+        @Override public void init(){
+            layout();
+            for(int i=0;i<Settings.GUIDE.length;i++){
+                var opt=Settings.GUIDE[i];
+                int y=26+i*25;
+                String label=panel.edit.label(opt);
+                btn(0,y,18,19,"‹","Previous",()->{panel.edit.step(opt,-1);init();});
+                var value=btn(20,y,block-66,19,label,opt.help(),()->{panel.edit.step(opt,1);init();});
+                if(panel.edit.changed(opt))@gold@
+                var reset=btn(block-44,y,44,19,"Reset","Restore default",()->{panel.edit.reset(opt);init();});
+                reset.active=panel.edit.changed(opt);
+            }
+            btn(0,206,block,19,"Back to settings","",this::onClose);
+        }
+        @Override void drawPanel(Surface g){
+            middle(g,"NAVIGATION",6,0xffffcd61);
+            middle(g,panel.edit.on("deathGuide")&&panel.edit.is("deathLimit","Off")?"Turn on Death history under Travel":"Focus a waypoint to see its beacon",156,0xffffcd61);
+            middle(g,"Use Save & close to apply changes",178,0xffdddddd);
+        }
+    }
+
+    public static final class SharedLocation extends WayScreen {
+        final Navigation.Share share;
+        SharedLocation(Screen parent,Waypoints.Book data,Navigation.Share received){
+            super(parent,data,"Shared waypoint");share=received;
+        }
+        @Override public void init(){
+            layout();
+            var mc=Minecraft.getInstance();
+            var mark=share.mark();
+            String text=share.text();
+            int half=(block-4)/2;
+            btn(0,206,half,19,"Back to chat","",this::onClose);
+            btn(half+4,206,half,19,"Copy","Copy the shared location.",()->{@copy@;});
+            if(!share.dimension().equals(store.dimension)||store.duplicate(mark))return;
+            btn(0,161,half,20,"Save waypoint","Keep your current focus.",()->save(false));
+            btn(half+4,161,half,20,"Save & focus","Start guiding to this location.",()->save(true));
+        }
+        void save(boolean focus){
+            if(book!=store||!share.dimension().equals(store.dimension)||store.duplicate(share.mark()))return;
+            if(!saveToDisk(-1,share.mark().focus(focus)))return;
+            if(focus)endRecovery();
+            var mc=Minecraft.getInstance();
+            notifyUser("Saved • "+share.mark().name());@show@(null);
+        }
+        @Override void drawPanel(Surface g){
+            var m=share.mark();
+            middle(g,"SHARED WAYPOINT",7,0xffffcd61);
+            g.rect(left,top+27,block,98,0xdc101722);
+            g.rect(left,top+27,block,2,0xff000000|m.rgb());
+            Waypoints.paint(g,left+block/2-11,top+38,22,m.icon(),m.rgb());
+            middle(g,fit(g,m.name(),block-10),67,0xffffffff);
+            middle(g,m.xyz(),82,0xffdce7f1);
+            middle(g,fit(g,share.dimension(),block-10),96,0xffb7d8ff);
+            middle(g,Waypoints.ICONS[m.icon()]+"   "+Waypoints.hex(m.rgb()),110,0xffeeeeee);
+            middle(g,!store.dimension.equals(share.dimension())?"Visit the matching dimension to save":store.duplicate(m)?"Already saved here":"Only save locations you trust",137,0xffffcd61);
+        }
+    }

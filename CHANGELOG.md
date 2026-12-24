@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.7.0
+
+- Press **M** within eight seconds of a discovery suggestion to review it immediately. Rebind it in **J → Keybinds**. Older suggestions stay in **Y → Review**.
+- Click **Open waypoint** in chat to inspect a shared location. Choose **Save waypoint** or **Save & focus**. Players without TrailStripe see the plain message.
+- Choose **J → Waypoints → Navigation** for target icons, beams, screen arrows, death recovery and chat links.
+- Set an expiration timer in the waypoint editor, from five minutes to one day. Permanent waypoints remain the default.
+- Use **Y → Import → Paste & preview** for a copied message.
+- Build in a fresh classes directory to exclude obsolete code.
+
 ## 1.6.1
 
 - Open discovery rules from Waypoints or Find. Changes made through settings respect Save & close and Cancel.

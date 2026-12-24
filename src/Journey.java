@@ -33,6 +33,18 @@ public final class Journey {
         private final List<Mark> automatic=new ArrayList<>();
         private final List<Mark> observed=new ArrayList<>();
         public int radius=5;
+        private Mark recent;
+        private long suggestedAt;
+        public void suggest(long now){
+            recent=pending.getLast();
+            suggestedAt=now;
+        }
+        public int recentIndex(long now){
+            if(recent==null)return -1;
+            if(now-suggestedAt>=8_000_000_000L){recent=null;return -1;}
+            return pending.indexOf(recent);
+        }
+        public void clearPrompt(){recent=null;}
         private boolean close(Mark a,Mark b){
             return Math.abs(a.x()-b.x())<=radius&&Math.abs(a.z()-b.z())<=radius&&
                 (a.y()==null||b.y()==null||Math.abs(a.y()-b.y())<=radius);

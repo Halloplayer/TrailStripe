@@ -1,10 +1,18 @@
-# TrailStripe 1.6.1
+# TrailStripe 1.7.0
 
 This standalone client mod supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
 [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Test guide](TESTING.md) · [Report an issue](https://github.com/Halloplayer/TrailStripe/issues/new)
 
 ![A focused village on the compass](docs/focus.png)
+
+## Navigate to a waypoint
+
+Press **Y** and choose **Focus** beside a location. Under **J → Waypoints → Navigation**, turn on **Target beacon** for an icon or beam with distance. **Screen arrows** point toward targets outside your view. These overlays show through terrain and use your configured field of view, so zoom can shift the marker.
+
+To find your items after dying, enable **Death history** under Travel and **Death compass** under Navigation. Your previous focus returns when you reach the recovery radius or select **End recovery**. Use **Y → Last death** for manual guidance when a visible death is saved.
+
+In the editor, **Expires** defaults to Never. Timed waypoints use real time, including time away from the game.
 
 ## Travel and discovery
 
@@ -25,6 +33,8 @@ Every ten ticks the mod checks the block under the crosshair and the block at yo
 **Travel ETA** is on by default under J → Waypoints. Focus a waypoint with Y. The label shows estimated time from recent closing speed when it fits. The estimate clears when you stop or move away and resets after a large jump, a target change or a dimension change. It cannot predict detours.
 
 ## Review suggestions
+
+When a suggestion appears, press **M** within eight seconds to review that location. The shortcut follows the newest suggestion. If the prompt disappears, open **Y → Review** for the queue. Rebind or clear **Review suggestion** under **J → Keybinds**.
 
 The Review button shows the number of pending locations. Each preview displays the waypoint icon, color, name and coordinates. Choosing Save waypoint or Dismiss advances the queue. A confirmation beneath the preview names the location you just handled.
 
@@ -89,6 +99,10 @@ Example message
 
     [TS1] minecraft:overworld | -16, 62, 250 | #FF5454 | Heart | Red Tower
 
+**Receive a location.** TrailStripe adds a local **[Open waypoint]** button below recognized chat messages by default. Click it to check the name, coordinates, dimension, icon and color. Choose **Save waypoint** to keep your current focus, **Save & focus** to start navigating, or **Back to chat** to leave without saving. The location must match your dimension. Players without the mod see the original message. Turn off **Chat links** under Navigation to hide new buttons.
+
+![Shared waypoint preview](docs/shared.png)
+
 **Import a location.** Open **Y → Import**, paste the message, click **Preview**, then **Save waypoint**. A tilde means the height was omitted. The name, icon, coordinates and color transfer. The location is saved in this world only. An existing name at the same coordinates blocks a duplicate. Select **Edit** to move an imported marker into a group or delete it.
 
 ![A waypoint ready for review](docs/import.png)
@@ -121,7 +135,7 @@ Waypoints are local to the profile in config/trailstripe-waypoints. Each singlep
 
 ## Controls and display
 
-Press J for settings. Toggle HUD, New waypoint, Quick waypoint and Temporary ping are unbound by default. Open Keybinds to change all six shortcuts. Select an action and press a key or mouse button. Esc cancels capture, and Clear unbinds the action. An asterisk warns of shared shortcuts. Save & close applies the changes to Minecraft Controls. In the settings screen, click a value to advance, use the left chevron to go back and hover for descriptions. Save & close writes config/trailstripe.json. Escape discards the current edits. In the Style tab, each color follows the theme until you choose a swatch. Use HUD Studio for exact colors.
+Press J for settings. Toggle HUD, New waypoint, Quick waypoint and Temporary ping are unbound by default. Open Keybinds to change all seven shortcuts. Select an action and press a key or mouse button. Esc cancels capture, and Clear unbinds the action. An asterisk warns of shared shortcuts. Save & close applies the changes to Minecraft Controls. In the settings screen, click a value to advance, use the left chevron to go back and hover for descriptions. Save & close writes config/trailstripe.json. Escape discards the current edits. In the Style tab, each color follows the theme until you choose a swatch. Use HUD Studio for exact colors.
 
 Maps > Map source defaults to Inventory. It scans the main 36 slots and the offhand every five ticks. Hotbar includes offhand, Held covers both hands, and Off leaves the tooltip setting independent. Only destinations with coordinates on the map item can be tracked. Container contents, hand-drawn markings and player dots rendered only on the map are outside that data. Map center needs the map scale, which may require holding a new map once. Map coordinates are interpreted in the current dimension. Repeated copies of the same destination share one marker.
 

@@ -6,5 +6,6 @@
   "key.wayfinder.quick": "Quick waypoint",
   "key.wayfinder.waypoints": "Manage waypoints",
   "key.wayfinder.mark": "New waypoint",
-  "key.wayfinder.ping": "Temporary ping"
+  "key.wayfinder.ping": "Temporary ping",
+  "key.wayfinder.review": "Review latest suggestion"
 }

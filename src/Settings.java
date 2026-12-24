@@ -22,6 +22,13 @@ public final class Settings {
     static Opt o(String k,String l,String hint,String options){return new Opt(k,l,hint,options.split("\\|"));}
     static Opt on(String k,String l,String h){return o(k,l,h,"On|Off");}
     static Opt color(String k,String l){return new Opt(k,l,"Choose a swatch or use the selected theme. Custom #RRGGBB values work in the JSON file.",SWATCHES);}
+    public static final Opt[] GUIDE={
+        o("beacon","Target beacon","Project the focused waypoint over the world. Visible through terrain.","Off|Icon|Beam"),
+        o("screenArrow","Screen arrows","Point to the focused destination outside the camera view.","Off|On"),
+        o("deathGuide","Death compass","Guide you after a recorded death. Enable Death history in Travel first.","Off|On"),
+        o("recoveryRadius","Recovery radius","Finish death guidance within this distance.","5|8|12|16|2|3"),
+        o("chatLinks","Chat links","Open shared waypoints from chat for review. Nothing is saved automatically.","On|Off")
+    };
     public static final Opt[] DISCOVERY={
         o("discover","Discovery","Enable the source rules under Y > Review.","Off|On"),
         o("beds","Beds","Look directly at a bed. Ignore skips, Suggest queues for review, Auto-save writes to Discovered.","Suggest|Auto-save|Ignore"),
@@ -117,7 +124,7 @@ public final class Settings {
         }
     };
     static final Map<String,Opt> FIELDS=new LinkedHashMap<>();
-    static {for(var o:DISCOVERY)FIELDS.put(o.key,o);for(var page:OPT) for(var o:page)FIELDS.put(o.key,o);}
+    static {for(var o:GUIDE)FIELDS.put(o.key,o);for(var o:DISCOVERY)FIELDS.put(o.key,o);for(var page:OPT) for(var o:page)FIELDS.put(o.key,o);}
     private final Map<String,String> values=new LinkedHashMap<>();
     private Set<String> friends=Set.of();
     public void friends(String text){
@@ -176,7 +183,7 @@ public final class Settings {
             case "bossGap","minSize","width","size","offset","margin"->" px";
             case "smooth"->" ms";
             case "fade","delay","pingTime"->" s";
-            case "near","shrink","radius","markRange","markArrival","pingRange","recover","arrival","range","mapRange","threshold"->" m";
+            case "stopRadius","near","shrink","radius","markRange","markArrival","pingRange","recover","arrival","range","mapRange","threshold"->" m";
             default->"";
         };
         if(v.equals("Both"))v=switch(o.key){
