@@ -22,7 +22,7 @@ public final class Client implements Wayfinder.Bridge {
         newKey=key("mark",-1);
         quickKey=key("quick",-1);
         pingKey=key("ping",-1);
-        reviewKey=key("review",77);
+        reviewKey=key("review",78);
         ClientTickEvents.END_CLIENT_TICK.register(Client::tick);
         registerEvents();
     }
@@ -79,7 +79,18 @@ public final class Client implements Wayfinder.Bridge {
             var mc=Minecraft.getInstance();
             if(mc.player!=null&&(sender==null||!mc.player.getUUID().equals(@senderId@)))offerLink(msg.getString());
         });
-        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((msg,overlay)->{if(!overlay)offerLink(msg.getString());});
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((msg,overlay)->{
+            if(@spawnKey@)finds.spawnSet(System.nanoTime());
+            if(!overlay)offerLink(msg.getString());
+        });
+        net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player,world,hand,blockHit)->{
+            var mc=Minecraft.getInstance();
+            if(world==mc.level&&player==mc.player&&config.on("discover")&&!config.is("beds","Ignore")){
+                var pos=@pos@;
+                finds.useBlock(@blockName@,@xyz@,System.nanoTime());
+            }
+            return @passUse@;
+        });
         @register@
     }
     static KeyMapping key(String id,int code){return @key@;}
@@ -132,10 +143,17 @@ public final class Client implements Wayfinder.Bridge {
         if(target==null&&projection!=null&&config.on("portalGuide"))target=(Waypoints.Mark)projection.icon();
         route.sample(config.on("eta")&&config.on("enabled")&&config.on("marks")?target:null,
             me.getX(),me.getY(),me.getZ(),System.nanoTime());
-        if(config.is("discover","Off")||++probe%10!=0||me.isSpectator()||@screen@!=null)return;
+        if(config.is("discover","Off")||me.isSpectator())return;
+        if(!config.is("beds","Ignore")){
+            var pos=@sleepPos@.orElse(null);
+            if(pos!=null)finds.slept(@xyz@);
+            else finds.awake();
+        }
+        if(++probe%10!=0||@screen@!=null)return;
         int count=finds.pending.size();
         finds.radius=config.n("near");
-        if(!config.is("beds","Ignore")||!config.is("stones","Ignore")||!config.is("portals","Ignore")){
+        finds.checkBed(config,book);
+        if(!config.is("stones","Ignore")||!config.is("portals","Ignore")){
             var hit=@look@;
             if(@blockHit@){
                 var pos=@pos@;
@@ -362,7 +380,7 @@ public final class Client implements Wayfinder.Bridge {
                     var cam=@viewCam@;
                     var eye=@eye@;
                     Guide.beacon(new Surface(gui,mc,1f,opacity),config,guide.target(book),@viewArgs@,
-                        guide.recovering()?"Recovery · ":"");
+                        guide.recovering()?"Recovery · ":"",BossBars.peek(gui));
                 }
             }
             if(config.on("marks")&&config.on("portalGuide")&&guide.target(book)==null&&projection!=null)points.add(projection);

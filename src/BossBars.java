@@ -8,8 +8,9 @@ public final class BossBars {
     public static void record(Object gui,int y){
         if(gui==frame)bottom=Math.max(bottom,y+5);
     }
+    public static int peek(Object gui){return gui==frame?bottom:0;}
     public static int consume(Object gui){
-        int result=gui==frame?bottom:0;
+        int result=peek(gui);
         frame=null;
         return result;
     }

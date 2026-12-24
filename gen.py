@@ -48,7 +48,7 @@ def gen(v):
       consumeClick=1436,getInventory=31548,getItem=5438,getMainHandItem=6047,getOffhandItem=6079,guiWidth=51421,guiHeight=51443,fill=25294,mapData=59529,getRegisteredName=55840,
       translatableWithFallback=48322,literal=43470,clearWidgets=37067,addRenderableWidget=37063,init=25426,onClose=25419,isPauseScreen=25421,builder=46430,bounds=46434,build=46431,setTooltip=47400)
   fields=dict(WIDTH=22789,HEIGHT=22790,MAP_ID=49646,MAP_DECORATIONS=49647)
-  methods.update(getUUID=5667,isDeadOrDying=29504,saveString=1428,getDisplayName=27445,getDefaultKey=1429,setKey=1422,resetMapping=1426,EditBox='class_342',setMaxLength=1880,setHint=47404,setValue=1852,getValue=1882,setInitialFocus=48265,
+  methods.update(mouseScrolled=25401,getUUID=5667,isDeadOrDying=29504,saveString=1428,getDisplayName=27445,getDefaultKey=1429,setKey=1422,resetMapping=1426,EditBox='class_342',setMaxLength=1880,setHint=47404,setValue=1852,getValue=1882,setInitialFocus=48265,
     getSingleplayerServer=1576,getCurrentServer=1558,getWorldPath=27050,getConnection=1562)
   attr.update(rootpath='class_5218.field_24188',address='remote.field_3761',remote='mc.method_1562().method_48296().method_10755()',dimension='mc.field_1687.method_27983().method_29177().toString()')
   code=code.replace('getInstance().player','getInstance().field_1724')
@@ -120,8 +120,10 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;''',
   drag=drag.replace('init()','method_25426()').replace('mouseClicked','method_25402').replace('mouseDragged','method_25403').replace('mouseReleased','method_25406').replace('EVENT','class_11909').replace('e.x()','e.comp_4798()').replace('e.y()','e.comp_4799()').replace('e.button()','e.method_74245()')
  attr.update(dragEvents=drag.replace('EVENT','net.minecraft.client.input.MouseButtonEvent'))
  if i<8:
+  attr.update(passUse='class_1269.field_5811',spawnKey='msg.method_10851() instanceof class_2588 tr&&tr.method_11022().equals("block.minecraft.set_spawn")',sleepPos='me.method_18398()')
   attr.update(look='mc.field_1765',feet='me.method_24515()',blockName='class_7923.field_41175.method_10221(mc.field_1687.method_8320(pos).method_26204()).toString()')
  else:
+  attr.update(passUse='net.minecraft.world.InteractionResult.PASS',spawnKey='msg.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tr&&tr.getKey().equals("block.minecraft.set_spawn")',sleepPos='me.getSleepingPos()')
   attr.update(look='mc.hitResult',feet='me.blockPosition()',blockName='net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(pos).getBlock()).toString()')
  if i<8:
   click='new class_2558(class_2558.class_2559.field_21462,text)' if i==0 else 'new class_2558.class_10606(text)'

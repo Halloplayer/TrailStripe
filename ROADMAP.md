@@ -15,6 +15,7 @@ TrailStripe keeps directions, players and destinations in a narrow compass bar. 
 | 1.6.0 | Implemented | Estimate travel time, remember useful places and import other waypoint collections |
 | 1.6.1 | Implemented | Find discovery rules, review locations, confirm preset replacements and keep focused icons visible |
 | 1.7.0 | Implemented | Review the newest suggestion, open shared waypoints in chat, follow a target beacon, recover after death and set waypoint timers |
+| 1.7.1 | Implemented | Expand the waypoint list, scroll through pages and review suggestions with N. Only discover used beds |
 
 No further feature release has been scheduled. Release numbers describe the intended order. There are no scheduled publication dates.
 

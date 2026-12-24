@@ -44,13 +44,14 @@ public abstract static class WayScreen extends Screen {
         }
         @Override public void onClose(){var mc=Minecraft.getInstance();@show@(previous);}
         @Override public boolean isPauseScreen(){return false;}
+        int errorY(){return 192;}
         abstract void drawPanel(Surface canvas);
         @Override public void @drawscreen@{
             @superdraw@
             var canvas=new Surface(gui,Minecraft.getInstance());
             drawPanel(canvas);
             if(store!=null&&store.readOnly())error="Waypoint file unreadable. Editing disabled.";
-            if(!error.isEmpty())middle(canvas,fit(canvas,error,block),192,0xffff8888);
+            if(!error.isEmpty())middle(canvas,fit(canvas,error,block),errorY(),0xffff8888);
         }
     }
     static List<String> groups(Waypoints.Book data){
@@ -62,14 +63,22 @@ public abstract static class WayScreen extends Screen {
     }
     public static final class Manager extends WayScreen {
         private int page;
-        private static final int COUNT=4;
+        private static final int ROW=16;
+        private int capacity=1,footer;
+        @Override int errorY(){return footer-13;}
+        @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical){
+            if(vertical==0||x<left||x>left+block||y<top+44||y>=top+footer)return false;
+            int next=Math.clamp(page+(vertical<0?1:-1),0,pages()-1);
+            if(next==page)return false;
+            page=next;init();return true;
+        }
         private String folder,query="";
         private EditBox search;
         private boolean nearest;
         private List<Integer> hits=List.of();
         private final Waypoints.Book home;
         public Manager(Screen parent,Waypoints.Book data){super(parent,data,"Waypoints");home=data;}
-        private int pages(){return Math.max(1,(hits.size()+COUNT-1)/COUNT);}
+        private int pages(){return Math.max(1,(hits.size()+capacity-1)/capacity);}
         private void refresh(){
             page=0;
             error="";
@@ -85,7 +94,12 @@ public abstract static class WayScreen extends Screen {
         }
         @Override public void init(){
             layout();
-            block=Math.min(456,this.WIDTH-16);
+            block=Math.min(660,this.WIDTH-16);
+            int first=page*capacity;
+            capacity=Math.max(1,(this.HEIGHT-90)/ROW);
+            page=first/capacity;
+            footer=46+capacity*ROW+17;
+            top=Math.max(2,(this.HEIGHT-footer-19)/2);
             left=(this.WIDTH-block)/2;
             if(search!=null)query=search.getValue();
             var mc=Minecraft.getInstance();
@@ -112,36 +126,36 @@ public abstract static class WayScreen extends Screen {
             });
             if(local)btn(block-67,23,67,19,nearest?"Nearest":"Saved","Switch between distance and saved order.",()->{nearest=!nearest;refresh();});
             if(local&&(guide.recovering()||store.latestDeath()!=null))
-                btn(block-96,173,96,17,guide.recovering()?"End recovery":"Last death","Toggle guidance to your last visible death.",()->{
+                btn(block-96,footer-18,96,16,guide.recovering()?"End recovery":"Last death","Toggle guidance to your last visible death.",()->{
                     if(store!=book)return;
                     if(guide.recovering())endRecovery();else guide.recover(store.latestDeath());
                     init();
                 });
             if(local&&folder!=null){
                 boolean show=store.all().stream().noneMatch(m->m.group().equalsIgnoreCase(folder)&&m.visible());
-                btn(0,173,82,17,show?"Show group":"Hide group","Apply to every location in this group.",()->{
+                btn(0,footer-18,82,16,show?"Show group":"Hide group","Apply to every location in this group.",()->{
                     if(store!=book)return;
                     try{store.showGroup(folder,show);init();}catch(java.io.IOException e){error="Cannot save group.";}
                 });
             }
-            for(int i=0;i<COUNT&&page*COUNT+i<hits.size();i++){
-                final int index=hits.get(page*COUNT+i);
+            for(int i=0;i<capacity&&page*capacity+i<hits.size();i++){
+                final int index=hits.get(page*capacity+i);
                 var entry=store.all().get(index);
-                int y=50+i*31;
+                int y=46+i*ROW;
                 if(local){
-                    btn(block-165,y,48,19,entry.focused()?"Unfocus":"Focus","Prioritize "+entry.name(),()->{
+                    btn(block-165,y,48,15,entry.focused()?"Unfocus":"Focus",entry.name()+"  /  "+entry.xyz()+"  "+entry.group(),()->{
                         if(store!=book)return;
                         try{store.focus(index);endRecovery();init();}catch(java.io.IOException e){error="Cannot save focus.";}
                     });
-                    btn(block-115,y,35,19,entry.visible()?"Hide":"Show","Change compass visibility.",()->{
+                    btn(block-115,y,35,15,entry.visible()?"Hide":"Show","Change compass visibility.",()->{
                         if(saveToDisk(index,entry.toggle()))init();
                     });
-                    btn(block-78,y,34,19,"Edit","Edit, move or delete "+entry.name(),()->@show@(new Editor(this,store,index)));
+                    btn(block-78,y,34,15,"Edit","Edit, move or delete "+entry.name(),()->@show@(new Editor(this,store,index)));
                 }
-                btn(block-42,y,42,19,"Share","Preview before copying or sharing "+entry.name(),()->@show@(new Exchange(this,store,entry)));
+                btn(block-42,y,42,15,"Share","Share "+entry.name()+"  /  "+entry.xyz()+"  "+entry.group(),()->@show@(new Exchange(this,store,entry)));
             }
-            if(page>0)btn(0,206,68,19,"Previous","",()->{page--;init();});
-            if(page<pages()-1)btn(block-68,206,68,19,"Next","",()->{page++;init();});
+            if(page>0)btn(0,footer,68,19,"Previous","",()->{page--;init();});
+            if(page<pages()-1)btn(block-68,footer,68,19,"Next","",()->{page++;init();});
         }
         @Override void drawPanel(Surface g){
             if(store!=book)write(g,"WAYPOINTS",(block-31-g.measure("WAYPOINTS"))/2,5,0xffffd66b);
@@ -149,23 +163,26 @@ public abstract static class WayScreen extends Screen {
             boolean local=store==book&&me!=null;
             if(hits.isEmpty())middle(g,store.all().isEmpty()?"No saved waypoints here yet":"No matches. Check search and group.",100,0xffffffff);
             int w=block-(local?169:46);
-            for(int i=0;i<COUNT&&page*COUNT+i<hits.size();i++){
-                var entry=store.all().get(hits.get(page*COUNT+i));
-                int y=46+i*31,ink=entry.visible()?0xff000000|entry.rgb():0xffa7a7ac;
-                g.rect(left,top+y,w,27,entry.focused()?0xe0443822:0xb0111822);
-                Waypoints.paint(g,left+4,top+y+6,14,entry.icon(),ink);
+            for(int i=0;i<capacity&&page*capacity+i<hits.size();i++){
+                var entry=store.all().get(hits.get(page*capacity+i));
+                int y=46+i*ROW,ink=entry.visible()?0xff000000|entry.rgb():0xffa7a7ac;
+                g.rect(left,top+y,w,15,entry.focused()?0xe0443822:0xb0111822);
+                Waypoints.paint(g,left+3,top+y+2,11,entry.icon(),ink);
                 String distance=local?Math.round(entry.distance(me.getX(),me.getY(),me.getZ()))+"m":"";
                 if(entry.expiresAt()>0)distance="~"+Math.max(1,(entry.expiresAt()-System.currentTimeMillis()+59999)/60000)+"m left";
-                write(g,fit(g,entry.name(),w-28-g.measure(distance)),21,y+3,entry.visible()?0xfff6f7fa:ink);
-                write(g,distance,w-4-g.measure(distance),y+3,0xffccd5dc);
-                write(g,fit(g,entry.xyz()+(entry.group().isEmpty()?"":" / "+entry.group()),w-25),21,y+15,0xffdfebef);
+                int right=w-4-g.measure(distance);
+                String coords=entry.xyz()+(entry.group().isEmpty()?"":" / "+entry.group());
+                int split=w>=210?Math.min(190,17+(right-17)/2):right;
+                write(g,fit(g,entry.name(),split-21),17,y+4,entry.visible()?0xfff6f7fa:ink);
+                if(split<right)write(g,fit(g,coords,right-split-5),split,y+4,0xffaebfce);
+                write(g,distance,right,y+4,0xffccd5dc);
             }
-            middle(g,local?hits.size()+" of "+store.all().size()+" saved":"Browsing only",178,0xffd0dbe3);
+            int side=local&&(guide.recovering()||store.latestDeath()!=null||folder!=null)?98:0;
             if(error.isEmpty()&&store.target()!=null&&config.on("portalGuide")){
                 var target=store.target().project(store.dimension);
-                if(target!=null)middle(g,fit(g,(store.dimension.equals("minecraft:overworld")?"Nether":"Overworld")+" X/Z ~ "+target.x()+", "+target.z(),block),192,0xffcdb2ff);
+                if(target!=null)middle(g,fit(g,(store.dimension.equals("minecraft:overworld")?"Nether":"Overworld")+" X/Z ~ "+target.x()+", "+target.z(),block-2*side),footer-13,0xffcdb2ff);
             }
-            middle(g,"Page "+(page+1)+" / "+pages(),211,0xffdce6ed);
+            middle(g,fit(g,(local?hits.size()+" of "+store.all().size():"View only")+"   •   Page "+(page+1)+" / "+pages(),block-140),footer+5,0xffdce6ed);
         }
     }
     public static final class Exchange extends WayScreen {

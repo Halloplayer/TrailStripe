@@ -1,4 +1,4 @@
-# TrailStripe 1.7.0
+# TrailStripe 1.7.1
 
 This standalone client mod supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
@@ -28,13 +28,13 @@ Press **Y → Review → Discovery settings**. Discovery starts off. Turn it on 
 
 **Merge within** defaults to 5 blocks along each axis and ranges from 0 to 32. Repeat sightings of the same kind are suppressed. Up to 64 suggestions and the last 256 observations are kept in memory for the current dimension visit. Changing dimensions or disconnecting clears these and any dismissals. Saved waypoints remain.
 
-Every ten ticks the mod checks the block under the crosshair and the block at your feet. Map discovery uses targets from your configured map source, including supported village, mansion, monument, trial chamber, jungle temple and swamp hut markers. It does not search unexplored chunks. Check the map in its home dimension.
+Beds are suggested or saved only after you sleep in one or Minecraft confirms that using it set your spawn. Servers that suppress the standard spawn confirmation may require sleeping. Every ten ticks the mod checks for portals and lodestones under the crosshair and at your feet. Map discovery uses targets from your configured map source, including supported village, mansion, monument, trial chamber, jungle temple and swamp hut markers. It does not search unexplored chunks. Check the map in its home dimension.
 
 **Travel ETA** is on by default under J → Waypoints. Focus a waypoint with Y. The label shows estimated time from recent closing speed when it fits. The estimate clears when you stop or move away and resets after a large jump, a target change or a dimension change. It cannot predict detours.
 
 ## Review suggestions
 
-When a suggestion appears, press **M** within eight seconds to review that location. The shortcut follows the newest suggestion. If the prompt disappears, open **Y → Review** for the queue. Rebind or clear **Review suggestion** under **J → Keybinds**.
+When a suggestion appears, press **N** within eight seconds to review that location. The shortcut follows the newest suggestion. If the prompt disappears, open **Y → Review** for the queue. Rebind or clear **Review suggestion** under **J → Keybinds**.
 
 The Review button shows the number of pending locations. Each preview displays the waypoint icon, color, name and coordinates. Choosing Save waypoint or Dismiss advances the queue. A confirmation beneath the preview names the location you just handled.
 
@@ -91,7 +91,9 @@ Press **J → HUD Studio**. Use **Move HUD** to drag the compass at its real sca
 
 Type a name, group, icon or coordinate and click **Find**. Clear the field and click **Find** to reset the search. Toggle **Saved** to see the nearest places first. The dimension button browses other dimensions in the same world or server. Visit a dimension to create, import or edit its locations.
 
-![Grouped waypoint manager](docs/manager.png)
+The list adapts to your GUI scale. Scroll over the rows to change pages, or click **Previous** and **Next**. On narrow screens, hover over **Focus** or **Share** to read the full name, coordinates and group.
+
+![Compact waypoint manager](docs/manager.png)
 
 **Share a location.** Choose **Share** and review the coordinates. **Copy** puts a readable message on the clipboard. **Chat draft** opens Minecraft chat. Only press Enter if everyone in that chat should see the coordinates. No group, world name or server address is included.
 

@@ -69,11 +69,32 @@ public final class Journey {
                 return -1;
             }finally{automatic.clear();}
         }
+        private Mark attemptedBed,confirmedBed;
+        private long usedAt;
+        private boolean sleeping;
+        private static Mark bed(int x,int y,int z){return new Mark("Bed",x,y,z,0xff85bc,0,true);}
+        public void useBlock(String id,int x,int y,int z,long now){
+            attemptedBed=id.startsWith("minecraft:")&&id.endsWith("_bed")?bed(x,y,z):null;
+            usedAt=now;
+        }
+        public void spawnSet(long now){
+            if(attemptedBed!=null&&now-usedAt<5_000_000_000L)confirmedBed=attemptedBed;
+            attemptedBed=null;
+        }
+        public void slept(int x,int y,int z){
+            if(!sleeping)confirmedBed=bed(x,y,z);
+            sleeping=true;
+            attemptedBed=null;
+        }
+        public void awake(){sleeping=false;}
+        public void checkBed(Settings s,Book book){
+            if(confirmedBed!=null&&s.on("discover"))offer(s.get("beds"),book,confirmedBed);
+            confirmedBed=null;
+        }
         public void block(Settings s,Book book,String id,int bx,int by,int bz){
             if(!s.on("discover")||!id.startsWith("minecraft:"))return;
             String kind=id.substring(10);
-            if(!s.is("beds","Ignore")&&kind.endsWith("_bed"))offer(s.get("beds"),book,new Mark("Bed",bx,by,bz,0xff85bc,0,true));
-            else if(!s.is("stones","Ignore")&&kind.equals("lodestone"))offer(s.get("stones"),book,new Mark("Lodestone",bx,by,bz,0x65e8ce,4,true));
+            if(!s.is("stones","Ignore")&&kind.equals("lodestone"))offer(s.get("stones"),book,new Mark("Lodestone",bx,by,bz,0x65e8ce,4,true));
             else if(!s.is("portals","Ignore")&&(kind.equals("nether_portal")||kind.equals("end_portal")))
                 offer(s.get("portals"),book,new Mark(kind.startsWith("end")?"End portal":"Nether portal",bx,by,bz,0xc088ff,5,true));
         }

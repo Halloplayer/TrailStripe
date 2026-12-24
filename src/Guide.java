@@ -50,13 +50,25 @@ public final class Guide {
         if(outside){rx/=limit;ry/=limit;}
         return new Aim((int)Math.round(w*.5+rx),(int)Math.round(h*.5+ry),outside,Math.atan2(ry,rx));
     }
-    public static void beacon(Dial.Canvas g,Settings s,Mark m,double cx,double cy,double cz,double yaw,double pitch,double fov,String progress){
+    public static void beacon(Dial.Canvas g,Settings s,Mark m,double cx,double cy,double cz,double yaw,double pitch,double fov,String progress,int bossEnd){
         if(m==null||g.width()<100||g.height()<100)return;
         double dx=m.x()+.5-cx,dz=m.z()+.5-cz,dy=m.y()==null?0:m.y()+.5-cy;
         var aim=project(g.width(),g.height(),dx,dy,dz,yaw,pitch,fov);
         if(aim.outside&&!s.on("screenArrow"))return;
         if(!aim.outside&&s.is("beacon","Off"))return;
         int x=aim.left,y=aim.top,ink=0xff000000|m.rgb();
+        float scale=s.n("scale")/100f;
+        int scaledHeight=(int)(g.height()/scale);
+        var box=Dial.frame(s,(int)(g.width()/scale),scaledHeight);
+        int start=Math.round(BossBars.place(s,box,scaledHeight,scale,bossEnd)*scale);
+        int end=start+Math.round(box.height()*scale);
+        boolean above=false;
+        boolean aligned=Math.abs(x-box.center()*scale)<=box.width()*scale/2+90;
+        if(aligned&&y>=start-24&&y<=end+9){
+            above=s.is("anchor","Bottom");
+            y=above?start-10:end+10;
+            if(y<26||y>g.height()-26)return;
+        }
         if(aim.outside){
             double a=aim.angle;
             for(int i=0;i<7;i++)for(int sign=-1;sign<=1;sign+=2){
@@ -66,7 +78,7 @@ public final class Guide {
             }
         }else{
             if(s.is("beacon","Beam")){
-                int height=Math.max(0,Math.min(64,y-18));
+                int height=Math.max(0,Math.min(64,y-(aligned&&y>end?end+2:18)));
                 g.rect(x-3,y-height,7,height,0x50000000|m.rgb());
                 g.rect(x,y-height,1,height,ink);
             }
@@ -77,7 +89,7 @@ public final class Guide {
         int width=g.measure(label);
         if(width>g.width()-10){label=progress+Math.round(m.distance(cx,cy,cz))+"m";width=g.measure(label);}
         int left=Math.clamp(x-width/2,4,g.width()-width-4);
-        int top=y>g.height()-44?y-22:y+11;
+        int top=above||(y>g.height()-44&&y-24>end)?y-22:y+11;
         g.rect(left-3,top-2,width+6,12,0xd0121721);
         g.text(label,left,top,0xffffffff,true);
     }

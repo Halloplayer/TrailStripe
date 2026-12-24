@@ -197,11 +197,18 @@ public class CoreTest implements Dial.Canvas {
         var places=new Waypoints.Book(path,"route160","minecraft:overworld");
         inbox.block(pref,places,"minecraft:red_bed",0,64,0);
         inbox.block(pref,places,"minecraft:white_bed",1,64,0);
-        assert inbox.pending.size()==1;
-        inbox.pending.clear();inbox.block(pref,places,"minecraft:red_bed",0,64,0);
+        assert inbox.pending.isEmpty();
+        inbox.useBlock("minecraft:red_bed",0,64,0,1);
+        inbox.checkBed(pref,places);assert inbox.pending.isEmpty();
+        inbox.spawnSet(6_000_000_001L);inbox.checkBed(pref,places);assert inbox.pending.isEmpty();
+        inbox.useBlock("minecraft:respawn_anchor",0,64,0,1);
+        inbox.spawnSet(2);inbox.checkBed(pref,places);assert inbox.pending.isEmpty();
+        inbox.useBlock("minecraft:red_bed",0,64,0,1);
+        inbox.spawnSet(2);inbox.checkBed(pref,places);assert inbox.pending.size()==1;
+        inbox.pending.clear();inbox.slept(0,64,0);inbox.checkBed(pref,places);inbox.awake();
         pref.set("stones","Ignore");inbox.block(pref,places,"minecraft:lodestone",20,64,0);
         assert inbox.pending.isEmpty();
-        inbox.radius=1;inbox.block(pref,places,"minecraft:blue_bed",4,64,0);
+        inbox.radius=1;inbox.slept(4,64,0);inbox.checkBed(pref,places);
         inbox.structure(pref,places,"minecraft:monument",82,-48);assert inbox.pending.size()==2;
         inbox.suggest(100);
         assert inbox.recentIndex(101)==1;
@@ -268,7 +275,7 @@ public class CoreTest implements Dial.Canvas {
         assert Guide.project(320,240,100,0,0,0,0,70).left()<20;
         var nav=new Settings();nav.set("screenArrow","On");nav.set("beacon","Beam");
         for(int yaw=-180;yaw<180;yaw+=5)for(int pitch=-90;pitch<=90;pitch+=5)
-            Guide.beacon(c,nav,goal,0,64,0,yaw,pitch,70,"");
+            Guide.beacon(c,nav,goal,0,64,0,yaw,pitch,70,"",pitch>0?52:0);
         Random rng=new Random(234);
         for(int i=0;i<12000;i++){
             for(var page:Settings.OPT)for(var o:page)s.set(o.key(),o.values()[rng.nextInt(o.values().length)]);

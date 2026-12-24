@@ -57,9 +57,12 @@ In a disposable client world, add one standard boss event and then two more. Che
 3. Save a preset twice. Confirm Replace appears before the occupied slot is written. Switch profiles and check that returning restores unsaved edits.
 4. Check grouped markers, long coordinates, dragged offsets, and empty input paths. Repeat the UI checks at GUI scales 2 and 3.
 
-## 1.7.0 navigation and sharing
+## 1.7.1 navigation and sharing
 
-- Queue two different discoveries. Press M while the second prompt is visible. Check that the second location opens. Dismiss it, wait eight seconds and verify M does nothing. Confirm the first remains under Y → Review.
+- Look at a bed and stand on it. Neither should add a discovery. Set spawn there, then sleep in the same bed. Expect one suggestion. Repeat with Ignore and Auto-save at new locations.
+- With 41 saved locations, check the list at GUI scales 2 and 3 in a 960 × 720 window. Expect 16 and 9 visible rows respectively. Change pages with the wheel and buttons, then edit a marker on page two.
+
+- Queue two different discoveries. Press N while the second prompt is visible. Check that the second location opens. Dismiss it, wait eight seconds and verify N does nothing. Confirm the first remains under Y → Review.
 - Rebind Review suggestion, then clear it. Check the prompt and the manual review path in each case.
 - Have a friend send a shared waypoint. Check the local button, Back to chat, Save waypoint and Save & focus. Verify ordinary chat links still work. Try another dimension, duplicates, disabled chat links and a client without TrailStripe.
 - Focus a location and turn away. Check the beacon and edge arrow. Record a death and verify recovery restores the previous focus inside the selected radius.

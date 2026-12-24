@@ -31,7 +31,7 @@ public final class Settings {
     };
     public static final Opt[] DISCOVERY={
         o("discover","Discovery","Enable the source rules under Y > Review.","Off|On"),
-        o("beds","Beds","Look directly at a bed. Ignore skips, Suggest queues for review, Auto-save writes to Discovered.","Suggest|Auto-save|Ignore"),
+        o("beds","Beds","Only after sleeping or setting your spawn at a bed.","Suggest|Auto-save|Ignore"),
         o("portals","Portals","Stand in a portal or aim at a portal block. Ignore skips, Suggest queues for review, Auto-save writes to Discovered.","Suggest|Auto-save|Ignore"),
         o("stones","Lodestones","Look directly at a lodestone. Ignore skips, Suggest queues for review, Auto-save writes to Discovered.","Suggest|Auto-save|Ignore"),
         o("structures","Map structures","Use supported destinations from your current map source. Ignore skips, Suggest queues for review, Auto-save writes to Discovered.","Suggest|Auto-save|Ignore"),

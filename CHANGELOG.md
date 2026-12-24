@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.1
+
+- Keep target labels clear of the compass when the bar shifts for bosses or raids.
+- Beds now require sleep or a confirmed spawn change for suggestions and auto-save.
+- See more waypoints at once. The list grows with your screen height and the mouse wheel changes pages. Hover over Focus or Share to check details on smaller screens.
+- Press **N** within eight seconds of a discovery suggestion to review it. Change the shortcut under **J → Keybinds → Review suggestion**. Existing saved bindings are preserved.
+- Toggle HUD and New waypoint remain unbound by default.
+
 ## 1.7.0
 
 - Press **M** within eight seconds of a discovery suggestion to review it immediately. Rebind it in **J → Keybinds**. Older suggestions stay in **Y → Review**.
