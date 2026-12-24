@@ -1,10 +1,36 @@
-# TrailStripe 1.5.1
+# TrailStripe 1.6.0
 
 This standalone client mod supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
 [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Test guide](TESTING.md)
 
 ![A focused village on the compass](docs/focus.png)
+
+## Travel and discovery
+
+Press **Y → Review → Discovery settings**. Discovery starts off. Turn it on and choose a rule independently for beds, portals, lodestones and map structures. Changes here save immediately to the active profile. The master switch also appears under **J → Waypoints**.
+
+| Rule | Result |
+| --- | --- |
+| Ignore | Skip this category. |
+| Suggest | Queue a location under Y → Review. Choose Save waypoint or Dismiss. This is the default rule. |
+| Auto-save | Add it directly to the Discovered group. The compass keeps its current focus. |
+
+![Discovery controls](docs/discovery.png)
+
+**Merge within** defaults to 5 blocks along each axis and ranges from 0 to 32. Repeat sightings of the same kind are suppressed. Up to 64 suggestions and the last 256 observations are kept in memory for the current dimension visit. Changing dimensions or disconnecting clears these and any dismissals. Saved waypoints remain.
+
+Every ten ticks the mod checks the block under the crosshair and the block at your feet. Map discovery uses targets from your configured map source, including supported village, mansion, monument, trial chamber, jungle temple and swamp hut markers. It does not search unexplored chunks. Check the map in its home dimension.
+
+**Travel ETA** is on by default under J → Waypoints. Focus a waypoint with Y. The label shows estimated time from recent closing speed when it fits. The estimate clears when you stop or move away and resets after a large jump, a target change or a dimension change. It cannot predict detours.
+
+## Preview a waypoint file
+
+Use **Y → Review → Import files**. Paste the local path of a Xaero waypoint text file, a JourneyMap waypoint JSON file or a folder of those files. Preview reads the immediate folder only. Review each location and choose Import one or Skip. The current dimension must match. A duplicate with the same name and coordinates cannot be imported twice. Unknown icons use a flag. Each import creates a separate .bak copy of the destination list next to the waypoint file.
+
+Xaero text uses waypoint rows with indexed colors. Keep files in the original dim%0, dim%-1 or dim%1 folders where possible. If the dimension is assumed from the current world, the preview warns you. JourneyMap uses one waypoint per JSON file with RGB channels and a dimension or dimensions field. Multi-dimension entries can be imported separately in each matching dimension. Review compatibility against the [waypoint format examples](https://www.planetminecraft.com/blog/how-to-convert-voxelmap-waypoints-to-xaero-s-minimap-waypoints/).
+
+Each preview accepts up to 512 files, 1 MiB per file, 4 MiB total and 1,024 waypoint rows. Unsupported records may be skipped. No source file is modified.
 
 ## Boss and raid bars
 

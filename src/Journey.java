@@ -1,0 +1,77 @@
+package wayfinder;
+
+import java.util.*;
+import wayfinder.Waypoints.*;
+
+public final class Journey {
+    private Mark last;
+    private double x,y,z,distance,speed;
+    private long time;
+    private int samples;
+    public String eta="";
+    public void sample(Mark target,double px,double py,double pz,long now){
+        if(target==null){last=null;eta="";return;}
+        double dt=(now-time)/1e9;
+        if(target.equals(last)&&dt>=0&&dt<.24)return;
+        double d=target.distance(px,py,pz);
+        double delta=distance-d;
+        double shift=Math.hypot(Math.hypot(px-x,pz-z),py-y);
+        if(!target.equals(last)||dt<=0||dt>1||shift>Math.max(16,dt*100)||delta<.025||d<1){
+            samples=0;speed=0;eta="";
+        }else{
+            speed=samples==0?delta/dt:speed+(delta/dt-speed)*(1-Math.exp(-dt/1.6));
+            if(++samples>=3){
+                long sec=Math.max(1,Math.round(d/speed));
+                eta=sec>359999?"":(sec>=3600?sec/3600+"h "+sec/60%60+"m":sec/60+":"+(sec%60<10?"0":"")+sec%60);
+            }
+        }
+        last=target;x=px;y=py;z=pz;distance=d;time=now;
+    }
+
+    public static final class Discoveries {
+        public final List<Mark> pending=new ArrayList<>();
+        private final List<Mark> automatic=new ArrayList<>();
+        private final List<Mark> observed=new ArrayList<>();
+        public int radius=5;
+        private boolean close(Mark a,Mark b){
+            return Math.abs(a.x()-b.x())<=radius&&Math.abs(a.z()-b.z())<=radius&&
+                (a.y()==null||b.y()==null||Math.abs(a.y()-b.y())<=radius);
+        }
+        private void offer(String mode,Book book,Mark m){
+            if(mode.equals("Ignore")||(!mode.equals("Auto-save")&&pending.size()>=64))return;
+            for(var queued:pending)if(queued.name().equals(m.name())&&close(queued,m))return;
+            for(var seen:observed)if(seen.name().equals(m.name())&&close(seen,m))return;
+            for(var saved:book.all())if(saved.name().equalsIgnoreCase(m.name())&&close(saved,m))return;
+            if(observed.size()>=256)observed.removeFirst();
+            observed.add(m);
+            if(mode.equals("Auto-save"))automatic.add(m.grouped("Discovered"));
+            else pending.add(m);
+        }
+        public int flush(Book book){
+            if(automatic.isEmpty())return 0;
+            try{
+                book.addDiscovered(automatic);
+                return automatic.size();
+            }catch(java.io.IOException ex){
+                pending.addAll(automatic);
+                return -1;
+            }finally{automatic.clear();}
+        }
+        public void block(Settings s,Book book,String id,int bx,int by,int bz){
+            if(!s.on("discover")||!id.startsWith("minecraft:"))return;
+            String kind=id.substring(10);
+            if(!s.is("beds","Ignore")&&kind.endsWith("_bed"))offer(s.get("beds"),book,new Mark("Bed",bx,by,bz,0xff85bc,0,true));
+            else if(!s.is("stones","Ignore")&&kind.equals("lodestone"))offer(s.get("stones"),book,new Mark("Lodestone",bx,by,bz,0x65e8ce,4,true));
+            else if(!s.is("portals","Ignore")&&(kind.equals("nether_portal")||kind.equals("end_portal")))
+                offer(s.get("portals"),book,new Mark(kind.startsWith("end")?"End portal":"Nether portal",bx,by,bz,0xc088ff,5,true));
+        }
+        public void structure(Settings s,Book book,String id,double px,double pz){
+            if(!s.on("discover")||!id.startsWith("minecraft:"))return;
+            String kind=id.substring(10);
+            if(!(kind.equals("mansion")||kind.equals("monument")||kind.equals("trial_chambers")
+                ||kind.startsWith("village_")||kind.equals("jungle_temple")||kind.equals("swamp_hut")))return;
+            if(Math.abs(px)>30000000||Math.abs(pz)>30000000||!Double.isFinite(px+pz))return;
+            offer(s.get("structures"),book,new Mark(Dial.title(kind),(int)Math.floor(px),null,(int)Math.floor(pz),0xffcf70,2,true));
+        }
+    }
+}

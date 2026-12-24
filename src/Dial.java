@@ -5,6 +5,7 @@ import java.util.*;
 public final class Dial {
     public interface Canvas {
         default int bossTop(Frame box){return box.top();}
+        default String eta(){return "";}
         default int subtitleBlack(){return 0xcc000000;}
         int width();
         int height();
@@ -144,6 +145,10 @@ public final class Dial {
         if(custom&&!t.isEmpty()&&Math.abs(pin.dy)>=3)t+=" "+(pin.dy>0?"↑":"↓")+Math.abs(pin.dy);
         if(player&&!t.isEmpty()&&Math.abs(pin.dy)>=s.n("threshold")&&!s.is("vertical","Off"))
             t+=" "+(pin.dy>0?"↑":"↓")+(s.is("vertical","Blocks")?Math.abs(pin.dy):"");
+        if(!preview&&focused(pin.point)&&s.on("eta")&&!t.isEmpty()&&!g.eta().isEmpty()){
+            String extra=" · ETA "+g.eta();
+            if(t.startsWith(pin.point.name)&&g.measure(t.substring(pin.point.name.length())+extra)+18<=w-4)t+=extra;
+        }
         return t;
     }
     int color(Point p){

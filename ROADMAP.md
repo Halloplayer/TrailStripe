@@ -9,10 +9,12 @@ TrailStripe keeps directions, players and destinations in a narrow compass bar. 
 | 1.2.2 | Baseline | Customize the compass, track nearby players and inventory maps, save waypoints and rebind shortcuts |
 | 1.3.0 | Implemented | Focus a destination, mark the current block instantly, retrace a death and estimate portal coordinates |
 | 1.4.0 | Implemented | Find, organize and share places, ping a target and filter players |
+| 1.4.1 | Implemented | Track distant guests in hosted worlds with No Limit range |
 | 1.5.0 | Implemented | Adjust the HUD in place and keep it readable in crowded areas |
-| 1.6.0 | Proposed | Estimate travel time, remember useful places and import other waypoint collections |
+| 1.5.1 | Implemented | Move the compass below visible boss and raid bars |
+| 1.6.0 | Implemented | Estimate travel time, remember useful places and import other waypoint collections |
 
-Milestones after 1.5.0 are proposals. Release numbers describe the intended order. There are no scheduled publication dates.
+No further feature release has been scheduled. Release numbers describe the intended order. There are no scheduled publication dates.
 
 ## Design rules
 
@@ -56,6 +58,8 @@ Implemented. See [HUD Studio](README.md#hud-studio) for the controls.
 Release check: walk through north repeatedly, test extreme HUD scales and small screens, verify a cluster never hides focus, then export a preset and inspect its contents.
 
 ## 1.6.0 • Travel estimates and integrations
+
+See [Travel and discovery](README.md#travel-and-discovery) for the controls. Each discovery source supports Ignore, Suggest and Auto-save.
 
 - **Smart navigation.** Offer a compact focused label such as “Main Base · 1,247 m · ↑32 · ETA 2:14”. Estimate time from recent progress toward the target. Adapt when walking, sprinting, boating or flying with elytra. Hide the estimate when stationary or moving away, and reset on teleport or dimension change.
 - **Optional discovery.** Offer to remember observed portals, beds, lodestones and selected structures. Deduplicate nearby observations and let players review or dismiss them. Use only locations available to the client.

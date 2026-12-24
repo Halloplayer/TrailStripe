@@ -43,3 +43,9 @@ The 1.21.4 test client exercised the editor in disposable singleplayer worlds at
 ## 1.5.1 checks
 
 In a disposable client world, add one standard boss event and then two more. Check that the top of the compass follows the last row, then clear the events and verify that the original margin returns. Repeat with HUD scale at 80%, with a large saved margin, and with Boss bar gap set to Off. Core assertions cover frame isolation, clamping, bottom anchors, custom gaps and legacy style import.
+
+## 1.6.0 checks
+
+- Core tests simulate 4, 6, 9 and 36 blocks per second, stops, large jumps and reversals. Verify real flight and boat travel separately.
+- Test Ignore, Suggest and Auto-save with the master switch on and off. Check nearby repeats, manual deletion, group assignment and dimension changes.
+- Use disposable Xaero and JourneyMap files, including malformed rows and unsupported icons. Compare original bytes and the destination backup. Test real mod exports before relying on an unfamiliar format.

@@ -203,6 +203,19 @@ public final class Waypoints {
             }
             persist(list);
         }
+        void addDiscovered(List<Mark> marks)throws IOException{
+            var list=new ArrayList<>(marks);
+            list.addAll(entries);
+            persist(list);
+        }
+        public void importOne(Mark m)throws IOException{
+            if(readOnly||duplicate(m))throw new IOException("Duplicate or unreadable list");
+            Files.createDirectories(file.getParent());
+            Path backup=file.resolveSibling(file.getFileName()+"."+UUID.randomUUID()+".bak");
+            if(Files.exists(file))Files.copy(file,backup);
+            else Files.writeString(backup,"[]",StandardOpenOption.CREATE_NEW);
+            change(-1,m);
+        }
         private void persist(List<Mark> list)throws IOException{
             if(readOnly)throw new IOException("Unable to read existing waypoint file");
             Files.createDirectories(file.getParent());

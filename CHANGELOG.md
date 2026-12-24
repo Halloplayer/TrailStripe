@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.0
+
+- Added travel estimates for focused waypoints based on recent progress.
+- Added optional discovery with Ignore, Suggest or Auto-save for each source and adjustable duplicate suppression. Discovery starts off.
+- Added a review inbox and local file preview for Xaero and JourneyMap waypoints. Imports back up the destination list.
+
 ## 1.5.1
 
 - Top-anchored compasses now clear visible boss and raid bars automatically. Choose the gap under Layout or turn it off.

@@ -94,6 +94,37 @@ public final class Client implements Wayfinder.Bridge {
             out.computeIfAbsent(key,unused->new Dial.Point(false,name(p),p.x(),0,p.z(),-1,p));
         }
     }
+    static Journey route=new Journey();
+    static Journey.Discoveries finds=new Journey.Discoveries();
+    static int probe;
+    static void observe(Minecraft mc){
+        var me=mc.player;
+        if(book==null||me==null)return;
+        var target=book.target();
+        if(target==null&&projection!=null&&config.on("portalGuide"))target=(Waypoints.Mark)projection.icon();
+        route.sample(config.on("eta")&&config.on("enabled")&&config.on("marks")?target:null,
+            me.getX(),me.getY(),me.getZ(),System.nanoTime());
+        if(config.is("discover","Off")||++probe%10!=0||me.isSpectator()||@screen@!=null)return;
+        int count=finds.pending.size();
+        finds.radius=config.n("near");
+        if(!config.is("beds","Ignore")||!config.is("stones","Ignore")||!config.is("portals","Ignore")){
+            var hit=@look@;
+            if(@blockHit@){
+                var pos=@pos@;
+                finds.block(config,book,@blockName@,@xyz@);
+            }
+            var pos=@feet@;
+            finds.block(config,book,@blockName@,@xyz@);
+        }
+        if(!config.is("structures","Ignore")&&levelRef==mc.level)for(var point:maps){
+            var deco=(Entry)point.icon();
+            finds.structure(config,book,deco.type().getRegisteredName(),deco.x(),deco.z());
+        }
+        int added=finds.flush(book);
+        if(added<0)notifyUser("Save failed • Waypoints → Review");
+        else if(added>0)notifyUser("Saved to Discovered • "+added);
+        else if(finds.pending.size()>count&&noticeTicks==0)notifyUser("New location • Waypoints → Review");
+    }
     private static String worldScope;
     static final Navigation.Pings pings=new Navigation.Pings();
     private static Dial.Point projection;
@@ -102,7 +133,7 @@ public final class Client implements Wayfinder.Bridge {
     private static String notice="";
     private static void notifyUser(String message){notice=message;noticeTicks=60;}
     static void updateBook(Minecraft mc){
-        if(mc.level==null||mc.player==null){if(worldScope!=null)selectProfile(null);pings.clear();waypointLevel=null;book=null;projection=null;wasDead=false;noticeTicks=0;return;}
+        if(mc.level==null||mc.player==null){if(worldScope!=null){selectProfile(null);finds=new Journey.Discoveries();route=new Journey();}pings.clear();waypointLevel=null;book=null;projection=null;wasDead=false;noticeTicks=0;return;}
         if(waypointLevel==mc.level)return;
         pings.clear();book=null;
         var local=mc.getSingleplayerServer();
@@ -112,7 +143,7 @@ public final class Client implements Wayfinder.Bridge {
         else if(remote!=null&&@address@!=null&&!@address@.isBlank())scope="server/"+@address@.strip().toLowerCase(Locale.ROOT);
         else if(mc.getConnection()!=null)scope="direct/"+@remote@;
         else return;
-        selectProfile(scope);motion=new Motion();
+        selectProfile(scope);motion=new Motion();route=new Journey();finds=new Journey.Discoveries();
         book=new Waypoints.Book(Wayfinder.POINTS,scope,@dimension@);
         projection=null;
         String other=switch(book.dimension){
@@ -184,6 +215,7 @@ public final class Client implements Wayfinder.Bridge {
         boolean quick=false;
         while(quickKey.consumeClick())quick=true;
         travel(mc,quick);
+        observe(mc);
         boolean manage=false,mark=false;
         while(listKey.consumeClick())manage=true;
         while(newKey.consumeClick())mark=true;
@@ -276,6 +308,7 @@ public final class Client implements Wayfinder.Bridge {
         int tint(int c){return (Math.round((c>>>24)*opacity)<<24)|(c&0xffffff);}
         public int width(){return (int)(g.guiWidth()/factor);}
         public int height(){return (int)(g.guiHeight()/factor);}
+        public String eta(){return route.eta;}
         public int bossTop(Dial.Frame box){
             return BossBars.place(config,box,height(),factor,BossBars.consume(g));
         }
@@ -297,6 +330,7 @@ public final class Client implements Wayfinder.Bridge {
     }
     public Object settings(Object previous){return new Panel((Screen)previous);}
     @wayScreens@
+    @review@
     @studio@
 
     public static final class Panel extends Screen{

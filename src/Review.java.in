@@ -1,0 +1,113 @@
+    public static final class Review extends WayScreen {
+        final Journey.Discoveries inbox=finds;
+        boolean files,controls;
+        int cursor;
+        EditBox input;
+        String path="";
+        WaypointFiles.Preview preview;
+        java.util.concurrent.CompletableFuture<WaypointFiles.Preview> task;
+        Review(Screen previous,Waypoints.Book data){super(previous,data,"Review");}
+        int count(){return files?(preview==null?0:preview.rows().size()):inbox.pending.size();}
+        WaypointFiles.Row current(){
+            if(cursor>=count())return null;
+            return files?preview.rows().get(cursor):new WaypointFiles.Row(inbox.pending.get(cursor),store.dimension,"");
+        }
+        void advance(boolean save){
+            var row=current();
+            if(row==null||book!=store||task!=null)return;
+            if(files&&!input.getValue().equals(path)){error="Preview the new path first";return;}
+            error="";
+            if(save){
+                if(!row.dim().equals(store.dimension)||store.duplicate(row.mark()))return;
+                try{
+                    if(files)store.importOne(row.mark());
+                    else store.change(-1,row.mark());
+                }catch(java.io.IOException ex){error="Cannot save waypoint or backup";return;}
+            }
+            if(files)cursor=(cursor+1)%count();else inbox.pending.remove(cursor);
+            init();
+        }
+        void read(){
+            if(task!=null)return;
+            path=input.getValue();preview=null;cursor=0;error="";init();
+            String source=path;
+            task=java.util.concurrent.CompletableFuture.supplyAsync(()->{
+                try{return WaypointFiles.read(source,store.dimension);}
+                catch(Exception ex){throw new java.util.concurrent.CompletionException(ex);}
+            });
+        }
+        @Override public void init(){
+            layout();
+            var mc=Minecraft.getInstance();
+            cursor=Math.clamp(cursor,0,Math.max(0,count()-1));
+            int half=(block-4)/2;
+            btn(0,0,half,19,files?"Discoveries":"Import files","Xaero text and JourneyMap JSON",()->{
+                files=!files;cursor=0;controls=false;error="";init();
+            });
+            btn(half+4,0,half,19,controls?"Review list":"Discovery settings","",()->{
+                files=false;controls=!controls;cursor=0;error="";init();
+            });
+            btn(0,206,block,19,"Back","",this::onClose);
+            if(controls){
+                for(int i=0;i<Settings.DISCOVERY.length;i++){
+                    var opt=Settings.DISCOVERY[i];
+                    int y=38+i*24;
+                    String label=config.label(opt);
+                    var value=btn(0,y,block-46,19,label,opt.help(),()->change(opt,false));
+                    if(config.changed(opt))@gold@
+                    var reset=btn(block-44,y,44,19,"Reset","Restore default",()->change(opt,true));
+                    reset.active=config.changed(opt);
+                }
+                return;
+            }
+            if(files){
+                input=new EditBox(mc.font,left+2,top+38,block-74,18,Component.literal("File path"));
+                input.setMaxLength(1024);input.setValue(path);addRenderableWidget(input);
+                btn(block-69,37,69,20,"Preview","Paste a local file or folder path. No files are modified.",this::read);
+            }
+            if(count()==0)return;
+            var row=current();
+            if(!store.duplicate(row.mark())&&row.dim().equals(store.dimension))
+                btn(0,145,half,19,files?"Import one":"Save waypoint",files?"Back up this list and add one waypoint.":"",()->advance(true));
+            btn(half+4,145,half,19,files?"Skip":"Dismiss","",()->advance(false));
+            btn(0,168,65,18,"Previous","",()->{cursor=Math.floorMod(cursor-1,count());init();});
+            btn(block-65,168,65,18,"Next","",()->{cursor=(cursor+1)%count();init();});
+        }
+        void change(Settings.Opt opt,boolean reset){
+            if(book!=store)return;
+            var draft=config.copy();
+            if(reset)draft.reset(opt);else draft.step(opt,1);
+            if(!draft.save(activeFile)){error="Could not save setting";return;}
+            config=draft;
+            if(previous instanceof Manager manager&&manager.previous instanceof Panel panel)panel.edit.set(opt.key(),config.get(opt.key()));
+            error="";init();
+        }
+        @Override void drawPanel(Surface g){
+            if(task!=null&&task.isDone()){
+                try{preview=task.join();if(preview.rows().isEmpty())error="No valid waypoints found";}
+                catch(RuntimeException ex){error="Check path, format and file size";}
+                task=null;init();return;
+            }
+            if(controls){
+                middle(g,"DISCOVERY",24,0xffffcd61);
+                middle(g,"Changes save immediately to this profile",184,0xffeeeeee);
+                return;
+            }
+            middle(g,files?"Paste a local .txt, .json or folder path":"DISCOVERIES  /  "+config.get("discover"),25,0xffffcd61);
+            if(task!=null){middle(g,"Reading files…",90,0xffffffff);return;}
+            var row=current();
+            if(row==null){
+                middle(g,files?"Xaero’s Minimap or JourneyMap":"No pending discoveries",90,0xffffffff);
+                if(!files)middle(g,"Choose Discovery settings to enable sources",108,0xffdddddd);
+                return;
+            }
+            var m=row.mark();
+            String note=!row.dim().equals(store.dimension)?"Visit the matching dimension":store.duplicate(m)?"Already saved":row.warning();
+            middle(g,fit(g,m.name()+"  /  "+Waypoints.ICONS[m.icon()],block),67,0xff000000|m.rgb());
+            middle(g,fit(g,m.xyz()+"   "+String.format("#%06X",m.rgb()),block),82,0xffffffff);
+            middle(g,fit(g,row.dim()+(m.visible()?"":"  (hidden)"),block),97,0xffb7d8ff);
+            middle(g,fit(g,note,block),112,0xffffcd61);
+            if(files)middle(g,"Read only  /  "+preview.invalid()+" invalid",127,0xffcccccc);
+            middle(g,(cursor+1)+" / "+count(),173,0xffffffff);
+        }
+    }

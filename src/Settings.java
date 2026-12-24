@@ -22,6 +22,14 @@ public final class Settings {
     static Opt o(String k,String l,String hint,String options){return new Opt(k,l,hint,options.split("\\|"));}
     static Opt on(String k,String l,String h){return o(k,l,h,"On|Off");}
     static Opt color(String k,String l){return new Opt(k,l,"Choose a swatch or use the selected theme. Custom #RRGGBB values work in the JSON file.",SWATCHES);}
+    public static final Opt[] DISCOVERY={
+        o("discover","Discovery","Enable the source rules under Y > Review.","Off|On"),
+        o("beds","Beds","Look directly at a bed. Ignore skips, Suggest queues for review, Auto-save writes to Discovered.","Suggest|Auto-save|Ignore"),
+        o("portals","Portals","Stand in a portal or aim at a portal block. Ignore skips, Suggest queues for review, Auto-save writes to Discovered.","Suggest|Auto-save|Ignore"),
+        o("stones","Lodestones","Look directly at a lodestone. Ignore skips, Suggest queues for review, Auto-save writes to Discovered.","Suggest|Auto-save|Ignore"),
+        o("structures","Map structures","Use supported destinations from your current map source. Ignore skips, Suggest queues for review, Auto-save writes to Discovered.","Suggest|Auto-save|Ignore"),
+        o("near","Merge within","Ignore nearby repeats in each coordinate.","5|8|12|16|24|32|0|1|2|3")
+    };
     public static final Opt[][] OPT={
         {
             on("enabled","Show HUD","Show the compass even when nothing is tracked. Toggle it in game with the TrailStripe keybind."),
@@ -103,11 +111,13 @@ public final class Settings {
             o("markIcon","Default icon","Used for newly created and quick waypoints.","Flag|Home|Star|Pickaxe|Gem|Portal|Chest|Skull|Tree|Heart"),
             o("pingTime","Ping lifetime","Local pings disappear after this many seconds or on leaving the dimension.","15|5|10|30|60|120"),
             o("pingRange","Ping reach","Target the first solid block in sight within this distance.","128|32|64|256"),
+            on("eta","Travel ETA","Show estimated time to a focused waypoint while approaching it."),
+            DISCOVERY[0],
             o("cluster","Group markers","Show a count when several markers overlap.","Off|On")
         }
     };
     static final Map<String,Opt> FIELDS=new LinkedHashMap<>();
-    static {for(var page:OPT) for(var o:page)FIELDS.put(o.key,o);}
+    static {for(var o:DISCOVERY)FIELDS.put(o.key,o);for(var page:OPT) for(var o:page)FIELDS.put(o.key,o);}
     private final Map<String,String> values=new LinkedHashMap<>();
     private Set<String> friends=Set.of();
     public void friends(String text){
@@ -154,7 +164,7 @@ public final class Settings {
             case "bossGap","minSize","width","size","offset","margin"->" px";
             case "smooth"->" ms";
             case "fade","delay","pingTime"->" s";
-            case "shrink","radius","markRange","markArrival","pingRange","recover","arrival","range","mapRange","threshold"->" m";
+            case "near","shrink","radius","markRange","markArrival","pingRange","recover","arrival","range","mapRange","threshold"->" m";
             default->"";
         };
         if(v.equals("Both"))v=switch(o.key){

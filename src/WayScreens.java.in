@@ -95,6 +95,7 @@ public abstract static class WayScreen extends Screen {
             page=Math.clamp(page,0,pages()-1);
             if(local){
                 btn(0,0,45,19,"+ New","Create a waypoint.",()->@show@(new Editor(this,store,-1)));
+                btn(102,0,66,19,"Review","Discoveries and file imports.",()->@show@(new Review(this,store)));
                 btn(48,0,51,19,"Import","Paste a shared waypoint for review.",()->@show@(new Exchange(this,store,null)));
             }
             btn(block-42,0,42,19,"Done","Return to the previous screen.",this::onClose);
@@ -137,7 +138,7 @@ public abstract static class WayScreen extends Screen {
             if(page<pages()-1)btn(block-68,206,68,19,"Next","",()->{page++;init();});
         }
         @Override void drawPanel(Surface g){
-            write(g,"WAYPOINTS",(block-31-g.measure("WAYPOINTS"))/2,5,0xffffd66b);
+            if(store!=book)write(g,"WAYPOINTS",(block-31-g.measure("WAYPOINTS"))/2,5,0xffffd66b);
             var me=Minecraft.getInstance().player;
             boolean local=store==book&&me!=null;
             if(hits.isEmpty())middle(g,store.all().isEmpty()?"No saved waypoints here yet":"No matches. Check search and group.",100,0xffffffff);

@@ -4,6 +4,7 @@ vs=['1.21.4', '1.21.5', '1.21.6', '1.21.7', '1.21.8', '1.21.9', '1.21.10', '1.21
 def gen(v):
  i=vs.index(v)
  code=Path('src/Client.java.in').read_text(encoding='utf-8').replace('VERSION','v'+v.replace('.','_')).replace('@wayScreens@',Path('src/WayScreens.java.in').read_text(encoding='utf8'))
+ code=code.replace('@review@',Path('src/Review.java.in').read_text(encoding='utf8'))
  code=code.replace('@studio@',Path('src/Studio.java.in').read_text(encoding='utf8'))
  if i<5:
   events="""@Override public boolean method_25404(int key,int scan,int mods){
@@ -117,5 +118,9 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;''',
  if i<8:
   drag=drag.replace('init()','method_25426()').replace('mouseClicked','method_25402').replace('mouseDragged','method_25403').replace('mouseReleased','method_25406').replace('EVENT','class_11909').replace('e.x()','e.comp_4798()').replace('e.y()','e.comp_4799()').replace('e.button()','e.method_74245()')
  attr.update(dragEvents=drag.replace('EVENT','net.minecraft.client.input.MouseButtonEvent'))
+ if i<8:
+  attr.update(look='mc.field_1765',feet='me.method_24515()',blockName='class_7923.field_41175.method_10221(mc.field_1687.method_8320(pos).method_26204()).toString()')
+ else:
+  attr.update(look='mc.hitResult',feet='me.blockPosition()',blockName='net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(pos).getBlock()).toString()')
  for k,n in attr.items():code=code.replace('@'+k+'@',n.replace('Graphics gui','class_332 gui'))
  return code

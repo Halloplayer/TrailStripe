@@ -181,6 +181,55 @@ public class CoreTest implements Dial.Canvas {
         var bottom=Dial.frame(layout,320,240);
         assert BossBars.place(layout,bottom,240,1,160)==bottom.top();
         assert layout.applyStyle(layout.style().replace("\"bossGap\":\"12\",","")).is("bossGap","12");
+        var route=new Journey();
+        var goal=new Waypoints.Mark("Finish",1000,null,0,1,1,true).focus(true);
+        for(int speed:new int[]{4,6,9,36}){
+            route.sample(null,0,0,0,0);
+            for(int i=0;i<=8;i++)route.sample(goal,.5+i*speed*.25,64,.5,i*250000000L);
+            long seconds=Math.round(1000d/speed-2);
+            assert route.eta.equals(seconds/60+":"+(seconds%60<10?"0":"")+seconds%60);
+            route.sample(goal,.5+speed*2,64,.5,2250000000L);assert route.eta.isEmpty();
+            route.sample(goal,900,64,.5,2500000000L);assert route.eta.isEmpty();
+            route.sample(goal,899,64,.5,2750000000L);assert route.eta.isEmpty();
+        }
+        var inbox=new Journey.Discoveries();
+        var pref=new Settings();assert !pref.on("discover");pref.set("discover","On");
+        var places=new Waypoints.Book(path,"route160","minecraft:overworld");
+        inbox.block(pref,places,"minecraft:red_bed",0,64,0);
+        inbox.block(pref,places,"minecraft:white_bed",1,64,0);
+        assert inbox.pending.size()==1;
+        inbox.pending.clear();inbox.block(pref,places,"minecraft:red_bed",0,64,0);
+        pref.set("stones","Ignore");inbox.block(pref,places,"minecraft:lodestone",20,64,0);
+        assert inbox.pending.isEmpty();
+        inbox.radius=1;inbox.block(pref,places,"minecraft:blue_bed",4,64,0);
+        inbox.structure(pref,places,"minecraft:monument",82,-48);assert inbox.pending.size()==2;
+        pref.set("portals","Auto-save");
+        inbox.block(pref,places,"minecraft:nether_portal",60,80,40);
+        inbox.block(pref,places,"minecraft:nether_portal",61,80,40);
+        assert inbox.flush(places)==1&&places.all().getFirst().group().equals("Discovered");
+        places.change(0,null);inbox.block(pref,places,"minecraft:nether_portal",60,80,40);
+        assert inbox.flush(places)==0;
+        pref.set("discover","Off");inbox.block(pref,places,"minecraft:end_portal",0,10,0);
+        assert inbox.flush(places)==0;
+        Path folder=Files.createDirectory(path.resolve("dim%-1"));
+        Path xaero=folder.resolve("waypoints.txt");
+        String raw="waypoint:Camp:C:24:75:-15:12:false:0:gui.xaero_default:false:0"+System.lineSeparator()+"waypoint:broken";
+        Files.writeString(xaero,raw);
+        Files.writeString(folder.resolve("j.json"),"{'name':'Home','x':2,'y':70,'z':-9,'r':5,'g':9,'b':255,'icon':'custom','dimensions':[0]}".replace((char)39,(char)34));
+        Files.writeString(folder.resolve("bad.json"),"{}");
+        var preview=WaypointFiles.read(folder.toString(),places.dimension);
+        assert preview.rows().size()==2&&preview.invalid()==2;
+        assert preview.rows().get(1).dim().equals("minecraft:the_nether")&&preview.rows().get(1).mark().rgb()==0xff5555;
+        var incoming=preview.rows().getFirst();
+        assert incoming.dim().equals(places.dimension)&&incoming.mark().rgb()==0x0509ff&&!incoming.warning().isBlank();
+        places.change(-1,goal);String prior=Files.readString(places.file);
+        places.importOne(incoming.mark());
+        try{places.importOne(incoming.mark());throw new AssertionError();}catch(java.io.IOException expected){}
+        try(var stream=Files.list(path)){
+            var backup=stream.filter(f->f.toString().endsWith(".bak")).findFirst().orElseThrow();
+            assert Files.readString(backup).equals(prior);
+        }
+        assert Files.readString(xaero).equals(raw);
         Random rng=new Random(234);
         for(int i=0;i<12000;i++){
             for(var page:Settings.OPT)for(var o:page)s.set(o.key(),o.values()[rng.nextInt(o.values().length)]);
