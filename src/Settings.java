@@ -7,6 +7,7 @@ import com.google.gson.*;
 import static java.nio.file.StandardCopyOption.*;
 
 public final class Settings {
+    private static final String HIDE_WITHIN = "Off|2|4|5|8|10|16|32|64";
     public static final String[] PAGES={"General","Compass","Players","Maps","Travel","Waypoints"};
     public static final String[] SWATCHES={"Theme","White","Gold","Coral","Rose","Violet","Sky","Mint","Lime","Orange","Cyan","Black"};
     static final int[] RGB={0,0xFFFFFF,0xFFD676,0xFF706A,0xFF85BC,0xBA9BFF,0x74C9FF,0x63F2CD,0xBAEF63,0xFF9C44,0x58F3FF,0x10131C};
@@ -101,7 +102,7 @@ public final class Settings {
             on("center","Map center","Calculate exploration map centers when the scale is available."),
             o("mapLimit","Max markers","Maximum number of nearby map targets to draw. Repeated destinations are deduplicated.","12|16|24|32|48|64|1|2|4|6|8"),
             o("mapRange","Map range","Filter map destinations by horizontal distance, in blocks.","All|128|256|512|1000|2000|5000|10000|25000"),
-            o("arrival","Hide within","Stop showing a map marker when you reach this distance, in blocks.","Off|2|5|10|16|32|64"),
+            o("arrival","Hide within","Hide map markers closer than this distance.",HIDE_WITHIN),
             o("mapRefresh","Scan ticks","Ticks between inventory scans. Direction and distance still update each frame.","5|10|20|40|1|2"),
             o("minSize","Far size","Minimum icon size in pixels, capped by Icon size.","6|8|10|12|14"),
             o("shrink","Shrink by","Distance at which markers reach their minimum size. Focus stays full size.","Off|64|128|256|512|1000")
@@ -122,7 +123,7 @@ public final class Settings {
             on("marks","Show waypoints","Show saved waypoints, including death and portal markers."),
             o("markLabel","Labels","Choose what appears beneath saved markers.","Both|Name|Distance|Off"),
             o("markRange","Max distance","Limit ordinary waypoints. Focused destinations remain visible.","All|128|256|512|1000|5000|10000"),
-            o("markArrival","Hide within","Hide ordinary waypoints on arrival without deleting them.","Off|2|4|8|16|32"),
+            o("markArrival","Hide within","Hide waypoints closer than this distance. Focused waypoints stay visible.",HIDE_WITHIN),
             o("markIcon","Default icon","Used for newly created and quick waypoints.","Flag|Home|Star|Pickaxe|Gem|Portal|Chest|Skull|Tree|Heart"),
             o("pingTime","Ping lifetime","Local pings disappear after this many seconds or on leaving the dimension.","15|5|10|30|60|120"),
             o("pingRange","Ping reach","Target the first solid block in sight within this distance.","128|32|64|256"),

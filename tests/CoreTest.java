@@ -23,6 +23,12 @@ public class CoreTest implements Dial.Canvas {
             assert s.changed(opt)&&s.label(opt).startsWith(opt.label()+": ");
             s.reset(opt);assert !s.changed(opt);
         }
+        var hideDistances=List.of("Off","2","4","5","8","10","16","32","64");
+        for(String key:List.of("arrival","markArrival")){
+            var setting=Settings.FIELDS.get(key);
+            assert Settings.choices(setting).equals(hideDistances);
+            assert s.is(key,"Off");
+        }
         // All settings screens share the same ordered choices, directions and reset semantics.
         for(var opt:Settings.FIELDS.values()){
             var choices=Settings.choices(opt);
@@ -159,7 +165,11 @@ public class CoreTest implements Dial.Canvas {
         assert c.texts.stream().anyMatch(t->t.startsWith("Camp "));
         assert Dial.arrange(s,data,0,64,0,180).size()==1;
         Path file=Path.of("core-test/config.json");
+        s.set("arrival","4");
+        s.set("markArrival","64");
         assert s.save(file);
+        var saved=Settings.read(file);
+        assert saved.is("arrival","4") && saved.is("markArrival","64");
         assert Settings.read(file).is("source","Off")&&Settings.read(file).rgb("person",4)==0xff12a4bc;
         s=new Settings();
         var sharing=new Waypoints.Book(path,"share","minecraft:overworld");

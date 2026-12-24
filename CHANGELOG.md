@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.1
+
+- Maps and Waypoints now offer the same Hide within distances. Each keeps its saved value and defaults to Off.
+- Include the CC BY-NC-SA 4.0 license in the JAR and source archive.
+
 ## 1.9.0
 
 - HUD Studio now contains Appearance, Colors, Position & size and Presets. The separate Style tab is gone. Existing preferences, profiles and preset files still work.
