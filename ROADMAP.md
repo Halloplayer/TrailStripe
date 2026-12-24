@@ -68,11 +68,12 @@ See [Travel and discovery](README.md#travel-and-discovery) for the controls. Eac
 
 Release check: compare estimates across travel modes, test malformed imports, and confirm discovery remains disabled until selected.
 
-## Moving to GitHub later
+## GitHub
 
-1. Review the local repository, choose an owner and visibility, and decide on licensing before publishing.
-2. Create an empty repository and add its URL as the remote. Push the main branch and reviewed version tags. Keep caches, local game files and private test data out of Git.
-3. Add a manual build check using Python 3.11+, JDK 25 and curl. Run the core tests and verify metadata, the icon and the supported game versions. Keep publishing separate from testing.
-4. For a release, attach the mod JAR, source archive, checksum and changelog. Link the project page to the issue tracker. Ask bug reporters for Minecraft, Java, Fabric Loader and Fabric API versions and a redacted log.
+[Halloplayer/TrailStripe](https://github.com/Halloplayer/TrailStripe) hosts the source on the main branch. Version tags identify the source used for each build. Keep game saves, personal settings and build caches out of Git.
 
-No GitHub project or external release is needed for local play.
+### Next steps
+
+1. Add a manual build check using Python 3.11+, JDK 25 and curl. Run the core tests and verify metadata, the icon and the supported game versions. Keep publishing separate from testing.
+2. Decide on licensing before making the repository public.
+3. For a release, attach the mod JAR, source archive, checksum and changelog. Ask bug reporters for Minecraft, Java, Fabric Loader and Fabric API versions and a redacted log.
