@@ -131,6 +131,14 @@ Layout > HUD scale adjusts the whole compass from 50% to 200% in steps. The sett
 
 Existing Wayfinder HUD profiles keep using config/wayfinder-hud.json and config/wayfinder-waypoints if those paths exist and their TrailStripe equivalents do not. Replace the old JAR when installing TrailStripe.
 
+## Downloads and automated builds
+
+Download the Fabric JAR from the [latest release](https://github.com/Halloplayer/TrailStripe/releases/latest). The source ZIP is for development. SHA256SUMS.txt lists checksums for both downloads and the release notes.
+
+[Build and release](https://github.com/Halloplayer/TrailStripe/actions/workflows/build.yml) runs on pushes to main, pull requests to main and manual runs. Successful runs keep a downloadable TrailStripe artifact for 14 days.
+
+To publish a release, update the version in resources/fabric.mod.json and add a matching heading at the top of CHANGELOG.md. Commit and push the changes, then push a new vMAJOR.MINOR.PATCH tag at the tested commit. Only a tag push publishes a release. The workflow checks the version, tests the JAR and verifies the downloads before publishing.
+
 ## Building
 
 Use JDK 25 with java and javac on PATH, curl and Python 3.11 or newer. Run python rebuild.py from the extracted directory. The script downloads the pinned build dependencies from Mojang, Fabric and TerraformersMC, verifies their SHA-256 hashes, prepares the 1.21.x intermediary clients, then compiles all adapters and packs the JAR. Allow about 2 GB for the local cache. No game code or dependency JARs are bundled with the source. Start with a fresh cache when changing dependencies or removing classes.

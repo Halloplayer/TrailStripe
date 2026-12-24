@@ -72,8 +72,8 @@ Release check: compare estimates across travel modes, test malformed imports, an
 
 [Halloplayer/TrailStripe](https://github.com/Halloplayer/TrailStripe) hosts the source on the main branch. Version tags identify the source used for each build. Keep game saves, personal settings and build caches out of Git.
 
+GitHub Actions builds and tests main, pull requests and manual runs. New version tags publish the JAR, source, release notes and checksums after verification. See [downloads and automation](README.md#downloads-and-automated-builds).
+
 ### Next steps
 
-1. Add a manual build check using Python 3.11+, JDK 25 and curl. Run the core tests and verify metadata, the icon and the supported game versions. Keep publishing separate from testing.
-2. Decide on licensing before making the repository public.
-3. For a release, attach the mod JAR, source archive, checksum and changelog. Ask bug reporters for Minecraft, Java, Fabric Loader and Fabric API versions and a redacted log.
+Decide on licensing before making the repository public. Ask bug reporters for Minecraft, Java, Fabric Loader and Fabric API versions and a redacted log.
