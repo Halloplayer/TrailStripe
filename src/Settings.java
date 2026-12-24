@@ -34,7 +34,8 @@ public final class Settings {
             o("rows","Label rows","Extra rows let nearby markers show their labels without overlapping.","2|3|0|1"),
             o("size","Icon size","Marker diameter in GUI pixels.","10|12|14|16|6|8"),
             o("edge","Off screen","Keep arrows for targets outside the compass view, pin them to the edge, or hide them.","Arrows|Pin|Hide"),
-            o("overlap","Crowding","Choose which marker to keep when several share a bearing.","Waypoints|Nearest|Maps|Players")
+            o("overlap","Crowding","Choose which marker to keep when several share a bearing.","Waypoints|Nearest|Maps|Players"),
+            o("cluster","Group markers","Show a count when several markers overlap.","Off|On")
         },{
             o("span","View angle","Degrees visible across the bar. 360 shows every direction.","150|180|210|240|270|300|360|60|90|120"),
             o("directions","Directions","Show cardinal or intermediate points, numeric bearings, or just ticks.","8 points|4 points|Degrees|Off"),
@@ -45,7 +46,9 @@ public final class Settings {
             on("north","Mark north","Use the north accent on the north label and tick."),
             o("coords","Coordinates","Show your block position underneath the compass.","Off|XZ|XYZ"),
             o("orientation","Rotation","Follow camera rotation, player yaw or lock north in the middle.","Camera|Player|North"),
-            on("line","Baseline","Draw a thin rail under the degree ticks.")
+            on("line","Baseline","Draw a thin rail under the degree ticks."),
+            o("smooth","Smoothing","Compass response time in milliseconds.","Off|50|100|180|300"),
+            o("fade","Idle delay","Seconds before a stationary HUD fades.","Off|2|5|10|20")
         },{
             o("players","Players","Track visible, living players in this dimension. Team uses the scoreboard team.","All|Team|Others|Friends|Off"),
             o("range","Range","No Limit tracks players across your hosted dimension. Remote servers control which positions they send.","No Limit|16|32|48|64|96|128|192|256|512"),
@@ -55,7 +58,7 @@ public final class Settings {
             o("vertical","Height","Show the direction or block difference when a player is above or below you.","Arrow|Blocks|Off"),
             o("threshold","Y threshold","Minimum height difference in blocks before showing an altitude indicator.","4|6|8|12|16|24|32|1|2"),
             o("playerLimit","Max players","Prioritize the closest players up to this limit.","12|16|24|32|48|64|1|2|4|6|8"),
-            on("hideSneaking","Hide sneaking","Hide crouching players. Invisible and spectator players are always excluded."),
+            o("hideSneaking","Hide sneaking","Hide crouching players. Invisible and spectator players are always excluded.","Off|On"),
             o("playerDist","Measure","Use horizontal distance or include changes in elevation.","3D|Flat")
         },{
             o("source","Map source","Inventory checks the 36 main slots and offhand. Hotbar also includes offhand. Held checks both hands.","Inventory|Hotbar|Held|Off"),
@@ -67,7 +70,9 @@ public final class Settings {
             o("mapLimit","Max markers","Maximum number of nearby map targets to draw. Repeated destinations are deduplicated.","12|16|24|32|48|64|1|2|4|6|8"),
             o("mapRange","Map range","Filter map destinations by horizontal distance, in blocks.","All|128|256|512|1000|2000|5000|10000|25000"),
             o("arrival","Hide within","Stop showing a map marker when you reach this distance, in blocks.","Off|2|5|10|16|32|64"),
-            o("mapRefresh","Scan ticks","Ticks between inventory scans. Direction and distance still update each frame.","5|10|20|40|1|2")
+            o("mapRefresh","Scan ticks","Ticks between inventory scans. Direction and distance still update each frame.","5|10|20|40|1|2"),
+            o("minSize","Far size","Minimum icon size in pixels, capped by Icon size.","6|8|10|12|14"),
+            o("shrink","Shrink by","Distance at which markers reach their minimum size. Focus stays full size.","Off|64|128|256|512|1000")
         },{
             o("theme","Bar theme","Choose a palette. Individual swatches override each theme.","Midnight|Lagoon|Orchid|Parchment|Mono|Contrast"),
             o("background","Background","Subtitle black follows Minecraft's subtitle background opacity. Theme uses the panel color and opacity below.","Theme|Subtitle black|Off"),
@@ -75,14 +80,21 @@ public final class Settings {
             color("panel","Panel color"),color("text","Text color"),color("red","North color"),color("accent","Pointer color"),
             color("person","Player color"),color("destination","Map color"),
             on("shadow","Text shadow","Add a drop shadow to improve contrast."),
-            on("labelBack","Label panels","Put a background behind marker names and coordinates.")
+            on("labelBack","Label panels","Put a background behind marker names and coordinates."),
+            o("idle","Idle opacity","Visibility after the idle delay.","35|50|75|0|15")
         },{
             o("deathLimit","Death history","Save recent deaths per dimension. Off stops recording. Only automatic markers expire.","Off|1|3|5|10"),
             o("recover","Clear deaths within","Remove automatic death markers when you return within this 3D distance.","Off|2|4|8|16"),
             o("focusMode","Focus mode","Prioritize the target, soften other labels or show only the target.","Dim|Priority|Solo"),
             on("portalGuide","Portal guide","Project a focused waypoint into the other dimension when no local target is focused."),
             on("focusLabel","Focus distance","Reserve one label row for the target even when normal labels are off."),
-            o("focusQuick","Focus quick marks","Switch focus to a newly saved quick waypoint.","Off|On")
+            o("focusQuick","Focus quick marks","Switch focus to a newly saved quick waypoint.","Off|On"),
+            o("alert","On arrival","Signal when entering the focused waypoint radius.","Off|Flash|Sound|Both"),
+            o("radius","Arrival radius","Arrival distance in blocks.","5|2|8|16|32"),
+            o("delay","Alert cooldown","Seconds between arrival alerts.","10|30|60|2|5"),
+            o("hideChat","Hide in chat","Hide the HUD when typing.","Off|On"),
+            o("hideInv","Hide in inventory","Hide in inventories and containers.","Off|On"),
+            o("hideMenus","Hide in menus","Hide on all other screens.","Off|On")
         },{
             on("marks","Show waypoints","Show saved waypoints, including death and portal markers."),
             o("markLabel","Labels","Choose what appears beneath saved markers.","Both|Name|Distance|Off"),
@@ -121,6 +133,7 @@ public final class Settings {
         if(key.equals("friendNames")){try{friends(value);}catch(IllegalArgumentException ignored){}return;}
         if(key.equals("range")&&value.equals("Loaded"))value="No Limit";
         Opt o=FIELDS.get(key);
+        if((key.equals("margin")||key.equals("offset"))&&value.matches("-?[0-9]{1,5}")&&(key.equals("offset")||!value.startsWith("-"))){values.put(key,value);return;}
         if(o!=null && (Arrays.asList(o.values).contains(value) ||
             o.values==SWATCHES && value.matches("#[A-Fa-f0-9]{6}")))values.put(key,value);
     }
@@ -135,11 +148,12 @@ public final class Settings {
         String v=get(o.key);
         if(o.values==SWATCHES&&v.equals("Theme"))v="Default";
         else if(v.matches("-?[0-9]+"))v+=switch(o.key){
-            case "scale","opacity"->"%";
+            case "scale","opacity","idle"->"%";
             case "span","ticks"->"°";
-            case "width","size","offset","margin"->" px";
-            case "pingTime"->" s";
-            case "markRange","markArrival","pingRange","recover","arrival","range","mapRange","threshold"->" m";
+            case "minSize","width","size","offset","margin"->" px";
+            case "smooth"->" ms";
+            case "fade","delay","pingTime"->" s";
+            case "shrink","radius","markRange","markArrival","pingRange","recover","arrival","range","mapRange","threshold"->" m";
             default->"";
         };
         if(v.equals("Both"))v=switch(o.key){
@@ -166,11 +180,35 @@ public final class Settings {
         }catch(Exception e){System.err.println("[TrailStripe] Using defaults. "+e);}
         return s;
     }
-    public boolean save(Path path){
+    private static final Set<String> VISUAL=Set.of(
+        "scale","anchor","align","offset","margin","width","rows","size","edge","overlap","cluster",
+        "span","directions","ticks","heading","bearing","pointer","north","coords","orientation","line","smooth","fade",
+        "playerIcon","playerLabel","playerTint","vertical","mapLabel","mapIcon","minSize","shrink",
+        "theme","background","opacity","panel","text","red","accent","person","destination","shadow","labelBack","idle",
+        "focusMode","focusLabel","markLabel","markIcon");
+    public String style(){
+        var obj=new JsonObject();
+        for(String k:values.keySet())if(VISUAL.contains(k))obj.addProperty(k,get(k));
+        return "TS-STYLE-1 "+obj;
+    }
+    public Settings applyStyle(String text){
+        if(text==null||text.length()>8192||!text.startsWith("TS-STYLE-1 "))throw new IllegalArgumentException();
+        var obj=JsonParser.parseString(text.substring(11)).getAsJsonObject();
+        if(!obj.keySet().equals(VISUAL))throw new IllegalArgumentException();
+        var draft=copy();
+        for(String k:VISUAL){
+            String v=obj.getAsJsonPrimitive(k).getAsString();
+            draft.set(k,v);
+            if(!draft.is(k,v))throw new IllegalArgumentException();
+        }
+        return draft;
+    }
+    public boolean save(Path path){return write(path,new GsonBuilder().setPrettyPrinting().create().toJson(values));}
+    public static boolean write(Path path,String content){
         try{
             Files.createDirectories(path.getParent());
             Path tmp=Files.createTempFile(path.getParent(),"wayfinder-",".tmp");
-            Files.writeString(tmp,new GsonBuilder().setPrettyPrinting().create().toJson(values));
+            Files.writeString(tmp,content);
             try{Files.move(tmp,path,ATOMIC_MOVE,REPLACE_EXISTING);}
             catch(AtomicMoveNotSupportedException e){Files.move(tmp,path,REPLACE_EXISTING);}
             return true;

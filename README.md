@@ -1,4 +1,4 @@
-# TrailStripe 1.4.1
+# TrailStripe 1.5.0
 
 This standalone client mod supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
@@ -6,15 +6,35 @@ This standalone client mod supports the 15 stable Fabric versions from 1.21.4 th
 
 ![A focused village on the compass](docs/focus.png)
 
-## Player range hotfix
+## HUD Studio
+
+Press **J → HUD Studio**. Use **Move HUD** to drag the compass at its real scale. The bar snaps near the center or screen edges. **Size & opacity** adjusts scale, width and theme panel opacity. **Color picker** cycles through six color roles, each with a palette and a six-digit HEX field. Choose **Apply HEX** after typing. Go back to settings and choose **Save & close** to apply edits.
+
+![HUD Studio in Minecraft](docs/studio.png)
+
+[View the compass at 200%](docs/move.png) · [See the color picker](docs/colors.png)
+
+**Profiles** start global. In a world, click **Profile** to make a local copy for this save or server across all dimensions. An asterisk beside HUD Studio marks a local copy. Switching back to Global reloads global values and discards local edits. Save & close removes the local override. Profile files use opaque names in config/trailstripe-profiles. Keybinds stay global. Waypoint lists keep their own world and dimension storage.
+
+**Presets** use eight local slots under config/trailstripe-presets. Save style writes the preview to the selected slot immediately, replacing its previous contents. Load style and Import clipboard update the preview. Export to clipboard copies the visual style only. Friends, keybinds, locations, server addresses and player visibility filters stay private.
+
+| Where | What to adjust |
+| --- | --- |
+| Compass | Smoothing follows the shortest turn across north. Idle delay starts a half-second fade when you stop moving and turning. Both start off. |
+| Style | Idle opacity sets the remaining visibility. During a fade, simple colored symbols replace skin and map textures. |
+| Layout | Group markers shows the number sharing a bearing. The focused label and outline take priority. Icon size sets the upper size. |
+| Maps | Shrink by sets the distance at which markers reach Far size. This affects all ordinary markers. Waypoint pixel art keeps at least nine pixels. |
+| Travel | Hide the bar in chat, containers or other menus. Choose Flash, Sound or Both on entering the focused waypoint radius. Leave and re-enter after the cooldown to trigger again. |
+
+**Resource packs** can replace each waypoint symbol with a 9 by 9 monochrome design. Put nine rows of nine characters in a file such as `assets/trailstripe/icons/flag.txt`. A # draws a colored pixel and a dot leaves it empty. Use lowercase names home, flag, star, pickaxe, gem, portal, chest, skull, tree or heart. Open Studio after a pack reload to refresh the previews. Missing or invalid symbols use built-in art.
+
+## Player visibility
 
 **J → Players → Range** defaults to **No Limit**. Reset restores this value. Older Loaded settings migrate automatically and existing numeric limits are preserved. When hosting an integrated world, the host can track guests in the same dimension beyond client entity range. No coordinates are sent to other clients. When joining another server, only positions supplied to the client are available.
 
-Hide sneaking still defaults to On. Switching it off allows crouching players to appear. Invisible players and spectators stay hidden. Team, Friends, crowding, off-screen behavior and Max players still apply.
+**Hide sneaking** defaults to **Off**. Turn it on to hide crouching players. Saved preferences are preserved. Invisible players and spectators stay hidden. Team, Friends, crowding, off-screen behavior and Max players still apply.
 
-![Player range settings](docs/range.png)
-
-## New in 1.4.0
+## Organizing and sharing
 
 **Organize locations with Y.** In the editor, enter a group name or use the arrow to cycle between Bases, Farms, Villages, Portals and existing custom groups. Use **All groups** to cycle filters. With a group selected, **Hide group** or **Show group** changes visibility for all members, including those outside the search results. Hiding a focused location clears its focus.
 
@@ -60,7 +80,7 @@ Waypoints are local to the profile in config/trailstripe-waypoints. Each singlep
 
 ## Controls and display
 
-Press J for settings. Toggle HUD, New waypoint, Quick waypoint and Temporary ping are unbound by default. Open Keybinds to change all six shortcuts. Select an action and press a key or mouse button. Esc cancels capture, and Clear unbinds the action. An asterisk warns of shared shortcuts. Save & close applies the changes to Minecraft Controls. In the settings screen, click a value to advance, use the left chevron to go back and hover for descriptions. Save & close writes config/trailstripe.json. Escape discards the current edits. In the Style tab, each color follows the theme until you choose a swatch. For exact colors, close Minecraft and put a quoted #RRGGBB string in the panel, text, red, accent, person or destination field in the JSON file.
+Press J for settings. Toggle HUD, New waypoint, Quick waypoint and Temporary ping are unbound by default. Open Keybinds to change all six shortcuts. Select an action and press a key or mouse button. Esc cancels capture, and Clear unbinds the action. An asterisk warns of shared shortcuts. Save & close applies the changes to Minecraft Controls. In the settings screen, click a value to advance, use the left chevron to go back and hover for descriptions. Save & close writes config/trailstripe.json. Escape discards the current edits. In the Style tab, each color follows the theme until you choose a swatch. Use HUD Studio for exact colors.
 
 Maps > Map source defaults to Inventory. It scans the main 36 slots and the offhand every five ticks. Hotbar includes offhand, Held covers both hands, and Off leaves the tooltip setting independent. Only destinations with coordinates on the map item can be tracked. Container contents, hand-drawn markings and player dots rendered only on the map are outside that data. Map center needs the map scale, which may require holding a new map once. Map coordinates are interpreted in the current dimension. Repeated copies of the same destination share one marker.
 

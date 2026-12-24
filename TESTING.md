@@ -31,3 +31,11 @@ For manual checks, import the sample from README twice. The second preview shoul
 ## 1.3.0 verification scope
 
 The local release build passed 15 headless Fabric checks and the core suite. A Minecraft 1.21.4 singleplayer test exercised quick-save logic, the manager, focus, the travel and keybind screens, and a simulated client health drop. The focus screenshot is from that test. Live multiplayer, an actual portal crossing and server-driven respawn remain manual checks.
+
+## 1.5.0 checks
+
+The 1.21.4 test client exercised the editor in disposable singleplayer worlds at GUI scales 2 and 3. It used the legacy profile path with subtitle black enabled, saved a world override, verified the color and scale, then restored global settings. Audio was muted.
+
+- The core suite checks wraparound smoothing, idle opacity, focus and counts at the same bearing, distance scaling, arrival cooldown, invalid icon fallback, preset validation and the sneaking default.
+- In a disposable world open J → HUD Studio. Make a world profile, drag scale to 200%, move the bar and check snapping. Set a HEX color, save a style and load it. Save the settings and confirm the override exists. Switch to Global, save and confirm the original values return.
+- Test clipboard exchange between clients and reload a pack with a custom flag. Review skin rendering and profile separation on two live servers. Check the arrival sound with game audio enabled.

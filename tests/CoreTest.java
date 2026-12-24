@@ -72,6 +72,8 @@ public class CoreTest implements Dial.Canvas {
         assert !Dial.accept(s,true,true,false,false,false,false);
         assert !Dial.accept(s,false,true,false,true,false,false);
         assert !Dial.accept(s,false,true,true,false,false,false);
+        assert Dial.accept(s,false,true,false,false,true,false);
+        s.set("hideSneaking","On");
         assert !Dial.accept(s,false,true,false,false,true,false);
         assert Dial.accept(s,false,true,false,false,false,false);
         var range=new Settings();
@@ -85,7 +87,7 @@ public class CoreTest implements Dial.Canvas {
         assert Dial.accept(range,false,true,false,false,true,false);
         assert !Dial.accept(range,false,true,false,true,true,false);
         range.set("range","16");range.reset(2);
-        assert range.is("range","No Limit")&&range.on("hideSneaking");
+        assert range.is("range","No Limit")&&!range.on("hideSneaking");
         s.set("players","Team");
         assert !Dial.accept(s,false,true,false,false,false,false)&&Dial.accept(s,false,true,false,false,false,true);
         s.set("source","Off");s.set("person","#12A4bc");
@@ -132,6 +134,32 @@ public class CoreTest implements Dial.Canvas {
         var draft=opts.copy();draft.friends("");assert opts.friend("alex")&&!draft.friend("alex");
         opts.set("markRange","128");assert Dial.arrange(opts,List.of(tower.point()),0,0,0,0).isEmpty();
         assert Dial.arrange(opts,List.of(tower.focus(true).point()),0,0,0,0).size()==1;
+        opts.set("accent","#BB7700");opts.set("margin","333");opts.set("offset","-286");
+        String style=opts.style();
+        assert !style.contains("alex")&&!style.contains("friendNames")&&!style.contains("hideSneaking")&&!style.contains("server");
+        var dest=new Settings();dest.friends("Sam");
+        var imported=dest.applyStyle(style);
+        assert imported.friend("sam")&&imported.is("accent","#BB7700")&&imported.n("offset")==-286&&imported.n("margin")==333;
+        for(String bad:List.of("{}",style.replace("#BB7700","invalid"),style.replace("accent","friendNames"))){
+            try{dest.applyStyle(bad);throw new AssertionError();}catch(RuntimeException expected){}
+        }
+        var motion=new Motion();
+        dest.set("smooth","100");dest.set("fade","2");dest.set("alert","Both");
+        long now=1_000_000_000L;
+        motion.heading(dest,179,0,0,0,now);
+        for(int i=1;i<40;i++)assert Math.abs(motion.heading(dest,i%2==1?-179:179,0,0,0,now+i*50_000_000L))>=179;
+        assert motion.alpha(dest,now*6)<.36f;
+        assert !motion.arrive(dest,tower,0,0,0,now);
+        assert motion.arrive(dest,tower,-252,54,19,now*2);
+        assert !motion.arrive(dest,tower,0,0,0,now*3);
+        assert !motion.arrive(dest,tower,-252,54,19,now*4);
+        dest.set("cluster","On");dest.set("shrink","128");
+        assert Dial.diameter(dest,500)==6&&Dial.diameter(dest,0)==10;
+        c.texts.clear();
+        Dial.render(dest,c,0,64,0,180,List.of(marker.point(),marker.focus(true).point()),-1);
+        assert c.texts.contains("2")&&c.texts.stream().anyMatch(t->t.startsWith("Camp "));
+        Waypoints.pattern(1,("#########"+System.lineSeparator()).repeat(9));assert Waypoints.packed(1);
+        Waypoints.pattern(1,".bad.");assert !Waypoints.packed(1);
         Random rng=new Random(234);
         for(int i=0;i<12000;i++){
             for(var page:Settings.OPT)for(var o:page)s.set(o.key(),o.values()[rng.nextInt(o.values().length)]);

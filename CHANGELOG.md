@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0
+
+- Added HUD Studio with drag positioning, snap guides, sliders, HEX colors and resource pack icon previews.
+- Added eight style slots, clipboard exchange and world or server overrides.
+- Added optional smoothing, idle fading, menu visibility controls, marker counts, distance scaling and focused arrival alerts.
+- Hide sneaking now defaults to Off. Reset restores Off. Existing saves keep their choice. Range still defaults to No Limit.
+
 ## 1.4.1
 
 - Range now defaults to No Limit. When hosting a world, same-dimension guests remain eligible beyond normal entity tracking distance. The previous Loaded value migrates automatically.

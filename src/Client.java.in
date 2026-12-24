@@ -102,7 +102,7 @@ public final class Client implements Wayfinder.Bridge {
     private static String notice="";
     private static void notifyUser(String message){notice=message;noticeTicks=60;}
     static void updateBook(Minecraft mc){
-        if(mc.level==null||mc.player==null){pings.clear();waypointLevel=null;book=null;projection=null;wasDead=false;noticeTicks=0;return;}
+        if(mc.level==null||mc.player==null){if(worldScope!=null)selectProfile(null);pings.clear();waypointLevel=null;book=null;projection=null;wasDead=false;noticeTicks=0;return;}
         if(waypointLevel==mc.level)return;
         pings.clear();book=null;
         var local=mc.getSingleplayerServer();
@@ -112,7 +112,7 @@ public final class Client implements Wayfinder.Bridge {
         else if(remote!=null&&@address@!=null&&!@address@.isBlank())scope="server/"+@address@.strip().toLowerCase(Locale.ROOT);
         else if(mc.getConnection()!=null)scope="direct/"+@remote@;
         else return;
-        worldScope=scope;
+        selectProfile(scope);motion=new Motion();
         book=new Waypoints.Book(Wayfinder.POINTS,scope,@dimension@);
         projection=null;
         String other=switch(book.dimension){
@@ -144,6 +144,10 @@ public final class Client implements Wayfinder.Bridge {
                 notifyUser("Death saved: "+x+", "+y+", "+z);
             }
             if(dead||@screen@!=null)return;
+            if(config.on("enabled")&&config.on("marks")&&motion.arrive(config,book.target(),me.getX(),me.getY(),me.getZ(),System.nanoTime())){
+                if(!config.is("alert","Sound")){notifyUser("Arrived • "+book.target().name());noticeTicks=35;}
+                if(!config.is("alert","Flash"))@sound@;
+            }
             if(quick){
                 var mark=book.quick(x,y,z,config.defaultIcon());
                 if(config.on("focusQuick")&&!mark.focused()){
@@ -173,8 +177,9 @@ public final class Client implements Wayfinder.Bridge {
         }else notifyUser("No block in sight");
     }
     static void tick(Minecraft mc){
-        selectHost(mc);
         updateBook(mc);
+        selectHost(mc);
+        if(++iconTicks%40==1)loadIcons(mc,false);
         while(pingKey.consumeClick())ping(mc);
         boolean quick=false;
         while(quickKey.consumeClick())quick=true;
@@ -192,7 +197,7 @@ public final class Client implements Wayfinder.Bridge {
         while(toggleKey.consumeClick()){
             if(@screen@==null){
                 config.set("enabled",config.on("enabled")?"Off":"On");
-                config.save(Wayfinder.FILE);
+                config.save(activeFile);
             }
         }
         var me=mc.player;
@@ -217,10 +222,12 @@ public final class Client implements Wayfinder.Bridge {
         var mc=Minecraft.getInstance();
         if(mc==null||mc.player==null||mc.level==null||@hidden@||@screen@ instanceof Panel||@screen@ instanceof WayScreen)return;
         var me=mc.player;
+        var openScreen=@screen@;
+        if(openScreen!=null&&config.on(openScreen instanceof @chatClass@?"hideChat":openScreen instanceof @containerClass@?"hideInv":"hideMenus"))return;
         if(noticeTicks>0){
             var canvas=new Surface(gui,mc);
             int x=(canvas.width()-canvas.measure(notice))/2,y=canvas.height()-73;
-            canvas.rect(x-3,y-2,canvas.measure(notice)+6,12,0xc0101520);
+            canvas.rect(x-3,y-2,canvas.measure(notice)+6,12,notice.startsWith("Arrived")&&noticeTicks>24?0xef744218:0xc0101520);
             canvas.text(notice,x,y,0xffffd66b,true);
         }
         if(!config.on("enabled"))return;
@@ -252,24 +259,32 @@ public final class Client implements Wayfinder.Bridge {
             points.add(new Dial.Point(true,remote.name(),remote.px(),remote.py(),remote.pz(),remote.color(),info));
         }
         float yaw=config.is("orientation","Player")?me.getYRot():@camera@;
-        drawScaled(gui,mc,config,me.getX(),me.getY(),me.getZ(),yaw,points,-1,config.n("scale")/100f);
+        long now=System.nanoTime();
+        double bearing=motion.heading(config,yaw,me.getX(),me.getY(),me.getZ(),now);
+        float opacity=motion.alpha(config,now);
+        if(opacity>.01f)drawScaled(gui,mc,config,me.getX(),me.getY(),me.getZ(),bearing,points,-1,config.n("scale")/100f,opacity);
     }
-    static void drawScaled(Graphics gui,Minecraft mc,Settings s,double x,double y,double z,double yaw,List<Dial.Point> points,int previewTop,float scale){
+    static void drawScaled(Graphics gui,Minecraft mc,Settings s,double x,double y,double z,double yaw,List<Dial.Point> points,int previewTop,float scale,float opacity){
         @push@
         try{
             @scale@
-            Dial.render(s,new Surface(gui,mc,scale),x,y,z,yaw,points,previewTop<0?-1:Math.round(previewTop/scale));
+            Dial.render(s,new Surface(gui,mc,scale,opacity),x,y,z,yaw,points,previewTop<0?-1:Math.round(previewTop/scale));
         }finally{ @pop@ }
     }
-    record Surface(Graphics g,Minecraft mc,float factor) implements Dial.Canvas {
-        Surface(Graphics g,Minecraft mc){this(g,mc,1f);}
+    record Surface(Graphics g,Minecraft mc,float factor,float opacity) implements Dial.Canvas {
+        Surface(Graphics g,Minecraft mc){this(g,mc,1f,1f);}
+        int tint(int c){return (Math.round((c>>>24)*opacity)<<24)|(c&0xffffff);}
         public int width(){return (int)(g.guiWidth()/factor);}
         public int height(){return (int)(g.guiHeight()/factor);}
         public int subtitleBlack(){return @subtitle@;}
-        public void rect(int x,int y,int w,int h,int argb){g.fill(x,y,x+w,y+h,argb);}
+        public void rect(int x,int y,int w,int h,int argb){g.fill(x,y,x+w,y+h,tint(argb));}
         public int measure(String text){return mc.font.width(text);}
-        public void text(String t,int x,int y,int argb,boolean shadow){g.text(mc.font,t,x,y,argb,shadow);}
+        public void text(String t,int x,int y,int argb,boolean shadow){if((tint(argb)>>>24)>3)g.text(mc.font,t,x,y,tint(argb),shadow);}
         public void icon(Object icon,boolean player,int x,int y,int size){
+            if(opacity<.999f){
+                rect(x+1,y+1,size-2,size-2,player?0xff24303c:config.rgb("destination",5));
+                return;
+            }
             if(player){@face@}
             else {
                 var marker=(Entry)icon;
@@ -279,9 +294,24 @@ public final class Client implements Wayfinder.Bridge {
     }
     public Object settings(Object previous){return new Panel((Screen)previous);}
     @wayScreens@
+    @studio@
+
     public static final class Panel extends Screen{
         private final Screen previous;
         private Settings edit=config.copy();
+        final java.nio.file.Path localFile=profileFile;
+        boolean local=profileFile!=null&&activeFile.equals(profileFile);
+        boolean commit(){
+            if(!Objects.equals(localFile,profileFile))return false;
+            var dest=local?localFile:Wayfinder.FILE;
+            if(!edit.save(dest))return false;
+            if(!local&&localFile!=null&&activeFile.equals(localFile)){
+                try{java.nio.file.Files.deleteIfExists(localFile);}
+                catch(java.io.IOException ex){return false;}
+            }
+            activeFile=dest;
+            return true;
+        }
         private String found="";
         private int tab,part,tabY,block,left,top,pitch,bh,underline,lineWidth;
         private boolean failed;
@@ -417,11 +447,14 @@ public final class Client implements Wayfinder.Bridge {
             button(left,footer,k,18,"Reset tab","Restore the defaults for this tab.",this::resetPage);
             button(left+k+4,footer,k,18,"Cancel","Discard all unsaved changes.",this::onClose);
             button(left+2*k+8,footer,block-2*k-8,18,"Save & close","Apply and save your changes.",()->{
-                if(edit.save(Wayfinder.FILE)){saveKeys();config=edit;cooldown=0;onClose();}else failed=true;
+                if(commit()){saveKeys();config=edit;cooldown=0;onClose();}else failed=true;
             });
             if(cols==1&&tab!=KEYS&&Settings.OPT[tab].length>rows)button(left,top,45,16,part==0?"1/2 >":"< 2/2","Switch pages of this tab.",()->{part=1-part;init();});
             button(left+(cols==1&&tab!=KEYS&&Settings.OPT[tab].length>rows?47:0),top,45,16,"Find","Search all settings.",()->{
                 var mc=Minecraft.getInstance();@show@(new FindOptions(this,false));
+            });
+            button(left+block/2-50,top,100,16,failed?"Save failed":local?"HUD Studio *":"HUD Studio","Position, colors, presets and world overrides.",()->{
+                var mc=Minecraft.getInstance();@show@(new Studio(this));
             });
             if(book!=null)button(left+block-73,top,73,16,"Waypoints","Manage saved locations here.",()->{
                 var mc=Minecraft.getInstance();if(book!=null)@show@(new Manager(this,book));
@@ -433,8 +466,6 @@ public final class Client implements Wayfinder.Bridge {
             @superdraw@
             var mc=Minecraft.getInstance();
             Surface canvas=new Surface(gui,mc);
-            String title=failed?"Could not save settings":edit.on("enabled")?"TRAILSTRIPE":"TRAILSTRIPE OFF";
-            canvas.text(title,(this.WIDTH-canvas.measure(title))/2,top,failed?0xffff6677:edit.rgb("accent",3),true);
             var preview=new ArrayList<Dial.Point>();
             double angle=edit.is("orientation","North")?0:8;
             double offset=edit.n("span")*.21;
@@ -443,7 +474,7 @@ public final class Client implements Wayfinder.Bridge {
             preview.add(new Dial.Point(false,"Treasure",Math.sin(b)*96,0,-Math.cos(b)*96,-1,null));
             int previewHeight=(edit.is("heading","Off")?19:30)+edit.n("size")+3+(edit.n("rows")==0?0:12)+(edit.is("coords","Off")?0:12);
             float scale=Math.min(edit.n("scale")/100f,(tabY-top-(tab==KEYS?34f:21f))/previewHeight);
-            drawScaled(gui,mc,edit,0,64,0,angle-180,preview,top+18,scale);
+            drawScaled(gui,mc,edit,0,64,0,angle-180,preview,top+18,scale,1);
             if(tab==KEYS){
                 String help=listening<0?"Select a key. * Shared shortcut (hover for details).":"Press a key or mouse button. Esc cancels.";
 

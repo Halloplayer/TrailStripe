@@ -30,8 +30,21 @@ public final class Waypoints {
         if(!s.matches("[0-9A-Fa-f]{6}"))throw new IllegalArgumentException("Use six hex digits, e.g. #54DAFF");
         return Integer.parseInt(s,16);
     }
+    private static final int[][] custom=new int[ICONS.length][];
+    public static boolean packed(int i){return custom[i]!=null;}
+    public static void pattern(int i,String art){
+        custom[i]=null;
+        var rows=art.lines().toList();
+        if(rows.size()!=9||!art.contains("#"))return;
+        int[] bits=new int[9];
+        for(int y=0;y<9;y++){
+            if(!rows.get(y).matches("[.#]{9}"))return;
+            for(int x=0;x<9;x++)if(rows.get(y).charAt(x)=='#')bits[y]|=256>>x;
+        }
+        custom[i]=bits;
+    }
     public static void paint(Dial.Canvas g,int x,int y,int size,int icon,int rgb){
-        int[] bits=SHAPES[icon];
+        int[] bits=packed(icon)?custom[icon]:SHAPES[icon];
         int ink=0xff000000|rgb;
         for(int row=0;row<size;row++){
             int pattern=bits[(row*8+(size-1)/2)/(size-1)];

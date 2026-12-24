@@ -4,6 +4,7 @@ vs=['1.21.4', '1.21.5', '1.21.6', '1.21.7', '1.21.8', '1.21.9', '1.21.10', '1.21
 def gen(v):
  i=vs.index(v)
  code=Path('src/Client.java.in').read_text(encoding='utf-8').replace('VERSION','v'+v.replace('.','_')).replace('@wayScreens@',Path('src/WayScreens.java.in').read_text(encoding='utf8'))
+ code=code.replace('@studio@',Path('src/Studio.java.in').read_text(encoding='utf8'))
  if i<5:
   events="""@Override public boolean method_25404(int key,int scan,int mods){
             if(listening>=0)return assign(key==256?null:class_3675.method_15985(key,scan));
@@ -104,5 +105,17 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;''',
   attr.update(event='END_WORLD_TICK',localDim='mc.field_1687.method_27983()',serverDim='world.method_27983()',worldServer='world.method_8503()',info='connection.method_2871(remote.id())')
  else:
   attr.update(event='END_LEVEL_TICK',localDim='mc.level.dimension()',serverDim='world.dimension()',worldServer='world.getServer()',info='connection.getPlayerInfo(remote.id())')
+ if i<8:
+  attr.update(manager='mc.method_1478()',resource='manager.method_14486(class_2960.method_60655("trailstripe",path))',stream='res.get().method_14482()',sound='me.method_5783(class_3417.field_14627,.6f,1.35f)',chatClass='class_408',containerClass='class_465',paste='mc.field_1774.method_1460()')
+ else:
+  attr.update(manager='mc.getResourceManager()',resource='manager.getResource(Identifier.fromNamespaceAndPath("trailstripe",path))',stream='res.get().open()',sound='me.playSound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP,.6f,1.35f)',chatClass='net.minecraft.client.gui.screens.ChatScreen',containerClass='net.minecraft.client.gui.screens.inventory.AbstractContainerScreen',paste='mc.keyboardHandler.getClipboard()')
+ drag="""@Override public boolean mouseClicked(EVENT e,boolean twice){return (e.button()==0&&begin(e.x(),e.y()))||super.mouseClicked(e,twice);}
+        @Override public boolean mouseDragged(EVENT e,double dx,double dy){return move(e.x(),e.y())||super.mouseDragged(e,dx,dy);}
+        @Override public boolean mouseReleased(EVENT e){if(drag>=0){init();return true;}return super.mouseReleased(e);}"""
+ if i<5:
+  drag=drag.replace('EVENT e,boolean twice','EVENT e').replace('EVENT e','double mx,double my,int mb').replace('e,twice','mx,my,mb').replace('(e,dx','(mx,my,mb,dx').replace('(e);','(mx,my,mb);').replace('e.x()','mx').replace('e.y()','my').replace('e.button()','mb')
+ if i<8:
+  drag=drag.replace('init()','method_25426()').replace('mouseClicked','method_25402').replace('mouseDragged','method_25403').replace('mouseReleased','method_25406').replace('EVENT','class_11909').replace('e.x()','e.comp_4798()').replace('e.y()','e.comp_4799()').replace('e.button()','e.method_74245()')
+ attr.update(dragEvents=drag.replace('EVENT','net.minecraft.client.input.MouseButtonEvent'))
  for k,n in attr.items():code=code.replace('@'+k+'@',n.replace('Graphics gui','class_332 gui'))
  return code

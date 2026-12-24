@@ -9,10 +9,10 @@ TrailStripe keeps directions, players and destinations in a narrow compass bar. 
 | 1.2.2 | Baseline | Customize the compass, track nearby players and inventory maps, save waypoints and rebind shortcuts |
 | 1.3.0 | Implemented | Focus a destination, mark the current block instantly, retrace a death and estimate portal coordinates |
 | 1.4.0 | Implemented | Find, organize and share places, ping a target and filter players |
-| 1.5.0 | Proposed | Adjust the HUD in place and keep it readable in crowded areas |
+| 1.5.0 | Implemented | Adjust the HUD in place and keep it readable in crowded areas |
 | 1.6.0 | Proposed | Estimate travel time, remember useful places and import other waypoint collections |
 
-Milestones after 1.4.0 are proposals. Release numbers describe the intended order. There are no scheduled publication dates.
+Milestones after 1.5.0 are proposals. Release numbers describe the intended order. There are no scheduled publication dates.
 
 ## Design rules
 
@@ -45,6 +45,8 @@ Example: a base at Overworld X −81, Z 120 corresponds to Nether X −11, Z 15.
 Release check: an imported location must stay in the selected world, duplicate imports must be reversible, and a ping must expire without writing to the permanent waypoint file.
 
 ## 1.5.0 • HUD and settings
+
+Implemented. See [HUD Studio](README.md#hud-studio) for the controls.
 
 - **Motion and contrast.** Add optional compass smoothing across north, an adjustable fade when idle and screen-specific hiding. Keep instantaneous movement available.
 - **Crowded bearings.** Collapse overlapping markers into a count, preserve focus and scale distant markers between adjustable limits. Add optional arrival flashes and sounds with a cooldown.
