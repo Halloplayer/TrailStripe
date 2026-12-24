@@ -1,0 +1,301 @@
+package wayfinder.VERSION;
+
+import java.util.*;
+import wayfinder.*;
+import static wayfinder.Wayfinder.config;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+@imports@
+
+public final class Client implements Wayfinder.Bridge {
+    private static KeyMapping settingsKey, toggleKey, listKey, newKey;
+    private static Object waypointLevel;
+    static Waypoints.Book book;
+    static List<Dial.Point> maps=List.of();
+    static Object levelRef;
+    private static int cooldown;
+    private static Settings last;
+    public void start(){
+        settingsKey=key("settings",74);
+        toggleKey=key("toggle",-1);
+        listKey=key("waypoints",89);
+        newKey=key("mark",-1);
+        ClientTickEvents.END_CLIENT_TICK.register(Client::tick);
+        registerEvents();
+    }
+    static void registerEvents(){
+        ItemTooltipCallback.EVENT.register((stack,context,flags,lines)->{
+            if(!config.on("tooltips"))return;
+            var entries=decorations(stack);
+            if(entries.isEmpty())return;
+            var point=entries.get("+");
+            if(point!=null&&config.on("center")){
+                var state=context.mapData(stack.get(DataComponents.MAP_ID));
+                if(state!=null)lines.add(Component.translatableWithFallback("wayfinder.center","Map Center: %s, %s",
+                    Dial.center(point.x(),state.scale),Dial.center(point.z(),state.scale)));
+            }
+            for(var p:entries.values())lines.add(Component.translatableWithFallback("wayfinder.marker","Marker [%s]: %s, %s",
+                name(p),Dial.coord(p.x()),Dial.coord(p.z())));
+        });
+        @register@
+    }
+    static KeyMapping key(String id,int code){return @key@;}
+    static String name(Entry entry){
+        String id=entry.type().getRegisteredName();
+        return Component.translatableWithFallback("wayfinder.target."+id.replace(':','.'),Dial.title(id)).getString();
+    }
+    public static Map<String,Entry> decorations(ItemStack stack){
+        if(stack.get(DataComponents.MAP_ID)==null)return Map.of();
+        var d=stack.get(DataComponents.MAP_DECORATIONS);
+        return d==null?Map.of():d.decorations();
+    }
+    static void collect(ItemStack stack,Map<String,Dial.Point> out){
+        for(var e:decorations(stack).entrySet()){
+            if(config.is("targets","Primary")&&!e.getKey().equals("+"))continue;
+            var p=e.getValue();
+            String key=p.type().getRegisteredName()+":"+p.x()+":"+p.z();
+            out.computeIfAbsent(key,unused->new Dial.Point(false,name(p),p.x(),0,p.z(),-1,p));
+        }
+    }
+    static void updateBook(Minecraft mc){
+        if(mc.level==null||mc.player==null){waypointLevel=null;book=null;return;}
+        if(waypointLevel==mc.level)return;
+        book=null;
+        var local=mc.getSingleplayerServer();
+        var remote=mc.getCurrentServer();
+        String scope;
+        if(local!=null)scope="world/"+local.getWorldPath(@rootpath@).toAbsolutePath().normalize().getFileName();
+        else if(remote!=null&&@address@!=null&&!@address@.isBlank())scope="server/"+@address@.strip().toLowerCase(Locale.ROOT);
+        else if(mc.getConnection()!=null)scope="direct/"+@remote@;
+        else return;
+        book=new Waypoints.Book(Wayfinder.POINTS,scope,@dimension@);
+        waypointLevel=mc.level;
+    }
+    static void tick(Minecraft mc){
+        updateBook(mc);
+        boolean manage=false,mark=false;
+        while(listKey.consumeClick())manage=true;
+        while(newKey.consumeClick())mark=true;
+        if(book!=null&&@screen@==null){
+            if(mark)@show@(new Editor(null,book,-1));
+            else if(manage)@show@(new Manager(null,book));
+        }
+        boolean open=false;
+        while(settingsKey.consumeClick())open=true;
+        if(open&&@screen@==null)@show@(new Panel(null));
+        while(toggleKey.consumeClick()){
+            if(@screen@==null){
+                config.set("enabled",config.on("enabled")?"Off":"On");
+                config.save(Wayfinder.FILE);
+            }
+        }
+        var me=mc.player;
+        if(me==null||mc.level==null||!config.on("enabled")||config.is("source","Off")){
+            levelRef=null;cooldown=0;maps=List.of();return;
+        }
+        if(levelRef==mc.level&&last==config&&--cooldown>0)return;
+        levelRef=mc.level;last=config;
+        cooldown=config.is("source","Held")?1:config.n("mapRefresh");
+        maps=scan(me.getMainHandItem(),me.getOffhandItem(),i->me.getInventory().getItem(i));
+    }
+    static List<Dial.Point> scan(ItemStack main,ItemStack off,java.util.function.IntFunction<ItemStack> inventory){
+        if(config.is("source","Off"))return List.of();
+        Map<String,Dial.Point> out=new LinkedHashMap<>();
+        collect(main,out);
+        collect(off,out);
+        int slots=config.is("source","Inventory")?36:config.is("source","Hotbar")?9:0;
+        for(int i=0;i<slots;i++)collect(inventory.apply(i),out);
+        return List.copyOf(out.values());
+    }
+    static void render(Graphics gui){
+        var mc=Minecraft.getInstance();
+        if(mc==null||!config.on("enabled")||mc.player==null||mc.level==null||@hidden@||@screen@ instanceof Panel||@screen@ instanceof WayScreen)return;
+        var me=mc.player;
+        var points=new ArrayList<Dial.Point>();
+        if(mc.level==waypointLevel&&book!=null)points.addAll(book.points());
+        if(mc.level==levelRef)points.addAll(maps);
+        if(!config.is("players","Off"))for(var other:mc.level.players()){
+            if(!Dial.accept(config,other==me,other.isAlive(),other.isSpectator(),other.isInvisible(),
+                    other.isShiftKeyDown(),me.isAlliedTo(other)))continue;
+            points.add(new Dial.Point(true,other.getName().getString(),other.getX(),other.getY(),other.getZ(),
+                other.getTeam()==null?-1:other.getTeamColor()&0xffffff,other));
+        }
+        float yaw=config.is("orientation","Player")?me.getYRot():@camera@;
+        drawScaled(gui,mc,config,me.getX(),me.getY(),me.getZ(),yaw,points,-1,config.n("scale")/100f);
+    }
+    static void drawScaled(Graphics gui,Minecraft mc,Settings s,double x,double y,double z,double yaw,List<Dial.Point> points,int previewTop,float scale){
+        @push@
+        try{
+            @scale@
+            Dial.render(s,new Surface(gui,mc,scale),x,y,z,yaw,points,previewTop<0?-1:Math.round(previewTop/scale));
+        }finally{ @pop@ }
+    }
+    record Surface(Graphics g,Minecraft mc,float factor) implements Dial.Canvas {
+        Surface(Graphics g,Minecraft mc){this(g,mc,1f);}
+        public int width(){return (int)(g.guiWidth()/factor);}
+        public int height(){return (int)(g.guiHeight()/factor);}
+        public int subtitleBlack(){return @subtitle@;}
+        public void rect(int x,int y,int w,int h,int argb){g.fill(x,y,x+w,y+h,argb);}
+        public int measure(String text){return mc.font.width(text);}
+        public void text(String t,int x,int y,int argb,boolean shadow){g.text(mc.font,t,x,y,argb,shadow);}
+        public void icon(Object icon,boolean player,int x,int y,int size){
+            if(player){@face@}
+            else {
+                var marker=(Entry)icon;
+                @sprite@
+            }
+        }
+    }
+    public Object settings(Object previous){return new Panel((Screen)previous);}
+    @wayScreens@
+    public static final class Panel extends Screen{
+        private final Screen previous;
+        private Settings edit=config.copy();
+        private int tab,part,tabY,block,left,top,pitch,bh;
+        private boolean failed;
+        private static final int KEYS=Settings.PAGES.length, TABS=KEYS+1;
+        private final KeyMapping[] actions={settingsKey,toggleKey,listKey,newKey};
+        private final String[] names={"Open settings","Toggle HUD","Manage waypoints","New waypoint"};
+        private final InputKey[] pending=new InputKey[actions.length];
+        private int listening=-1;
+        private InputKey current(KeyMapping action){return InputApi.getKey(action.saveString());}
+        private String display(InputKey key){
+            return key.equals(InputApi.UNKNOWN)?"Unbound":key.getDisplayName().getString();
+        }
+        private void saveKeys(){
+            boolean dirty=false;
+            for(int i=0;i<actions.length;i++){
+                if(!pending[i].equals(current(actions[i]))){
+                    actions[i].setKey(pending[i]);
+                    dirty=true;
+                }
+            }
+            if(dirty){
+                KeyMapping.resetMapping();
+                Minecraft.getInstance().options.save();
+            }
+        }
+        private boolean assign(InputKey key){
+            if(key!=null)pending[listening]=key;
+            listening=-1;
+            init();
+            return true;
+        }
+        @inputEvents@
+        private String conflict(int i){
+            if(pending[i].equals(InputApi.UNKNOWN))return "";
+            for(int j=0;j<actions.length;j++)if(j!=i&&pending[i].equals(pending[j]))return names[j];
+            for(var action:Minecraft.getInstance().options.keyMappings){
+                if(action==null||Arrays.asList(actions).contains(action))continue;
+                if(action.saveString().equals(pending[i].getName()))
+                    return Component.translatableWithFallback(action.getName(),action.getName()).getString();
+            }
+            return "";
+        }
+        private void keyRows(int start){
+            int w=Math.min(block,390), x=left+(block-w)/2;
+            for(int i=0;i<actions.length;i++){
+                int y=start+i*pitch;
+                final int n=i;
+                var original=actions[i].getDefaultKey();
+                boolean modified=!pending[i].equals(original);
+                String other=conflict(i);
+                String hint="Click to rebind. Default: "+display(original)+".";
+                if(!other.isEmpty())hint+=" Also bound to "+other+".";
+                String label=names[i]+": "+(listening==i?"> Press a key <":display(pending[i])+(other.isEmpty()?"":" *"));
+                var value=button(x,y,w-86,bh,label,hint,()->{listening=n;init();});
+                if(modified||listening==i)@gold@
+                var clear=button(x+w-84,y,42,bh,"Clear","Remove this shortcut.",()->{pending[n]=InputApi.UNKNOWN;init();});
+                clear.active=!pending[i].equals(InputApi.UNKNOWN);
+                var reset=button(x+w-40,y,40,bh,"Reset","Restore "+display(original)+".",()->{pending[n]=original;init();});
+                reset.active=modified;
+            }
+        }
+        private void resetPage(){
+            if(tab==KEYS)for(int i=0;i<actions.length;i++)pending[i]=actions[i].getDefaultKey();
+            else edit.reset(tab);
+            init();
+        }
+        public Panel(Screen previous){super(Component.literal("TrailStripe"));this.previous=previous;for(int i=0;i<actions.length;i++)pending[i]=current(actions[i]);}
+        private Button button(int x,int y,int w,int h,String label,String hint,Runnable press){
+            var b=Button.builder(Component.literal(label),b0->press.run()).bounds(x,y,w,h).build();
+            if(!hint.isEmpty())b.setTooltip(Tooltip.create(Component.literal(hint)));
+            return addRenderableWidget(b);
+        }
+@Override public void init(){
+            clearWidgets();
+            int sw=this.WIDTH, sh=this.HEIGHT;
+            int cols=sw>=466?2:1;
+            block=Math.min(cols==2?566:386,sw-12);
+            left=(sw-block)/2;
+            pitch=Math.clamp((sh-128)/6,18,24);
+            bh=pitch-2;
+            int rows=6;
+            int tabsY=Math.min(164,sh-rows*pitch-47);
+            top=Math.max(2,(sh-(tabsY+rows*pitch+43))/2);
+            tabY=top+tabsY;
+            for(int i=0;i<TABS;i++){
+                final int page=i;
+                int a=block*i/TABS,b=block*(i+1)/TABS;
+                var tabButton=button(left+a,tabY,b-a-1,18,i==KEYS?"Keybinds":Settings.PAGES[i],"",()->{tab=page;part=0;init();});
+                tabButton.active=i!=tab;
+            }
+            int start=tabY+21;
+            if(cols==2)part=0;
+            if(tab==KEYS)keyRows(start);
+            else {
+            var options=Settings.OPT[tab];
+            int count=Math.min(options.length-part*rows,rows*cols);
+            for(int i=0;i<count;i++){
+                var opt=options[part*rows+i];
+                int x=left+(i%cols)*(block/cols+3),y=start+(i/cols)*pitch;
+                int w=cols==2?block/2-3:block;
+                String label=edit.label(opt);
+                boolean modified=edit.changed(opt);
+                button(x,y,16,bh,"‹","Previous value",()->{edit.step(opt,-1);init();});
+                var value=button(x+17,y,w-58,bh,label,opt.help()+" Default: "+opt.values()[0]+".",()->{edit.step(opt,1);init();});
+                if(modified)@gold@
+                var reset=button(x+w-40,y,40,bh,"Reset","Restore "+opt.label()+" to "+opt.values()[0]+".",()->{edit.reset(opt);init();});
+                reset.active=modified;
+            }
+            }
+            int footer=start+rows*pitch+1;
+            int k=(block-8)/3;
+            button(left,footer,k,18,"Reset tab","Restore the defaults for this tab.",this::resetPage);
+            button(left+k+4,footer,k,18,"Cancel","Discard all unsaved changes.",this::onClose);
+            button(left+2*k+8,footer,block-2*k-8,18,"Save & close","Apply and save your changes.",()->{
+                if(edit.save(Wayfinder.FILE)){saveKeys();config=edit;cooldown=0;onClose();}else failed=true;
+            });
+            if(cols==1&&tab!=KEYS)button(left,top,82,16,part==0?"Next  1/2 >":"< Back  2/2","Switch pages of this tab.",()->{part=1-part;init();});
+            if(book!=null)button(left+block-73,top,73,16,"Waypoints","Manage saved locations here.",()->{
+                var mc=Minecraft.getInstance();if(book!=null)@show@(new Manager(this,book));
+            });
+        }
+        @Override public void onClose(){var mc=Minecraft.getInstance();@show@(previous);}
+        @Override public boolean isPauseScreen(){return false;}
+        @Override public void @drawscreen@{
+            @superdraw@
+            var mc=Minecraft.getInstance();
+            Surface canvas=new Surface(gui,mc);
+            String title=failed?"Could not save settings":edit.on("enabled")?"TRAILSTRIPE":"TRAILSTRIPE OFF";
+            canvas.text(title,(this.WIDTH-canvas.measure(title))/2,top,failed?0xffff6677:edit.rgb("accent",3),true);
+            var preview=new ArrayList<Dial.Point>();
+            double angle=edit.is("orientation","North")?0:8;
+            double offset=edit.n("span")*.21;
+            double a=Math.toRadians(angle-offset),b=Math.toRadians(angle+offset);
+            preview.add(new Dial.Point(true,"Alex",Math.sin(a)*14,72,-Math.cos(a)*14,0x77ddff,mc.player));
+            preview.add(new Dial.Point(false,"Treasure",Math.sin(b)*96,0,-Math.cos(b)*96,-1,null));
+            int previewHeight=(edit.is("heading","Off")?19:30)+edit.n("size")+3+(edit.n("rows")==0?0:12)+(edit.is("coords","Off")?0:12);
+            float scale=Math.min(edit.n("scale")/100f,(tabY-top-21f)/previewHeight);
+            drawScaled(gui,mc,edit,0,64,0,angle-180,preview,top+18,scale);
+            if(tab==KEYS){
+                String help=listening<0?"Select a shortcut to change it.":"Press a key or mouse button. Esc cancels.";
+                String note="* Shared key. Hover for details.";
+                canvas.text(help,(this.WIDTH-canvas.measure(help))/2,tabY+21+pitch*4+4,0xffffffff,true);
+                canvas.text(note,(this.WIDTH-canvas.measure(note))/2,tabY+21+pitch*5+2,0xffbbbbbb,true);
+            }
+            int tw=block/TABS;
+            canvas.rect(left+tab*block/TABS,tabY+18,tw-1,2,edit.rgb("accent",3));
+        }
+    }
+}

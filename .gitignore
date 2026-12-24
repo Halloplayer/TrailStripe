@@ -1,0 +1,14 @@
+/cache/
+/core-test/
+*.class
+*.jar
+*.log
+*.zip
+__pycache__/
+.idea/
+.vscode/
+.env
+/run/
+/saves/
+/config/
+options.txt

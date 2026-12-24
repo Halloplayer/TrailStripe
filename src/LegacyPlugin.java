@@ -1,0 +1,20 @@
+package wayfinder.compat;
+import java.util.List;
+import java.util.Set;
+import net.fabricmc.loader.api.FabricLoader;
+import org.objectweb.asm.tree.ClassNode;
+import org.spongepowered.asm.mixin.extensibility.*;
+
+public final class LegacyPlugin implements IMixinConfigPlugin {
+    public void onLoad(String pkg){}
+    public String getRefMapperConfig(){return null;}
+    public boolean shouldApplyMixin(String target,String mixin){return true;}
+    public void acceptTargets(Set<String> mine,Set<String> others){}
+    public List<String> getMixins(){
+        return FabricLoader.getInstance().getModContainer("map-locator")
+          .filter(c->c.getMetadata().getVersion().getFriendlyString().equals("1.2.0+mc1.21.4.local1")).isPresent()
+          ?List.of("Legacy"):List.of();
+    }
+    public void preApply(String target,ClassNode node,String name,IMixinInfo info){}
+    public void postApply(String target,ClassNode node,String name,IMixinInfo info){}
+}

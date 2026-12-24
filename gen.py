@@ -1,0 +1,100 @@
+from pathlib import Path
+import re
+vs=['1.21.4', '1.21.5', '1.21.6', '1.21.7', '1.21.8', '1.21.9', '1.21.10', '1.21.11', '26.1', '26.1.1', '26.1.2', '26.2', '26.3', '26.4', '26.4.1']
+def gen(v):
+ i=vs.index(v)
+ code=Path('src/Client.java.in').read_text(encoding='utf-8').replace('VERSION','v'+v.replace('.','_')).replace('@wayScreens@',Path('src/WayScreens.java.in').read_text(encoding='utf8'))
+ if i<5:
+  events="""@Override public boolean method_25404(int key,int scan,int mods){
+            if(listening>=0)return assign(key==256?null:class_3675.method_15985(key,scan));
+            return super.method_25404(key,scan,mods);
+        }
+        @Override public boolean method_25402(double x,double y,int button){
+            if(listening>=0)return assign(class_3675.class_307.field_1672.method_1447(button));
+            return super.method_25402(x,y,button);
+        }"""
+ else:
+  events="""@Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event){
+            if(listening>=0)return assign(event.key()==256?null:InputApi.getKey(event));
+            return super.keyPressed(event);
+        }
+        @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){
+            if(listening>=0)return assign(InputApi.Type.MOUSE.getOrCreate(event.button()));
+            return super.mouseClicked(event,twice);
+        }"""
+  if i<8:
+   events=events.replace('keyPressed','method_25404').replace('mouseClicked','method_25402').replace('net.minecraft.client.input.KeyEvent','class_11908').replace('net.minecraft.client.input.MouseButtonEvent','class_11909').replace('event.key()', 'event.comp_4795()').replace('InputApi.getKey','class_3675.method_15985').replace('InputApi.Type.MOUSE.getOrCreate(event.button())','class_3675.class_307.field_1672.method_1447(event.method_74245())')
+ code=code.replace('@inputEvents@',events)
+ if i<8:
+  for k,n in [('InputKey','class_3675.class_306'),('InputApi.UNKNOWN','class_3675.field_16237'),('InputApi.getKey','class_3675.method_15981'),('action.getName()', 'action.method_1431()'),('pending[i].getName()', 'pending[i].method_1441()'),('.options.save()', '.field_1690.method_1640()'),('.options.keyMappings','.field_1690.field_1839'),('clear.active','clear.field_22763')]:
+   code=code.replace(k,n)
+ else:
+  code=code.replace('InputKey','InputApi.Key').replace('InputApi','com.mojang.blaze3d.platform.InputConstants')
+ if i<8:
+  attr=dict(imports='import net.minecraft.*;\nimport net.minecraft.class_9292.class_9293;\nimport net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;\nimport net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;',
+   register='HudRenderCallback.EVENT.register((gui,delta)->render(gui));',
+   key='KeyBindingHelper.registerKeyBinding(new class_304("key.wayfinder."+id,code,'+('"key.categories.misc"' if i<5 else 'class_304.class_11900.field_62556')+'))',
+   screen='mc.field_1755',show='mc.method_1507',hidden='mc.field_1690.field_1842',camera='mc.field_1773.method_19418().method_19330()',
+   face='class_7532.method_52722(g,((class_742)icon).method_52814(),x,y,size);',
+   drawscreen='method_25394(Graphics gui,int mx,int my,float delta)',superdraw='super.method_25394(gui,mx,my,delta);')
+  pipe='class_1921::method_62277' if i<2 else 'class_10799.field_56883'
+  sprite='mc.method_58476().method_58516(new class_20(marker.comp_2405(),(byte)0,(byte)0,(byte)0,Optional.empty()))' if i<5 else 'g.method_72741(new class_4730(class_4722.field_61758,marker.comp_2405().comp_349().comp_2514()))'
+  attr['sprite']='g.method_52709('+pipe+','+sprite+',x,y,size,size);'
+  methods=dict(Minecraft='class_310',Screen='class_437',Button='class_4185',Tooltip='class_7919',KeyMapping='class_304',Graphics='class_332',Component='class_2561',ItemStack='class_1799',DataComponents='class_9334',Entry='class_9293',
+      getInstance=1551,getName=5477,getTeam=5781,getTeamColor=22861,getX=23317,getY=23318,getZ=23321,isAlive=5805,isSpectator=7325,isInvisible=5767,isShiftKeyDown=5715,isAlliedTo=5722,getYRot=36454,players=18456,
+      consumeClick=1436,getInventory=31548,getItem=5438,getMainHandItem=6047,getOffhandItem=6079,guiWidth=51421,guiHeight=51443,fill=25294,mapData=59529,getRegisteredName=55840,
+      translatableWithFallback=48322,literal=43470,clearWidgets=37067,addRenderableWidget=37063,init=25426,onClose=25419,isPauseScreen=25421,builder=46430,bounds=46434,build=46431,setTooltip=47400)
+  fields=dict(WIDTH=22789,HEIGHT=22790,MAP_ID=49646,MAP_DECORATIONS=49647)
+  methods.update(saveString=1428,getDisplayName=27445,getDefaultKey=1429,setKey=1422,resetMapping=1426,EditBox='class_342',setMaxLength=1880,setHint=47404,setValue=1852,getValue=1882,setInitialFocus=48265,
+    getSingleplayerServer=1576,getCurrentServer=1558,getWorldPath=27050,getConnection=1562)
+  attr.update(rootpath='class_5218.field_24188',address='remote.field_3761',remote='mc.method_1562().method_48296().method_10755()',dimension='mc.field_1687.method_27983().method_29177().toString()')
+  code=code.replace('getInstance().player','getInstance().field_1724')
+  code=code.replace('stack.get(','stack.method_57824(').replace('mc.font.width(','mc.font.method_1727(').replace('font.width(','font.method_1727(').replace('g.text(','g.method_51433(').replace('Tooltip.create(','Tooltip.method_47407(').replace('Component.translatableWithFallback("wayfinder.target.', 'class_2561.method_48321("wayfinder.target.')
+  for k,n in [('mc.player',1724),('mc.level',1687),('mc.font',1772),('getInstance().font',1772),('state.scale',119),('tabButton.active',22763)]:
+   code=code.replace(k,k.rsplit('.',1)[0]+'.field_'+str(n))
+  for k,n in [('type',2405),('x',2406),('z',2407),('decorations',2404)]:code=code.replace('.'+k+'()','.comp_'+str(n)+'()')
+  for obj in ['entry','old']:
+   code=code.replace(obj+'.comp_2406()',obj+'.x()').replace(obj+'.comp_2407()',obj+'.z()')
+  code=code.replace('g.method_51433(value,','g.text(value,')
+  methods.update({k:'field_'+str(n) for k,n in fields.items()})
+  for k,n in methods.items():
+   code=re.sub(r'\b'+k+r'\b',('method_'+str(n) if isinstance(n,int) else n),code)
+  if i>0:code=code.replace('method_57824','method_58694')
+  code=code.replace('"method_18456"','"players"')
+  code=code.replace('var p=e.method_1882()', 'var p=e.getValue()')
+ else:
+  attr=dict(imports='''import net.minecraft.client.Minecraft;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.components.*;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.MapDecorations.Entry;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.client.resources.model.sprite.SpriteId;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;''',
+      register='HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("trailstripe","compass"),'+('Client::render' if i>=13 else '(gui,delta)->render(gui)')+');',
+      key='KeyMappingHelper.registerKeyMapping(new KeyMapping("key.wayfinder."+id,code,KeyMapping.Category.MISC))',
+      screen='mc.screen' if i<11 else 'mc.gui.screen()',show='mc.setScreen' if i<11 else 'mc.gui.setScreen',
+      hidden='mc.options.hideGui' if i<11 else 'mc.gui.hud.isHidden()',camera='mc.gameRenderer.'+('getMainCamera()' if i<11 else 'mainCamera()')+'.yRot()',
+      face='PlayerFaceExtractor.extractRenderState(g,((AbstractClientPlayer)icon).getSkin(),x,y,size);',
+      sprite='g.blitSprite('+('net.minecraft.client.gui.GuiPipeline.TEXTURED' if i>=13 else 'net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED')+',g.getSprite(new SpriteId(net.minecraft.client.renderer.Sheets.MAP_DECORATIONS_SHEET,marker.type().value().assetId())),x,y,size,size);',
+      drawscreen='extractRenderState(GuiGraphicsExtractor gui'+('' if i>=13 else ',int mx,int my,float delta')+')',
+      superdraw='super.extractRenderState(gui'+('' if i>=13 else ',mx,my,delta')+');')
+  attr.update(rootpath='net.minecraft.world.level.storage.LevelResource.ROOT',address='remote.ip',remote='mc.getConnection().getConnection().getRemoteAddress()',dimension='mc.level.dimension().identifier().toString()')
+  code=code.replace('Graphics gui','GuiGraphicsExtractor gui').replace('Graphics g,','GuiGraphicsExtractor g,').replace('this.WIDTH','this.width').replace('this.HEIGHT','this.height')
+ if i<2:
+  attr.update(push="var pose=gui.method_51448();pose.method_22903();",scale="pose.method_22905(scale,scale,1f);",pop="pose.method_22909();")
+ else:
+  attr.update(push="var pose=gui."+("method_51448()" if i<8 else "pose()")+";pose.pushMatrix();",scale="pose.scale(scale,scale);",pop="pose.popMatrix();")
+ if i<8:
+  attr.update(gold="value.method_25355(class_2561.method_43470(label).method_54663(0xffaa00));",subtitle="mc.field_1690.method_19345(0.8f)")
+  code=code.replace("reset.active","reset.field_22763")
+ else:
+  attr.update(gold="value.setMessage(Component.literal(label).withColor(0xffaa00));",subtitle="mc.options.getBackgroundColor(0.8f)")
+ for k,n in attr.items():code=code.replace('@'+k+'@',n.replace('Graphics gui','class_332 gui'))
+ return code

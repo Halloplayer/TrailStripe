@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "id": "trailstripe",
+  "version": "1.2.2",
+  "name": "TrailStripe",
+  "description": "A customizable compass with saved waypoints, player portraits and inventory map markers. Press Y for waypoints and J for settings.",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "wayfinder.Wayfinder"
+    ],
+    "modmenu": [
+      "wayfinder.Menu"
+    ]
+  },
+  "mixins": [
+    "wayfinder.compat.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.9",
+    "minecraft": [
+      "1.21.4",
+      "1.21.5",
+      "1.21.6",
+      "1.21.7",
+      "1.21.8",
+      "1.21.9",
+      "1.21.10",
+      "1.21.11",
+      "26.1",
+      "26.1.1",
+      "26.1.2",
+      "26.2",
+      "26.3",
+      "26.4",
+      "26.4.1"
+    ],
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "icon": "assets/trailstripe/icon.png"
+}

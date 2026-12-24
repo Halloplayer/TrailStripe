@@ -1,0 +1,190 @@
+public abstract static class WayScreen extends Screen {
+        final Screen previous;
+        final Waypoints.Book store;
+        int left,top,block;
+        String error="";
+        WayScreen(Screen parent,Waypoints.Book store,String title){
+            super(Component.literal(title));this.previous=parent;this.store=store;
+        }
+        void layout(){
+            clearWidgets();
+            block=Math.min(370,this.WIDTH-16);
+            left=(this.WIDTH-block)/2;
+            top=Math.max(2,(this.HEIGHT-226)/2);
+        }
+        Button btn(int x,int y,int w,int h,String text,String tip,Runnable callback){
+            var b=Button.builder(Component.literal(text),button->callback.run()).bounds(left+x,top+y,w,h).build();
+            if(!tip.isEmpty())b.setTooltip(Tooltip.create(Component.literal(tip)));
+            return addRenderableWidget(b);
+        }
+        void write(Surface g,String value,int x,int y,int color){
+            g.text(value,left+x,top+y,color,true);
+        }
+        void middle(Surface g,String t,int y,int color){
+            write(g,t,(block-g.measure(t))/2,y,color);
+        }
+        String fit(Surface g,String s,int space){
+            if(g.measure(s)<=space)return s;
+            while(!s.isEmpty()&&g.measure(s+"…")>space)s=s.substring(0,s.offsetByCodePoints(s.length(),-1));
+            return s+"…";
+        }
+        String dimensionLabel(){
+            String dim=store.dimension;
+            return switch(dim){
+                case "minecraft:overworld"->"Overworld";
+                case "minecraft:the_nether"->"Nether";
+                case "minecraft:the_end"->"End";
+                default->Dial.title(dim);
+            };
+        }
+        boolean saveToDisk(int index,Waypoints.Mark mark){
+            if(store!=book){error="World changed. Please reopen waypoints.";return false;}
+            try{store.change(index,mark);return true;}
+            catch(java.io.IOException e){error="Could not save. Check the waypoint file.";return false;}
+        }
+        @Override public void onClose(){var mc=Minecraft.getInstance();@show@(previous);}
+        @Override public boolean isPauseScreen(){return false;}
+        abstract void drawPanel(Surface canvas);
+        @Override public void @drawscreen@{
+            @superdraw@
+            var canvas=new Surface(gui,Minecraft.getInstance());
+            drawPanel(canvas);
+            if(store.readOnly())error="Waypoint file unreadable. Editing disabled.";
+            if(!error.isEmpty())middle(canvas,fit(canvas,error,block),192,0xffff8888);
+        }
+    }
+    public static final class Manager extends WayScreen {
+        private int page;
+        private static final int COUNT=5;
+        public Manager(Screen parent,Waypoints.Book store){super(parent,store,"Waypoints");}
+        private int pages(){return Math.max(1,(store.all().size()+COUNT-1)/COUNT);}
+        @Override public void init(){
+            layout();
+            page=Math.clamp(page,0,pages()-1);
+            btn(0,0,66,19,"+ New","Create a waypoint here or enter coordinates.",()->{
+                var mc=Minecraft.getInstance();@show@(new Editor(this,store,-1));
+            });
+            btn(block-66,0,66,19,"Done","Return to the previous screen.",this::onClose);
+            for(int i=0;i<COUNT;i++){
+                final int index=page*COUNT+i;
+                if(index>=store.all().size())break;
+                var entry=store.all().get(index);
+                int y=38+i*30;
+                btn(block-94,y,45,19,entry.visible()?"Hide":"Show","Change compass visibility.",()->{
+                    if(saveToDisk(index,entry.toggle()))init();
+                });
+                btn(block-46,y,46,19,"Edit","Edit or delete "+entry.name(),()->{
+                    var mc=Minecraft.getInstance();@show@(new Editor(this,store,index));
+                });
+            }
+            if(page>0)btn(0,206,68,19,"Previous","",()->{page--;init();});
+            if(page<pages()-1)btn(block-68,206,68,19,"Next","",()->{page++;init();});
+        }
+        @Override void drawPanel(Surface g){
+            middle(g,"WAYPOINTS",5,0xffffd66b);
+            middle(g,fit(g,dimensionLabel()+"  /  "+store.all().size()+" saved",block),22,0xffd0dbe3);
+            var me=Minecraft.getInstance().player;
+            if(store.all().isEmpty()){
+                middle(g,"No saved waypoints here yet",88,0xffffffff);
+                middle(g,"Choose + New to mark a location",106,0xffb7c8d6);
+            }
+            for(int i=0;i<COUNT;i++){
+                int index=page*COUNT+i;
+                if(index>=store.all().size())break;
+                var entry=store.all().get(index);
+                int y=35+i*30,ink=entry.visible()?0xff000000|entry.rgb():0xffa7a7ac;
+                g.rect(left,top+y,block-98,26,0xa5111822);
+                Waypoints.paint(g,left+5,top+y+6,14,entry.icon(),ink);
+                String distance=me==null?"":Math.round(entry.distance(me.getX(),me.getY(),me.getZ()))+"m";
+                write(g,fit(g,entry.name(),block-132-g.measure(distance)),24,y+3,ink);
+                write(g,distance,block-103-g.measure(distance),y+3,0xffccd5dc);
+                write(g,fit(g,entry.xyz(),block-128),24,y+15,0xffdfebef);
+            }
+            middle(g,"Page "+(page+1)+" / "+pages(),211,0xffdce6ed);
+        }
+    }
+    public static final class Editor extends WayScreen {
+        private final int index;
+        private int icon;
+        private boolean visible=true,confirm;
+        private EditBox nameField,fx,fy,fz,hex;
+        public Editor(Screen parent,Waypoints.Book store,int index){super(parent,store,"Waypoint editor");this.index=index;}
+        private EditBox field(int x,int y,int w,int max,String hint,String value){
+            var f=new EditBox(Minecraft.getInstance().font,left+x,top+y,w,18,Component.literal(hint));
+            f.setMaxLength(max);f.setHint(Component.literal(hint));f.setValue(value);
+            return addRenderableWidget(f);
+        }
+        private void here(){
+            var me=Minecraft.getInstance().player;
+            if(me==null)return;
+            fx.setValue(Integer.toString((int)Math.floor(me.getX())));
+            fy.setValue(Integer.toString((int)Math.floor(me.getY())));
+            fz.setValue(Integer.toString((int)Math.floor(me.getZ())));
+        }
+        private void saveMark(){
+            try{
+                var entry=Waypoints.create(nameField.getValue(),fx.getValue(),fy.getValue(),fz.getValue(),hex.getValue(),icon,visible);
+                if(saveToDisk(index,entry)){
+                    if(previous instanceof Manager m&&index<0)m.page=0;
+                    onClose();
+                }
+            }catch(IllegalArgumentException ex){error=ex.getMessage();}
+        }
+        @Override public void init(){
+            layout();
+            boolean fresh=nameField==null;
+            var old=index<0?null:store.all().get(index);
+            if(fresh&&old!=null){icon=old.icon();visible=old.visible();}
+            String n=fresh?(old==null?"":old.name()):nameField.getValue();
+            String x=fresh?(old==null?"":Integer.toString(old.x())):fx.getValue();
+            String y=fresh?(old==null||old.y()==null?"":Integer.toString(old.y())):fy.getValue();
+            String z=fresh?(old==null?"":Integer.toString(old.z())):fz.getValue();
+            String color=fresh?Waypoints.hex(old==null?Waypoints.COLORS[0]:old.rgb()):hex.getValue();
+            nameField=field(0,36,block-85,32,"Name this location",n);
+            int cw=(block-12)/3;
+            fx=field(0,70,cw,10,"X",x);fy=field(cw+6,70,cw,10,"Optional",y);
+            fz=field(2*(cw+6),70,block-2*(cw+6),10,"Z",z);
+            hex=field(0,106,65,7,"#RRGGBB",color);
+            if(fresh&&old==null)here();
+            btn(block-80,35,80,20,"Use current","Fill X, Y and Z with your current block.",this::here);
+            for(int i=0;i<10;i++){
+                int j=i,start=71+(block-71)*i/10;
+                btn(start,105,71+(block-71)*(i+1)/10-start-1,20,"",Waypoints.hex(Waypoints.COLORS[i]),()->{
+                    hex.setValue(Waypoints.hex(Waypoints.COLORS[j]));error="";
+                });
+            }
+            for(int i=0;i<10;i++){
+                int j=i;
+                btn(i*block/10,143,(i+1)*block/10-i*block/10-1,22,"",Waypoints.ICONS[i],()->icon=j);
+            }
+            btn(0,170,102,18,visible?"Visible":"Hidden","Show this marker on your compass.",()->{visible=!visible;init();});
+            if(index>=0)btn(block-101,170,101,18,confirm?"Confirm delete":"Delete","Remove this waypoint permanently.",()->{
+                if(!confirm){confirm=true;error="Click Confirm delete to remove this waypoint.";init();}
+                else if(saveToDisk(index,null))onClose();
+            });
+            int half=(block-4)/2;
+            btn(0,206,half,20,"Cancel","Discard changes.",this::onClose);
+            btn(half+4,206,block-half-4,20,index<0?"Add waypoint":"Save waypoint","Save on this computer.",this::saveMark);
+            if(fresh)setInitialFocus(nameField);
+        }
+        @Override void drawPanel(Surface g){
+            int rgb;
+            try{rgb=Waypoints.parse(hex.getValue());}catch(IllegalArgumentException ex){rgb=0xffffff;}
+            middle(g,fit(g,(index<0?"NEW WAYPOINT":"EDIT WAYPOINT")+"  /  "+dimensionLabel(),block),4,0xffffd66b);
+            int cw=(block-12)/3;
+            write(g,"Name",0,23,0xffedf6ff);
+            write(g,"X",0,58,0xffedf6ff);write(g,"Y (optional)",cw+6,58,0xffedf6ff);write(g,"Z",2*(cw+6),58,0xffedf6ff);
+            write(g,"Color",0,94,0xffedf6ff);
+            write(g,"Icon   "+Waypoints.ICONS[icon],0,131,0xffedf6ff);
+            for(int i=0;i<10;i++){
+                int a=71+(block-71)*i/10,b=71+(block-71)*(i+1)/10;
+                g.rect(left+a+4,top+109,b-a-9,11,0xff000000|Waypoints.COLORS[i]);
+                if(rgb==Waypoints.COLORS[i])g.rect(left+a,top+124,b-a-1,2,0xffffffff);
+                a=i*block/10;b=(i+1)*block/10;
+                g.rect(left+a+2,top+145,b-a-5,17,0xff172332);
+                Waypoints.paint(g,left+(a+b)/2-7,top+147,13,i,rgb);
+                if(i==icon)g.rect(left+a,top+164,b-a-1,2,0xff000000|rgb);
+            }
+            Waypoints.paint(g,left+block/2-7,top+172,14,icon,rgb);
+        }
+    }

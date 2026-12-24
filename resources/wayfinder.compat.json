@@ -1,0 +1,1 @@
+{"required": false, "package": "wayfinder.compat", "compatibilityLevel": "JAVA_21", "plugin": "wayfinder.compat.LegacyPlugin", "client": [], "minVersion": "0.8"}

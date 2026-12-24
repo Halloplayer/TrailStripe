@@ -1,0 +1,146 @@
+package wayfinder;
+
+import java.io.*;
+import java.nio.file.*;
+import java.util.*;
+import com.google.gson.*;
+import static java.nio.file.StandardCopyOption.*;
+
+public final class Settings {
+    public static final String[] PAGES={"Layout","Compass","Players","Maps","Style"};
+    public static final String[] SWATCHES={"Theme","White","Gold","Coral","Rose","Violet","Sky","Mint","Lime","Orange","Cyan","Black"};
+    static final int[] RGB={0,0xFFFFFF,0xFFD676,0xFF706A,0xFF85BC,0xBA9BFF,0x74C9FF,0x63F2CD,0xBAEF63,0xFF9C44,0x58F3FF,0x10131C};
+    static final int[][] THEMES={
+        {0x101722,0xF2F6FB,0xFF706A,0xFFD676,0x65E8CE,0xFFD676},
+        {0x071F27,0xE2FCFF,0xFF8461,0x62F1D1,0x78CAFF,0xFFE593},
+        {0x21162F,0xFFF0F5,0xFF7FA4,0xD6ADFF,0x86F8F3,0xFFD0A1},
+        {0x201C16,0xFFF6D6,0xFF7550,0xF5C779,0xBCE292,0x91DEFF},
+        {0x050505,0xFFFFFF,0xFFFFFF,0xFFFFFF,0xFFFFFF,0xFFFFFF},
+        {0x05050D,0xFCFCFF,0xFF5252,0xFFFF00,0x00FFFF,0xFFAE00}
+    };
+    public record Opt(String key,String label,String help,String[] values) {}
+    static Opt o(String k,String l,String hint,String options){return new Opt(k,l,hint,options.split("\\|"));}
+    static Opt on(String k,String l,String h){return o(k,l,h,"On|Off");}
+    static Opt color(String k,String l){return new Opt(k,l,"Choose a swatch or use the selected theme. Custom #RRGGBB values work in the JSON file.",SWATCHES);}
+    public static final Opt[][] OPT={
+        {
+            on("enabled","Show HUD","Show the compass even when nothing is tracked. Toggle it in game with the TrailStripe keybind."),
+            o("scale","HUD scale","Resize the bar, text, markers, and distances together. The preview fits the space available.","100|110|120|125|135|150|175|200|50|60|70|75|80|90"),
+            o("anchor","Anchor","Place the compass along the top or above the hotbar.","Top|Bottom"),
+            o("width","Width","Width in GUI pixels. Automatically fits the available screen.","240|260|280|320|360|420|500|600|Full|140|160|180|200|220"),
+            o("margin","Margin","Distance from the screen edge. Bottom placement reserves room for the hotbar.","8|12|16|20|28|36|44|56|72|88|104|128|0|2|4"),
+            o("align","Align","Choose a horizontal anchor point.","Center|Left|Right"),
+            o("offset","X offset","Move the compass sideways from its anchor in GUI pixels.","0|4|8|16|24|32|48|64|96|128|-128|-96|-64|-48|-32|-24|-16|-8|-4"),
+            o("rows","Label rows","Extra rows let nearby markers show their labels without overlapping.","2|3|0|1"),
+            o("size","Icon size","Marker diameter in GUI pixels.","10|12|14|16|6|8"),
+            o("edge","Off screen","Keep arrows for targets outside the compass view, pin them to the edge, or hide them.","Arrows|Pin|Hide"),
+            o("overlap","Crowding","Choose which marker to keep when several share a bearing.","Waypoints|Nearest|Maps|Players")
+        },{
+            o("span","View angle","Degrees visible across the bar. 360 shows every direction.","150|180|210|240|270|300|360|60|90|120"),
+            o("directions","Directions","Show cardinal or intermediate points, numeric bearings, or just ticks.","8 points|4 points|Degrees|Off"),
+            o("ticks","Ticks","Spacing between small tick marks, in degrees.","5|10|15|30|45|Off"),
+            o("heading","Heading","Read your exact bearing or facing direction above the center pointer.","Both|Degrees|Direction|Off"),
+            o("bearing","Degrees","Compass bearings start at north. Minecraft yaw starts at south.","North 0|Game yaw"),
+            o("pointer","Pointer","Choose the center sight shape.","Wedge|Line|Cross|Off"),
+            on("north","Mark north","Use the north accent on the north label and tick."),
+            o("coords","Coordinates","Show your block position underneath the compass.","Off|XZ|XYZ"),
+            o("orientation","Rotation","Follow camera rotation, player yaw or lock north in the middle.","Camera|Player|North"),
+            on("line","Baseline","Draw a thin rail under the degree ticks.")
+        },{
+            o("players","Players","Track visible, living players loaded by the client. Team uses the scoreboard team.","All|Team|Others|Off"),
+            o("range","Range","Limit distance in blocks. Loaded uses every player the server currently sends.","Loaded|16|32|48|64|96|128|192|256|512"),
+            o("playerIcon","Icon","Draw a skin portrait, diamond, square or the first letter of the name.","Head|Diamond|Square|Initial"),
+            o("playerLabel","Labels","Choose what is printed below a player marker.","Both|Name|Distance|Off"),
+            o("playerTint","Color by","Use a stable color per name, team color or one color from Style.","Name|Team|Fixed"),
+            o("vertical","Height","Show the direction or block difference when a player is above or below you.","Arrow|Blocks|Off"),
+            o("threshold","Y threshold","Minimum height difference in blocks before showing an altitude indicator.","4|6|8|12|16|24|32|1|2"),
+            o("playerLimit","Max players","Prioritize the closest players up to this limit.","12|16|24|32|48|64|1|2|4|6|8"),
+            on("hideSneaking","Hide sneaking","Hide crouching players. Invisible and spectator players are always excluded."),
+            o("playerDist","Measure","Use horizontal distance or include changes in elevation.","3D|Flat")
+        },{
+            o("source","Map source","Inventory checks the 36 main slots and offhand. Hotbar also includes offhand. Held checks both hands.","Inventory|Hotbar|Held|Off"),
+            o("mapLabel","Labels","Display the destination type, distance, both, coordinates or no text.","Both|Type|Distance|XZ|Off"),
+            o("mapIcon","Map icon","Use the map's own decoration sprite or a simple marker.","Sprite|Diamond|Square"),
+            o("targets","Targets","Track all exact decorations, or only the primary exploration target.","All|Primary"),
+            on("tooltips","Tooltips","Append exact world X and Z coordinates to the item tooltip, even when tracking is off."),
+            on("center","Map center","Calculate exploration map centers when the scale is available."),
+            o("mapLimit","Max markers","Maximum number of nearby map targets to draw. Repeated destinations are deduplicated.","12|16|24|32|48|64|1|2|4|6|8"),
+            o("mapRange","Map range","Filter map destinations by horizontal distance, in blocks.","All|128|256|512|1000|2000|5000|10000|25000"),
+            o("arrival","Hide within","Stop showing a map marker when you reach this distance, in blocks.","Off|2|5|10|16|32|64"),
+            o("mapRefresh","Scan ticks","Ticks between inventory scans. Direction and distance still update each frame.","5|10|20|40|1|2")
+        },{
+            o("theme","Bar theme","Choose a palette. Individual swatches override each theme.","Midnight|Lagoon|Orchid|Parchment|Mono|Contrast"),
+            o("background","Background","Subtitle black follows Minecraft's subtitle background opacity. Theme uses the panel color and opacity below.","Theme|Subtitle black|Off"),
+            o("opacity","Panel opacity","Opacity for the Theme background. Subtitle black uses Minecraft's own setting.","65|75|85|95|100|0|15|25|35|45|55"),
+            color("panel","Panel color"),color("text","Text color"),color("red","North color"),color("accent","Pointer color"),
+            color("person","Player color"),color("destination","Map color"),
+            on("shadow","Text shadow","Add a drop shadow to improve contrast."),
+            on("labelBack","Label panels","Put a background behind marker names and coordinates.")
+        }
+    };
+    static final Map<String,Opt> FIELDS=new LinkedHashMap<>();
+    static {for(var page:OPT) for(var o:page)FIELDS.put(o.key,o);}
+    private final Map<String,String> values=new LinkedHashMap<>();
+    public Settings(){for(var o:FIELDS.values())values.put(o.key,o.values[0]);}
+    public Settings copy(){var s=new Settings();s.values.putAll(values);return s;}
+    public String get(String key){return values.get(key);}
+    public boolean is(String key,String value){return value.equals(get(key));}
+    public boolean on(String key){return is(key,"On");}
+    public int n(String key){return Integer.parseInt(get(key));}
+    public void set(String key,String value){
+        Opt o=FIELDS.get(key);
+        if(o!=null && (Arrays.asList(o.values).contains(value) ||
+            o.values==SWATCHES && value.matches("#[A-Fa-f0-9]{6}")))values.put(key,value);
+    }
+    public void step(Opt o,int by){
+        int i=Arrays.asList(o.values).indexOf(get(o.key));
+        set(o.key,o.values[Math.floorMod(i+by,o.values.length)]);
+    }
+    public void reset(int page){for(var o:OPT[page])values.put(o.key,o.values[0]);}
+    public void reset(Opt o){values.put(o.key,o.values[0]);}
+    public boolean changed(Opt o){return !is(o.key,o.values[0]);}
+    public String label(Opt o){
+        String v=get(o.key);
+        if(o.values==SWATCHES&&v.equals("Theme"))v="Default";
+        else if(v.matches("-?[0-9]+"))v+=switch(o.key){
+            case "scale","opacity"->"%";
+            case "span","ticks"->"°";
+            case "width","size","offset","margin"->" px";
+            case "arrival","range","mapRange","threshold"->" m";
+            default->"";
+        };
+        if(v.equals("Both"))v=switch(o.key){
+            case "heading"->"Direction + °";
+            case "playerLabel"->"Name + distance";
+            case "mapLabel"->"Type + distance";
+            default->v;
+        };
+        return o.label+": "+v;
+    }
+    public int rgb(String field,int slot){
+        String value=get(field);
+        if(value.startsWith("#"))return 0xff000000|Integer.parseInt(value.substring(1),16);
+        int i=Arrays.asList(SWATCHES).indexOf(value);
+        int theme=Arrays.asList(OPT[4][0].values).indexOf(get("theme"));
+        return 0xff000000|(i<1?THEMES[theme][slot]:RGB[i]);
+    }
+    public static Settings read(Path file) {
+        Settings s=new Settings();
+        if(!Files.exists(file))return s;
+        try{
+            JsonObject obj=JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+            for(var e:obj.entrySet())if(e.getValue().isJsonPrimitive())s.set(e.getKey(),e.getValue().getAsString());
+        }catch(Exception e){System.err.println("[TrailStripe] Using defaults. "+e);}
+        return s;
+    }
+    public boolean save(Path path){
+        try{
+            Files.createDirectories(path.getParent());
+            Path tmp=Files.createTempFile(path.getParent(),"wayfinder-",".tmp");
+            Files.writeString(tmp,new GsonBuilder().setPrettyPrinting().create().toJson(values));
+            try{Files.move(tmp,path,ATOMIC_MOVE,REPLACE_EXISTING);}
+            catch(AtomicMoveNotSupportedException e){Files.move(tmp,path,REPLACE_EXISTING);}
+            return true;
+        }catch(IOException e){System.err.println("[TrailStripe] Could not save "+e);return false;}
+    }
+}

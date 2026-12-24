@@ -1,0 +1,115 @@
+package wayfinder;
+
+import java.nio.file.*;
+import java.util.*;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import static java.nio.file.StandardCopyOption.*;
+
+public final class Waypoints {
+    public static final String[] ICONS={"Home","Flag","Star","Pickaxe","Gem","Portal","Chest","Skull","Tree","Heart"};
+    public static final int[] COLORS={0xFFD66B,0xFF923B,0xFF5454,0xFF89BF,0xC088FF,0x659EFF,0x54DAFF,0x56E7B8,0xA6EC4A,0xFFFFFF};
+    private static final int[][] SHAPES={
+        {0x010,0x038,0x07c,0x0fe,0x1ff,0x0ee,0x0c6,0x0c6,0x0c6},
+        {0x0fe,0x0ff,0x0fe,0x0fc,0x080,0x080,0x080,0x080,0x1c0},
+        {0x010,0x010,0x038,0x1ff,0x0fe,0x07c,0x06c,0x0c6,0x080|2},
+        {0x078,0x03c,0x00e,0x01f,0x033,0x061,0x0c1,0x180,0x100},
+        {0x000,0x07c,0x0c6,0x1ff,0x0ee,0x07c,0x038,0x010,0x000},
+        {0x0fe,0x0c6,0x082,0x092,0x0aa,0x092,0x082,0x0c6,0x0fe},
+        {0x000,0x0fe,0x1ff,0x1ef,0x010,0x1ef,0x1ff,0x1ff,0x000},
+        {0x07c,0x0fe,0x1ff,0x133,0x133,0x1ef,0x0fe,0x054,0x054},
+        {0x010,0x038,0x07c,0x038,0x0fe,0x07c,0x1ff,0x010,0x010},
+        {0x000,0x0ee,0x1ff,0x1ff,0x1ff,0x0fe,0x07c,0x038,0x010}
+    };
+    public static String hex(int rgb){return String.format(Locale.ROOT,"#%06X",rgb&0xffffff);}
+    public static int parse(String value){
+        String s=value.strip();
+        if(s.startsWith("#"))s=s.substring(1);
+        if(!s.matches("[0-9A-Fa-f]{6}"))throw new IllegalArgumentException("Use six hex digits, e.g. #54DAFF");
+        return Integer.parseInt(s,16);
+    }
+    public static void paint(Dial.Canvas g,int x,int y,int size,int icon,int rgb){
+        int[] bits=SHAPES[icon];
+        int ink=0xff000000|rgb;
+        for(int row=0;row<size;row++){
+            int pattern=bits[(row*8+(size-1)/2)/(size-1)];
+            int start=-1;
+            for(int col=0;col<=size;col++){
+                boolean on=col<size&&(pattern&(256>>((col*8+(size-1)/2)/(size-1))))!=0;
+                if(on&&start<0)start=col;
+                if(!on&&start>=0){g.rect(x+start,y+row,col-start,1,ink);start=-1;}
+            }
+        }
+    }
+    public record Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible){
+        public Mark{
+            if(name==null||name.isBlank()||name.length()>32||name.chars().anyMatch(Character::isISOControl))
+                throw new IllegalArgumentException("Enter a name of 1 to 32 characters");
+            name=name.strip();
+            if(Math.abs((long)x)>30000000||Math.abs((long)z)>30000000)
+                throw new IllegalArgumentException("X and Z must be within 30 million blocks");
+            if(y!=null&&Math.abs((long)y)>30000000)throw new IllegalArgumentException("Y is out of range");
+            if(rgb<0||rgb>0xffffff||icon<0||icon>=ICONS.length)throw new IllegalArgumentException("Invalid icon or color");
+        }
+        public String xyz(){return x+", "+(y==null?"—":y)+", "+z;}
+        public Mark toggle(){return new Mark(name,x,y,z,rgb,icon,!visible);}
+        public double distance(double px,double py,double pz){
+            double dx=x+.5-px,dz=z+.5-pz,dy=y==null?0:y-py;
+            if(Math.floor(px)==x&&Math.floor(pz)==z){dx=0;dz=0;}
+            return Math.sqrt(dx*dx+dy*dy+dz*dz);
+        }
+        public Dial.Point point(){return new Dial.Point(false,name,x+.5,y==null?0:y,z+.5,rgb,this);}
+    }
+    public static Mark create(String name,String x,String y,String z,String color,int icon,boolean visible){
+        try{
+            return new Mark(name,Integer.parseInt(x.strip()),y.isBlank()?null:Integer.valueOf(y.strip()),
+                Integer.parseInt(z.strip()),parse(color),icon,visible);
+        }catch(NumberFormatException e){throw new IllegalArgumentException("Enter whole block coordinates. Y is optional.");}
+    }
+    public static final class Book {
+        private static final Gson JSON=new GsonBuilder().setPrettyPrinting().create();
+        public final Path file;
+        public final String dimension;
+        private List<Mark> entries=List.of();
+        private List<Dial.Point> visible=List.of();
+        private boolean readOnly;
+        public Book(Path dir,String world,String dimension){
+            this.dimension=dimension;
+            UUID id=UUID.nameUUIDFromBytes((world+"\u0000"+dimension).getBytes(StandardCharsets.UTF_8));
+            file=dir.resolve(id+".json");
+            if(Files.notExists(file))return;
+            try{
+                Mark[] loaded=JSON.fromJson(Files.readString(file),Mark[].class);
+                install(List.of(loaded));
+            }catch(RuntimeException|IOException e){
+                readOnly=true;
+                System.err.println("[TrailStripe] Could not load "+file+": "+e);
+            }
+        }
+        private void install(List<Mark> list){
+            entries=List.copyOf(list);
+            visible=entries.stream().filter(Mark::visible).map(Mark::point).toList();
+        }
+        public List<Mark> all(){return entries;}
+        public List<Dial.Point> points(){return visible;}
+        public boolean readOnly(){return readOnly;}
+        // Negative index creates a waypoint. A null replacement deletes one.
+        public void change(int index,Mark replacement) throws IOException{
+            if(readOnly)throw new IOException("Unable to read existing waypoint file");
+            var list=new ArrayList<>(entries);
+            if(index<0)list.add(0,Objects.requireNonNull(replacement));
+            else if(replacement==null)list.remove(index);
+            else list.set(index,replacement);
+            Files.createDirectories(file.getParent());
+            Path tmp=Files.createTempFile(file.getParent(),"waypoint-",".tmp");
+            try{
+                Files.writeString(tmp,JSON.toJson(list));
+                try{Files.move(tmp,file,ATOMIC_MOVE,REPLACE_EXISTING);}
+                catch(AtomicMoveNotSupportedException e){Files.move(tmp,file,REPLACE_EXISTING);}
+                install(list);
+            }finally{Files.deleteIfExists(tmp);}
+        }
+    }
+}
