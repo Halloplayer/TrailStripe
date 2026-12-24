@@ -18,6 +18,10 @@ Use a separate profile with Fabric API, matching game and Java versions and a di
 5. In a disposable world, set Death history to 3, then test death and respawn. Check the skull coordinates. Keep one marker permanently. Enable proximity cleanup and return to it. Only automatic markers should be removed.
 6. On a private test server, confirm player filters, key conflicts and per-server separation. A server may immediately respawn the client, so test that case separately.
 
+## 1.4.1 range hotfix
+
+In a disposable Minecraft 1.21.4 integrated world, two simulated server players were placed 2,332 blocks away without corresponding client entities. The host showed the standing guest with Hide sneaking enabled, both with it disabled and neither with Range set to 512. Repeat on a live hosted session with a real guest to check remote skin rendering, dimension changes and disconnects.
+
 ## 1.4.0 verification scope
 
 Two disposable 1.21.4 worlds at GUI scales 2 and 3 exercised a block ping, group editing, visibility, filtering, focus, chat draft opening, import preview, duplicate prevention, settings search and saving friend names. No chat messages were sent. The multiplayer allowlist still needs testing against actual remote players.

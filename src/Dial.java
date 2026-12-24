@@ -43,7 +43,7 @@ public final class Dial {
             if(custom&&Math.floor(p.x)==Math.floor(x)&&Math.floor(p.z)==Math.floor(z)){dx=0;dz=0;}
             double d=p.icon instanceof Waypoints.Mark mark?mark.distance(x,y,z):
                 Math.sqrt(dx*dx+dz*dz+(p.player&&s.is("playerDist","3D")?dy*dy:0));
-            if(!custom&&(p.player?(s.is("players","Off")||d>limit(s,"range","Loaded")):
+            if(!custom&&(p.player?(s.is("players","Off")||d>limit(s,"range","No Limit")):
                 (s.is("source","Off")||d>limit(s,"mapRange","All")||(!s.is("arrival","Off")&&d<s.n("arrival")))))continue;
             if(custom&&!focused(p)&&(d>limit(s,"markRange","All")||(!s.is("markArrival","Off")&&d<s.n("markArrival"))))continue;
             double a=bearing(dx,dz,yaw);

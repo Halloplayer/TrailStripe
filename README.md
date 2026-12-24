@@ -1,10 +1,18 @@
-# TrailStripe 1.4.0
+# TrailStripe 1.4.1
 
 This standalone client mod supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
 [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Test guide](TESTING.md)
 
 ![A focused village on the compass](docs/focus.png)
+
+## Player range hotfix
+
+**J → Players → Range** defaults to **No Limit**. Reset restores this value. Older Loaded settings migrate automatically and existing numeric limits are preserved. When hosting an integrated world, the host can track guests in the same dimension beyond client entity range. No coordinates are sent to other clients. When joining another server, only positions supplied to the client are available.
+
+Hide sneaking still defaults to On. Switching it off allows crouching players to appear. Invisible players and spectators stay hidden. Team, Friends, crowding, off-screen behavior and Max players still apply.
+
+![Player range settings](docs/range.png)
 
 ## New in 1.4.0
 
@@ -56,7 +64,7 @@ Press J for settings. Toggle HUD, New waypoint, Quick waypoint and Temporary pin
 
 Maps > Map source defaults to Inventory. It scans the main 36 slots and the offhand every five ticks. Hotbar includes offhand, Held covers both hands, and Off leaves the tooltip setting independent. Only destinations with coordinates on the map item can be tracked. Container contents, hand-drawn markings and player dots rendered only on the map are outside that data. Map center needs the map scale, which may require holding a new map once. Map coordinates are interpreted in the current dimension. Repeated copies of the same destination share one marker.
 
-Players are limited to living players the server sends to the client. Hidden, spectator and by default sneaking players are excluded. The Team filter uses scoreboard teams. No server mod is required. The preview uses sample targets. The full HUD follows Minecraft's Hide GUI control.
+The Team filter uses scoreboard teams. No server mod is required. The preview uses sample targets. The full HUD follows Minecraft's Hide GUI control.
 
 Layout > HUD scale adjusts the whole compass from 50% to 200% in steps. The settings preview is capped to the available space. Style > Background > Subtitle black uses Minecraft's subtitle background opacity. Theme uses the configurable panel tint and opacity. Changed values appear gold and their Reset buttons return them to the default. Narrow windows split longer tabs into two pages.
 

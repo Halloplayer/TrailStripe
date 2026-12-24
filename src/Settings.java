@@ -47,8 +47,8 @@ public final class Settings {
             o("orientation","Rotation","Follow camera rotation, player yaw or lock north in the middle.","Camera|Player|North"),
             on("line","Baseline","Draw a thin rail under the degree ticks.")
         },{
-            o("players","Players","Track visible, living players loaded by the client. Team uses the scoreboard team.","All|Team|Others|Friends|Off"),
-            o("range","Range","Limit distance in blocks. Loaded uses every player the server currently sends.","Loaded|16|32|48|64|96|128|192|256|512"),
+            o("players","Players","Track visible, living players in this dimension. Team uses the scoreboard team.","All|Team|Others|Friends|Off"),
+            o("range","Range","No Limit tracks players across your hosted dimension. Remote servers control which positions they send.","No Limit|16|32|48|64|96|128|192|256|512"),
             o("playerIcon","Icon","Draw a skin portrait, diamond, square or the first letter of the name.","Head|Diamond|Square|Initial"),
             o("playerLabel","Labels","Choose what is printed below a player marker.","Both|Name|Distance|Off"),
             o("playerTint","Color by","Use a stable color per name, team color or one color from Style.","Name|Team|Fixed"),
@@ -119,6 +119,7 @@ public final class Settings {
     public int n(String key){return Integer.parseInt(get(key));}
     public void set(String key,String value){
         if(key.equals("friendNames")){try{friends(value);}catch(IllegalArgumentException ignored){}return;}
+        if(key.equals("range")&&value.equals("Loaded"))value="No Limit";
         Opt o=FIELDS.get(key);
         if(o!=null && (Arrays.asList(o.values).contains(value) ||
             o.values==SWATCHES && value.matches("#[A-Fa-f0-9]{6}")))values.put(key,value);

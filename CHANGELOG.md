@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.1
+
+- Range now defaults to No Limit. When hosting a world, same-dimension guests remain eligible beyond normal entity tracking distance. The previous Loaded value migrates automatically.
+- Existing sneaking, invisibility, team, friends and display filters are unchanged.
+
 ## 1.4.0
 
 - Added waypoint sharing through the clipboard or an editable chat draft, with preview, dimension checks and duplicate prevention on import.

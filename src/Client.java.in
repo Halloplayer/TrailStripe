@@ -25,7 +25,42 @@ public final class Client implements Wayfinder.Bridge {
         ClientTickEvents.END_CLIENT_TICK.register(Client::tick);
         registerEvents();
     }
+    // The local server owns positions beyond entity tracking range. Never read
+    // mutable server entities on the rendering thread or transmit coordinates.
+    record Host(Object server,Object dimension,UUID self){}
+    record Distant(UUID id,String name,double px,double py,double pz,int color,
+                   boolean alive,boolean spectator,boolean invisible,boolean sneaking,boolean team){}
+    record Snapshot(Host source,List<Distant> entries){}
+    static volatile Host host;
+    static volatile Snapshot snapshot;
+    static void selectHost(Minecraft mc){
+        var server=mc.getSingleplayerServer();
+        if(server==null||mc.level==null||mc.player==null||config.is("players","Off")||!config.on("enabled")){
+            host=null;snapshot=null;return;
+        }
+        var me=mc.player;
+        var active=host;
+        if(active==null||active.server()!=server||active.dimension()!=@localDim@||!active.self().equals(me.getUUID())){
+            snapshot=null;
+            host=new Host(server,@localDim@,me.getUUID());
+        }
+    }
     static void registerEvents(){
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.@event@.register(world->{
+            var active=host;
+            if(active==null||active.server()!=@worldServer@||active.dimension()!=@serverDim@)return;
+            var members=world.players();
+            var owner=members.stream().filter(p->active.self().equals(p.getUUID())).findFirst().orElse(null);
+            if(owner==null||members.size()<2){snapshot=null;return;}
+            var list=new ArrayList<Distant>();
+            for(var p:members){
+                if(p==owner)continue;
+                list.add(new Distant(p.getUUID(),p.getName().getString(),p.getX(),p.getY(),p.getZ(),
+                    p.getTeam()==null?-1:p.getTeamColor()&0xffffff,p.isAlive(),p.isSpectator(),
+                    p.isInvisible(),p.isShiftKeyDown(),owner.isAlliedTo(p)));
+            }
+            if(host==active)snapshot=new Snapshot(active,List.copyOf(list));
+        });
         ItemTooltipCallback.EVENT.register((stack,context,flags,lines)->{
             if(!config.on("tooltips"))return;
             var entries=decorations(stack);
@@ -138,6 +173,7 @@ public final class Client implements Wayfinder.Bridge {
         }else notifyUser("No block in sight");
     }
     static void tick(Minecraft mc){
+        selectHost(mc);
         updateBook(mc);
         while(pingKey.consumeClick())ping(mc);
         boolean quick=false;
@@ -195,12 +231,25 @@ public final class Client implements Wayfinder.Bridge {
             if(config.on("marks")&&config.on("portalGuide")&&book.target()==null&&projection!=null)points.add(projection);
         }
         if(mc.level==levelRef)points.addAll(maps);
+        var far=snapshot;
+        boolean hosted=far!=null&&far.source()==host&&far.source().server()==mc.getSingleplayerServer()
+            &&far.source().dimension()==@localDim@&&!config.is("players","Off");
+        Set<UUID> local=hosted?new HashSet<>():null;
         if(!config.is("players","Off"))for(var other:mc.level.players()){
+            if(hosted)local.add(other.getUUID());
             if(config.is("players","Friends")&&!config.friend(other.getName().getString()))continue;
             if(!Dial.accept(config,other==me,other.isAlive(),other.isSpectator(),other.isInvisible(),
                     other.isShiftKeyDown(),me.isAlliedTo(other)))continue;
             points.add(new Dial.Point(true,other.getName().getString(),other.getX(),other.getY(),other.getZ(),
                 other.getTeam()==null?-1:other.getTeamColor()&0xffffff,other));
+        }
+        if(hosted)for(var remote:far.entries()){
+            if(local.contains(remote.id())||config.is("players","Friends")&&!config.friend(remote.name()))continue;
+            if(!Dial.accept(config,false,remote.alive(),remote.spectator(),remote.invisible(),
+                    remote.sneaking(),remote.team()))continue;
+            var connection=mc.getConnection();
+            var info=connection==null?null:@info@;
+            points.add(new Dial.Point(true,remote.name(),remote.px(),remote.py(),remote.pz(),remote.color(),info));
         }
         float yaw=config.is("orientation","Player")?me.getYRot():@camera@;
         drawScaled(gui,mc,config,me.getX(),me.getY(),me.getZ(),yaw,points,-1,config.n("scale")/100f);

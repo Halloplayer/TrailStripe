@@ -35,7 +35,7 @@ def gen(v):
    register='HudRenderCallback.EVENT.register((gui,delta)->render(gui));',
    key='KeyBindingHelper.registerKeyBinding(new class_304("key.wayfinder."+id,code,'+('"key.categories.misc"' if i<5 else 'class_304.class_11900.field_62556')+'))',
    screen='mc.field_1755',show='mc.method_1507',hidden='mc.field_1690.field_1842',camera='mc.field_1773.method_19418().method_19330()',
-   face='class_7532.method_52722(g,((class_742)icon).method_52814(),x,y,size);',
+   face='class_7532.method_52722(g,(icon instanceof class_640 info?info.method_52810():((class_742)icon).method_52814()),x,y,size);',
    drawscreen='method_25394(Graphics gui,int mx,int my,float delta)',superdraw='super.method_25394(gui,mx,my,delta);')
   pipe='class_1921::method_62277' if i<2 else 'class_10799.field_56883'
   sprite='mc.method_58476().method_58516(new class_20(marker.comp_2405(),(byte)0,(byte)0,(byte)0,Optional.empty()))' if i<5 else 'g.method_72741(new class_4730(class_4722.field_61758,marker.comp_2405().comp_349().comp_2514()))'
@@ -45,7 +45,7 @@ def gen(v):
       consumeClick=1436,getInventory=31548,getItem=5438,getMainHandItem=6047,getOffhandItem=6079,guiWidth=51421,guiHeight=51443,fill=25294,mapData=59529,getRegisteredName=55840,
       translatableWithFallback=48322,literal=43470,clearWidgets=37067,addRenderableWidget=37063,init=25426,onClose=25419,isPauseScreen=25421,builder=46430,bounds=46434,build=46431,setTooltip=47400)
   fields=dict(WIDTH=22789,HEIGHT=22790,MAP_ID=49646,MAP_DECORATIONS=49647)
-  methods.update(isDeadOrDying=29504,saveString=1428,getDisplayName=27445,getDefaultKey=1429,setKey=1422,resetMapping=1426,EditBox='class_342',setMaxLength=1880,setHint=47404,setValue=1852,getValue=1882,setInitialFocus=48265,
+  methods.update(getUUID=5667,isDeadOrDying=29504,saveString=1428,getDisplayName=27445,getDefaultKey=1429,setKey=1422,resetMapping=1426,EditBox='class_342',setMaxLength=1880,setHint=47404,setValue=1852,getValue=1882,setInitialFocus=48265,
     getSingleplayerServer=1576,getCurrentServer=1558,getWorldPath=27050,getConnection=1562)
   attr.update(rootpath='class_5218.field_24188',address='remote.field_3761',remote='mc.method_1562().method_48296().method_10755()',dimension='mc.field_1687.method_27983().method_29177().toString()')
   code=code.replace('getInstance().player','getInstance().field_1724')
@@ -81,7 +81,7 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;''',
       key='KeyMappingHelper.registerKeyMapping(new KeyMapping("key.wayfinder."+id,code,KeyMapping.Category.MISC))',
       screen='mc.screen' if i<11 else 'mc.gui.screen()',show='mc.setScreen' if i<11 else 'mc.gui.setScreen',
       hidden='mc.options.hideGui' if i<11 else 'mc.gui.hud.isHidden()',camera='mc.gameRenderer.'+('getMainCamera()' if i<11 else 'mainCamera()')+'.yRot()',
-      face='PlayerFaceExtractor.extractRenderState(g,((AbstractClientPlayer)icon).getSkin(),x,y,size);',
+      face='PlayerFaceExtractor.extractRenderState(g,(icon instanceof net.minecraft.client.multiplayer.PlayerInfo info?info.getSkin():((AbstractClientPlayer)icon).getSkin()),x,y,size);',
       sprite='g.blitSprite('+('net.minecraft.client.gui.GuiPipeline.TEXTURED' if i>=13 else 'net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED')+',g.getSprite(new SpriteId(net.minecraft.client.renderer.Sheets.MAP_DECORATIONS_SHEET,marker.type().value().assetId())),x,y,size,size);',
       drawscreen='extractRenderState(GuiGraphicsExtractor gui'+('' if i>=13 else ',int mx,int my,float delta')+')',
       superdraw='super.extractRenderState(gui'+('' if i>=13 else ',mx,my,delta')+');')
@@ -100,5 +100,9 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;''',
   attr.update(ray='me.method_5745(config.n("pingRange"),1.0f,false)',blockHit='hit instanceof class_3965 blockHit && hit.method_17783()==class_239.class_240.field_1332',pos='blockHit.method_17777()',xyz='pos.method_10263(),pos.method_10264(),pos.method_10260()',copy='mc.field_1774.method_1455(text)',chat='new class_408(text'+(',false' if i>=5 else '')+')')
  else:
   attr.update(ray='me.pick(config.n("pingRange"),1.0f,false)',blockHit='hit instanceof net.minecraft.world.phys.BlockHitResult blockHit && hit.getType()==net.minecraft.world.phys.HitResult.Type.BLOCK',pos='blockHit.getBlockPos()',xyz='pos.getX(),pos.getY(),pos.getZ()',copy='mc.keyboardHandler.setClipboard(text)',chat='new net.minecraft.client.gui.screens.ChatScreen(text,false)')
+ if i<8:
+  attr.update(event='END_WORLD_TICK',localDim='mc.field_1687.method_27983()',serverDim='world.method_27983()',worldServer='world.method_8503()',info='connection.method_2871(remote.id())')
+ else:
+  attr.update(event='END_LEVEL_TICK',localDim='mc.level.dimension()',serverDim='world.dimension()',worldServer='world.getServer()',info='connection.getPlayerInfo(remote.id())')
  for k,n in attr.items():code=code.replace('@'+k+'@',n.replace('Graphics gui','class_332 gui'))
  return code

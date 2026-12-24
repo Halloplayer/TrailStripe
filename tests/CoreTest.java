@@ -74,6 +74,18 @@ public class CoreTest implements Dial.Canvas {
         assert !Dial.accept(s,false,true,true,false,false,false);
         assert !Dial.accept(s,false,true,false,false,true,false);
         assert Dial.accept(s,false,true,false,false,false,false);
+        var range=new Settings();
+        var distant=List.of(new Dial.Point(true,"Guest",1200,64,2000,0x55ff55,null));
+        assert range.is("range","No Limit")&&Dial.arrange(range,distant,0,64,0,0).size()==1;
+        range.set("range","512");
+        assert Dial.arrange(range,distant,0,64,0,0).isEmpty();
+        range.set("range","Loaded");
+        assert range.is("range","No Limit");
+        range.set("hideSneaking","Off");
+        assert Dial.accept(range,false,true,false,false,true,false);
+        assert !Dial.accept(range,false,true,false,true,true,false);
+        range.set("range","16");range.reset(2);
+        assert range.is("range","No Limit")&&range.on("hideSneaking");
         s.set("players","Team");
         assert !Dial.accept(s,false,true,false,false,false,false)&&Dial.accept(s,false,true,false,false,false,true);
         s.set("source","Off");s.set("person","#12A4bc");
