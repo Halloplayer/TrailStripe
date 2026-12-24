@@ -49,3 +49,10 @@ In a disposable client world, add one standard boss event and then two more. Che
 - Core tests simulate 4, 6, 9 and 36 blocks per second, stops, large jumps and reversals. Verify real flight and boat travel separately.
 - Test Ignore, Suggest and Auto-save with the master switch on and off. Check nearby repeats, manual deletion, group assignment and dimension changes.
 - Use disposable Xaero and JourneyMap files, including malformed rows and unsupported icons. Compare original bytes and the destination backup. Test real mod exports before relying on an unfamiliar format.
+
+## 1.6.1 polish checks
+
+1. Open a pending suggestion. Save it, preview a local waypoint file, import one item and check the confirmation and resulting list.
+2. Use Find to open Lodestones, change the rule, return and cancel. Check the original rule. Open the same rule from Waypoints, save and check the new value.
+3. Save a preset twice. Confirm Replace appears before the occupied slot is written. Switch profiles and check that returning restores unsaved edits.
+4. Check grouped markers, long coordinates, dragged offsets, and empty input paths. Repeat the UI checks at GUI scales 2 and 3.

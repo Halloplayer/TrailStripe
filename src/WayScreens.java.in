@@ -95,7 +95,7 @@ public abstract static class WayScreen extends Screen {
             page=Math.clamp(page,0,pages()-1);
             if(local){
                 btn(0,0,45,19,"+ New","Create a waypoint.",()->@show@(new Editor(this,store,-1)));
-                btn(102,0,66,19,"Review","Discoveries and file imports.",()->@show@(new Review(this,store)));
+                btn(102,0,69,19,finds.pending.isEmpty()?"Review":"Review ("+finds.pending.size()+")","Discoveries and file imports.",()->@show@(new Review(this,store)));
                 btn(48,0,51,19,"Import","Paste a shared waypoint for review.",()->@show@(new Exchange(this,store,null)));
             }
             btn(block-42,0,42,19,"Done","Return to the previous screen.",this::onClose);
@@ -149,7 +149,7 @@ public abstract static class WayScreen extends Screen {
                 g.rect(left,top+y,w,27,entry.focused()?0xe0443822:0xb0111822);
                 Waypoints.paint(g,left+4,top+y+6,14,entry.icon(),ink);
                 String distance=local?Math.round(entry.distance(me.getX(),me.getY(),me.getZ()))+"m":"";
-                write(g,fit(g,entry.name(),w-28-g.measure(distance)),21,y+3,ink);
+                write(g,fit(g,entry.name(),w-28-g.measure(distance)),21,y+3,entry.visible()?0xfff6f7fa:ink);
                 write(g,distance,w-4-g.measure(distance),y+3,0xffccd5dc);
                 write(g,fit(g,entry.xyz()+(entry.group().isEmpty()?"":" / "+entry.group()),w-25),21,y+15,0xffdfebef);
             }
@@ -268,6 +268,14 @@ public abstract static class WayScreen extends Screen {
                             panel.tab=section;panel.part=part;panel.found=option.key();onClose();
                         }));
                     }
+                }
+            }
+            for(int i=1;i<Settings.DISCOVERY.length;i++){
+                var opt=Settings.DISCOVERY[i];
+                String label="Discovery / "+opt.label();
+                if((label+" "+opt.help()).toLowerCase(Locale.ROOT).contains(needle)){
+                    int pos=results.size()%6;
+                    results.add(()->btn(0,51+pos*23,block,20,label,opt.help(),()->@show@(new Review(panel))));
                 }
             }
             if("players friends allowlist".contains(needle)){

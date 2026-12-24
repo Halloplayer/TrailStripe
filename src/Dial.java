@@ -38,7 +38,8 @@ public final class Dial {
     }
     static boolean focused(Point p){return p.icon instanceof Waypoints.Mark m&&m.focused();}
     static List<Pin> arrange(Settings s,List<Point> points,double x,double y,double z,double yaw){
-        List<Pin> pins=new ArrayList<>();
+        if(points.isEmpty())return List.of();
+        List<Pin> pins=new ArrayList<>(points.size());
         for(var p:points){
             boolean custom=p.icon instanceof Waypoints.Mark;
             double dx=p.x-x,dz=p.z-z,dy=p.player||custom&&((Waypoints.Mark)p.icon).y()!=null?p.y-y:0;
@@ -52,7 +53,7 @@ public final class Dial {
             if(!Double.isFinite(a)||!Double.isFinite(d)||!focused(p)&&s.is("edge","Hide")&&Math.abs(a)>s.n("span")/2.0)continue;
             pins.add(new Pin(p,d,a,(int)Math.round(dy)));
         }
-        pins.sort(Comparator.comparingInt((Pin p)->focused(p.point)?-1:s.is("overlap","Nearest")?0:
+        if(pins.size()>1)pins.sort(Comparator.comparingInt((Pin p)->focused(p.point)?-1:s.is("overlap","Nearest")?0:
                 s.is("overlap",p.point.player?"Players":p.point.icon instanceof Waypoints.Mark?"Waypoints":"Maps")?0:1)
             .thenComparingDouble(Pin::distance));
         return pins;
@@ -162,6 +163,10 @@ public final class Dial {
         int base=s.n("size"), rows=preview?1:s.n("rows");
         if(s.n("rows")==0)rows=0;
         int startY=top+(s.is("heading","Off")?19:30);
+        if(pins.isEmpty()){
+            coordinates(startY+1,px,py,pz);
+            return;
+        }
         List<Integer> occupied=new ArrayList<>();
         List<Pin> visible=new ArrayList<>();
         List<Integer> counts=new ArrayList<>();
@@ -178,7 +183,7 @@ public final class Dial {
             int edge=w/2-size/2-7;
             int x=c+(int)Math.round(Math.clamp(pin.angle*(w-12)/span,-edge,edge));
             int clash=-1;
-            for(int j=0;j<occupied.size();j++)if(Math.abs(x-occupied.get(j))<size+3){clash=j;break;}
+            for(int j=0;j<occupied.size();j++)if(Math.abs(x-occupied.get(j))<size+3+(j==0&&tracking&&s.on("cluster")&&(occupied.get(j)<c?x>occupied.get(j):x<occupied.get(j))?16:0)){clash=j;break;}
             if(clash>=0){
                 counts.set(clash,counts.get(clash)+1);
                 continue;
@@ -220,13 +225,20 @@ public final class Dial {
                 g.rect(x-size/2-1,mid-size/2-1,size+2,size+2,0x77101520);
                 color=(color&0xffffff)|0x99000000;
             }
-            if(s.on("cluster")&&counts.get(j)>1){
+            if(!selected&&s.on("cluster")&&counts.get(j)>1){
                 String badge=counts.get(j)>99?"99":counts.get(j).toString();
                 int bw=g.measure(badge),bx=x-bw/2;
                 g.rect(bx-1,mid-5,bw+2,10,0xee101520);
                 centerText(badge,x,mid-4,selected?accent:fg);
             }
             int limit=selected&&s.on("focusLabel")?Math.max(1,rows):rows;
+            if(selected&&s.on("cluster")&&counts.get(j)>1){
+                String badge=Integer.toString(Math.min(99,counts.get(j)));
+                int bw=g.measure(badge),gap=Math.max(9,size)/2+4;
+                int bx=x<c?x+gap:x-gap-bw;
+                g.rect(bx-1,mid-5,bw+2,10,0xee101520);
+                centerText(badge,bx+bw/2,mid-4,accent);
+            }
             if(limit==0)continue;
             String t=label(pin);
             if(t.isEmpty())continue;
@@ -251,12 +263,18 @@ public final class Dial {
             if(s.on("labelBack"))box(l.x-2,ty-1,l.width+4,11);
             g.text(l.text,l.x,ty,l.color,s.on("shadow"));
         }
-        if(!s.is("coords","Off")){
-            int cy=occupied.isEmpty()?startY+1:startY+Math.max(base,9)+3+(maxRow+1)*12;
-            String t="X "+(int)Math.floor(px)+(s.is("coords","XYZ")?"  Y "+(int)Math.floor(py):"")+"  Z "+(int)Math.floor(pz);
-            int width=g.measure(t);
-            if(s.on("labelBack"))box(c-width/2-3,cy-1,width+6,11);
-            centerText(t,c,cy,fg);
-        }
+        coordinates(startY+Math.max(base,9)+3+(maxRow+1)*12,px,py,pz);
+    }
+    void coordinates(int cy,double px,double py,double pz){
+        if(s.is("coords","Off"))return;
+        int x=(int)Math.floor(px),y=(int)Math.floor(py),z=(int)Math.floor(pz);
+        boolean xyz=s.is("coords","XYZ");
+        String t="X "+x+(xyz?"  Y "+y:"")+"  Z "+z;
+        if(g.measure(t)>g.width()-6)t=x+(xyz?" "+y:"")+" "+z;
+        int width=g.measure(t);
+        if(width>g.width()-6)return;
+        int cx=Math.clamp(c,width/2+3,g.width()-(width+1)/2-3);
+        if(s.on("labelBack"))box(cx-width/2-3,cy-1,width+6,11);
+        centerText(t,cx,cy,fg);
     }
 }

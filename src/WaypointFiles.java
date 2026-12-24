@@ -61,7 +61,9 @@ public final class WaypointFiles {
         return (name.endsWith(".json")||name.endsWith(".txt"))&&Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS);
     }
     public static Preview read(String input,String current)throws IOException{
-        Path path=Path.of(input.strip().replaceAll("^\"|\"$","")).toAbsolutePath().normalize();
+        String clean=input.strip().replaceAll("^\"|\"$","");
+        if(clean.isBlank())throw new IOException("Paste a file or folder path first");
+        Path path=Path.of(clean).toAbsolutePath().normalize();
         if(path.toString().startsWith("\\\\")||path.getFileName()==null)throw new IOException("Local paths only");
         List<Path> files;
         if(Files.isDirectory(path,LinkOption.NOFOLLOW_LINKS)){

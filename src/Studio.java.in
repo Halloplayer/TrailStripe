@@ -31,18 +31,28 @@
         final Panel panel;
         int slot=1;
         String status="";
-        boolean saved;
+        boolean saved,confirm;
+        void saveSlot(){
+            if(java.nio.file.Files.exists(preset())&&!confirm){
+                confirm=true;status="Click Replace to overwrite slot "+slot;init();return;
+            }
+            confirm=false;
+            status=Settings.write(preset(),panel.edit.style())?"Saved slot "+slot:"Could not save";
+            init();
+        }
         Studio(Panel p){super(p,null,"HUD Studio");panel=p;}
         java.nio.file.Path preset(){
             return Wayfinder.FILE.resolveSibling("trailstripe-presets").resolve("style-"+slot+".txt");
         }
         void load(boolean clipboard){
+            confirm=false;
             var mc=Minecraft.getInstance();
             try{
                 if(!clipboard&&java.nio.file.Files.size(preset())>8192)throw new IllegalArgumentException();
                 panel.edit=panel.edit.applyStyle(clipboard?@paste@:java.nio.file.Files.readString(preset()));
                 status="Style applied to preview";
             }catch(Exception ex){status="Missing or invalid TrailStripe style";}
+            init();
         }
         @Override public void init(){
             layout();
@@ -56,18 +66,25 @@
             if(panel.localFile!=null){
                 String label="Profile: "+(panel.local?(worldScope!=null&&worldScope.startsWith("world/")?"World":"Server"):"Global");
                 var value=btn(half+4,42,half,19,label,"Enable a local copy. Switching back loads global settings and removes this override on Save & close.",()->{
+                    if(panel.local){
+                        panel.localDraft=panel.edit;
+                        panel.edit=panel.globalDraft!=null?panel.globalDraft:Settings.read(Wayfinder.FILE);
+                    }else{
+                        panel.globalDraft=panel.edit;
+                        panel.edit=panel.localDraft!=null?panel.localDraft:panel.edit.copy();
+                    }
                     panel.local=!panel.local;
-                    if(!panel.local)panel.edit=Settings.read(Wayfinder.FILE);
-                    status=panel.local?"Local copy ready":"Global defaults loaded";
+                    confirm=false;
+                    status=panel.local?"Local copy ready":"Global profile selected";
                     init();
                 });
                 if(panel.local)@gold@
             }
-            btn(0,85,third,18,"Slot: "+slot,"Choose one of eight local presets.",()->{slot=slot%8+1;status="";init();});
-            btn(third+4,85,third,18,"Save style","Write the preview to this slot now, replacing its previous style.",()->{if(Settings.write(preset(),panel.edit.style())){saved=true;status="Saved slot "+slot;}else status="Could not save";});
+            btn(0,85,third,18,"Slot: "+slot,"Choose one of eight local presets.",()->{slot=slot%8+1;confirm=false;status="";init();});
+            btn(third+4,85,third,18,confirm?"Replace":"Save style","Save the preview to the selected slot.",this::saveSlot);
             btn(2*third+8,85,third,18,"Load style","Apply this slot to your preview.",()->load(false));
             btn(0,106,half,18,"Export to clipboard","Copy visual settings only.",()->{
-                String text=panel.edit.style();@copy@;status="Style copied";
+                String text=panel.edit.style();@copy@;confirm=false;status="Style copied";init();
             });
             btn(half+4,106,half,18,"Import clipboard","Load a copied TrailStripe style.",()->load(true));
             btn(0,206,block,19,"Back to settings","Use Save & close to keep edits.",this::onClose);

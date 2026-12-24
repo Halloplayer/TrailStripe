@@ -229,7 +229,10 @@ public final class Client implements Wayfinder.Bridge {
         while(toggleKey.consumeClick()){
             if(@screen@==null){
                 config.set("enabled",config.on("enabled")?"Off":"On");
-                config.save(activeFile);
+                if(!config.save(activeFile)){
+                    config.set("enabled",config.on("enabled")?"Off":"On");
+                    notifyUser("HUD toggle failed • Check file permissions");
+                }
             }
         }
         var me=mc.player;
@@ -263,6 +266,11 @@ public final class Client implements Wayfinder.Bridge {
             canvas.text(notice,x,y,0xffffd66b,true);
         }
         if(!config.on("enabled"))return;
+        float yaw=config.is("orientation","Player")?me.getYRot():@camera@;
+        long now=System.nanoTime();
+        double bearing=motion.heading(config,yaw,me.getX(),me.getY(),me.getZ(),now);
+        float opacity=motion.alpha(config,now);
+        if(opacity<=.01f)return;
         var points=new ArrayList<Dial.Point>();
         if(mc.level==waypointLevel&&book!=null){
             pings.append(points,System.nanoTime());
@@ -290,11 +298,7 @@ public final class Client implements Wayfinder.Bridge {
             var info=connection==null?null:@info@;
             points.add(new Dial.Point(true,remote.name(),remote.px(),remote.py(),remote.pz(),remote.color(),info));
         }
-        float yaw=config.is("orientation","Player")?me.getYRot():@camera@;
-        long now=System.nanoTime();
-        double bearing=motion.heading(config,yaw,me.getX(),me.getY(),me.getZ(),now);
-        float opacity=motion.alpha(config,now);
-        if(opacity>.01f)drawScaled(gui,mc,config,me.getX(),me.getY(),me.getZ(),bearing,points,-1,config.n("scale")/100f,opacity);
+        drawScaled(gui,mc,config,me.getX(),me.getY(),me.getZ(),bearing,points,-1,config.n("scale")/100f,opacity);
     }
     static void drawScaled(Graphics gui,Minecraft mc,Settings s,double x,double y,double z,double yaw,List<Dial.Point> points,int previewTop,float scale,float opacity){
         @push@
@@ -352,6 +356,7 @@ public final class Client implements Wayfinder.Bridge {
         private String found="";
         private int tab,part,tabY,block,left,top,pitch,bh,underline,lineWidth;
         private boolean failed;
+        Settings localDraft,globalDraft;
         private static final int KEYS=Settings.PAGES.length, TABS=KEYS+1;
         private final KeyMapping[] actions={settingsKey,toggleKey,listKey,newKey,quickKey,pingKey};
         private final String[] names={"Open settings","Toggle HUD","Manage waypoints","New waypoint","Quick waypoint","Temporary ping"};
@@ -412,7 +417,7 @@ public final class Client implements Wayfinder.Bridge {
         }
         private void resetPage(){
             if(tab==KEYS)for(int i=0;i<actions.length;i++)pending[i]=actions[i].getDefaultKey();
-            else {edit.reset(tab);if(tab==2)edit.friends("");}
+            else {edit.reset(tab);if(tab==2)edit.friends("");if(tab==6)for(var opt:Settings.DISCOVERY)edit.reset(opt);}
             init();
         }
         public Panel(Screen previous){super(Component.literal("TrailStripe"));this.previous=previous;for(int i=0;i<actions.length;i++)pending[i]=current(actions[i]);}
@@ -469,6 +474,19 @@ public final class Client implements Wayfinder.Bridge {
                 reset.active=modified;
             }
             }
+            if(tab==6&&(cols==2||part==1)){
+                int w=cols==2?block/2-3:block,y=start+(cols==2?5:4)*pitch;
+                String label="Discovery settings";
+                var value=button(left,y,w-42,bh,label,"Choose Ignore, Suggest or Auto-save for each source.",()->{
+                    var mc=Minecraft.getInstance();@show@(new Review(this));
+                });
+                boolean dirty=Arrays.stream(Settings.DISCOVERY).anyMatch(edit::changed);
+                if(dirty)@gold@
+                var reset=button(left+w-40,y,40,bh,"Reset","Reset all discovery rules.",()->{
+                    for(var opt:Settings.DISCOVERY)edit.reset(opt);init();
+                });
+                reset.active=dirty;
+            }
             if(tab==2&&(cols==2||part==1)){
                 int y=start+(cols==2?5:4)*pitch,w=cols==2?block/2-3:block;
                 String label="Edit friends ("+(edit.friendNames().isEmpty()?0:edit.friendNames().split(",").length)+")";
@@ -483,14 +501,14 @@ public final class Client implements Wayfinder.Bridge {
             int k=(block-8)/3;
             button(left,footer,k,18,"Reset tab","Restore the defaults for this tab.",this::resetPage);
             button(left+k+4,footer,k,18,"Cancel","Discard all unsaved changes.",this::onClose);
-            button(left+2*k+8,footer,block-2*k-8,18,"Save & close","Apply and save your changes.",()->{
-                if(commit()){saveKeys();config=edit;cooldown=0;onClose();}else failed=true;
+            button(left+2*k+8,footer,block-2*k-8,18,failed?"Retry save":"Save & close",failed?"Save failed. Check the profile and file permissions.":"Apply and save your changes.",()->{
+                if(commit()){saveKeys();config=edit;cooldown=0;onClose();}else {failed=true;init();}
             });
             if(cols==1&&tab!=KEYS&&Settings.OPT[tab].length>rows)button(left,top,45,16,part==0?"1/2 >":"< 2/2","Switch pages of this tab.",()->{part=1-part;init();});
             button(left+(cols==1&&tab!=KEYS&&Settings.OPT[tab].length>rows?47:0),top,45,16,"Find","Search all settings.",()->{
                 var mc=Minecraft.getInstance();@show@(new FindOptions(this,false));
             });
-            button(left+block/2-50,top,100,16,failed?"Save failed":local?"HUD Studio *":"HUD Studio","Position, colors, presets and world overrides.",()->{
+            button(left+block/2-50,top,100,16,local?"HUD Studio *":"HUD Studio","Position, colors, presets and world overrides.",()->{
                 var mc=Minecraft.getInstance();@show@(new Studio(this));
             });
             if(book!=null)button(left+block-73,top,73,16,"Waypoints","Manage saved locations here.",()->{
@@ -503,15 +521,19 @@ public final class Client implements Wayfinder.Bridge {
             @superdraw@
             var mc=Minecraft.getInstance();
             Surface canvas=new Surface(gui,mc);
+            if(failed){
+                String msg="Save failed. Check profile or file permissions.";
+                canvas.text(msg,(this.WIDTH-canvas.measure(msg))/2,top+29,0xffff8888,true);
+            }
             var preview=new ArrayList<Dial.Point>();
             double angle=edit.is("orientation","North")?0:8;
             double offset=edit.n("span")*.21;
             double a=Math.toRadians(angle-offset),b=Math.toRadians(angle+offset);
             preview.add(new Dial.Point(true,"Alex",Math.sin(a)*14,72,-Math.cos(a)*14,0x77ddff,mc.player));
             preview.add(new Dial.Point(false,"Treasure",Math.sin(b)*96,0,-Math.cos(b)*96,-1,null));
-            int previewHeight=(edit.is("heading","Off")?19:30)+edit.n("size")+3+(edit.n("rows")==0?0:12)+(edit.is("coords","Off")?0:12);
+            int previewHeight=(edit.is("heading","Off")?19:30)+Math.max(9,edit.n("size"))+3+(edit.n("rows")==0?0:12)+(edit.is("coords","Off")?0:12);
             float scale=Math.min(edit.n("scale")/100f,(tabY-top-(tab==KEYS?34f:21f))/previewHeight);
-            drawScaled(gui,mc,edit,0,64,0,angle-180,preview,top+18,scale,1);
+            if(!failed)drawScaled(gui,mc,edit,0,64,0,angle-180,preview,top+18,scale,1);
             if(tab==KEYS){
                 String help=listening<0?"Select a key. * Shared shortcut (hover for details).":"Press a key or mouse button. Esc cancels.";
 

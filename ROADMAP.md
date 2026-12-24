@@ -13,6 +13,7 @@ TrailStripe keeps directions, players and destinations in a narrow compass bar. 
 | 1.5.0 | Implemented | Adjust the HUD in place and keep it readable in crowded areas |
 | 1.5.1 | Implemented | Move the compass below visible boss and raid bars |
 | 1.6.0 | Implemented | Estimate travel time, remember useful places and import other waypoint collections |
+| 1.6.1 | Implemented | Find discovery rules, review locations, confirm preset replacements and keep focused icons visible |
 
 No further feature release has been scheduled. Release numbers describe the intended order. There are no scheduled publication dates.
 

@@ -150,6 +150,18 @@ public final class Settings {
     }
     public void step(Opt o,int by){
         int i=Arrays.asList(o.values).indexOf(get(o.key));
+        if(i<0&&(o.key.equals("margin")||o.key.equals("offset"))){
+            int current=n(o.key),best=by>0?Integer.MAX_VALUE:Integer.MIN_VALUE;
+            for(String v:o.values){
+                int candidate=Integer.parseInt(v);
+                if(by>0&&candidate>current)best=Math.min(best,candidate);
+                if(by<0&&candidate<current)best=Math.max(best,candidate);
+            }
+            if(best==Integer.MAX_VALUE||best==Integer.MIN_VALUE)best=current+by;
+            set(o.key,Integer.toString(best));
+            return;
+        }
+        if(i<0)i=by>0?-1:0;
         set(o.key,o.values[Math.floorMod(i+by,o.values.length)]);
     }
     public void reset(int page){for(var o:OPT[page])values.put(o.key,o.values[0]);}
@@ -175,11 +187,15 @@ public final class Settings {
         };
         return o.label+": "+v;
     }
+    private static int index(String[] choices,String value){
+        for(int i=0;i<choices.length;i++)if(choices[i].equals(value))return i;
+        return -1;
+    }
     public int rgb(String field,int slot){
         String value=get(field);
-        if(value.startsWith("#"))return 0xff000000|Integer.parseInt(value.substring(1),16);
-        int i=Arrays.asList(SWATCHES).indexOf(value);
-        int theme=Arrays.asList(OPT[4][0].values).indexOf(get("theme"));
+        if(value.startsWith("#"))return 0xff000000|Integer.parseInt(value,1,value.length(),16);
+        int i=index(SWATCHES,value);
+        int theme=index(OPT[4][0].values,get("theme"));
         return 0xff000000|(i<1?THEMES[theme][slot]:RGB[i]);
     }
     public static Settings read(Path file) {
@@ -221,9 +237,11 @@ public final class Settings {
         try{
             Files.createDirectories(path.getParent());
             Path tmp=Files.createTempFile(path.getParent(),"wayfinder-",".tmp");
-            Files.writeString(tmp,content);
-            try{Files.move(tmp,path,ATOMIC_MOVE,REPLACE_EXISTING);}
-            catch(AtomicMoveNotSupportedException e){Files.move(tmp,path,REPLACE_EXISTING);}
+            try{
+                Files.writeString(tmp,content);
+                try{Files.move(tmp,path,ATOMIC_MOVE,REPLACE_EXISTING);}
+                catch(AtomicMoveNotSupportedException e){Files.move(tmp,path,REPLACE_EXISTING);}
+            }finally{Files.deleteIfExists(tmp);}
             return true;
         }catch(IOException e){System.err.println("[TrailStripe] Could not save "+e);return false;}
     }

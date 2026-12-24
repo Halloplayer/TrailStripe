@@ -230,6 +230,14 @@ public class CoreTest implements Dial.Canvas {
             assert Files.readString(backup).equals(prior);
         }
         assert Files.readString(xaero).equals(raw);
+        var polish=new Settings();
+        polish.set("margin","37");polish.step(Settings.FIELDS.get("margin"),-1);assert polish.n("margin")==36;
+        polish.set("offset","-91");polish.step(Settings.FIELDS.get("offset"),1);assert polish.n("offset")==-64;
+        polish.set("coords","XYZ");polish.set("align","Right");polish.set("width","140");
+        c.w=160;c.h=120;
+        Dial.render(polish,c,-29999999,320,-29999999,0,List.of(),-1);
+        assert c.texts.contains("-29999999 320 -29999999");
+        try{WaypointFiles.read("  ",places.dimension);throw new AssertionError();}catch(java.io.IOException expected){}
         Random rng=new Random(234);
         for(int i=0;i<12000;i++){
             for(var page:Settings.OPT)for(var o:page)s.set(o.key(),o.values()[rng.nextInt(o.values().length)]);

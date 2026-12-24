@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "trailstripe",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "name": "TrailStripe",
   "description": "A customizable compass with saved waypoints, player portraits and inventory map markers. Press Y for waypoints and J for settings.",
   "environment": "client",

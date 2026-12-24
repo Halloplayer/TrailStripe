@@ -1,4 +1,4 @@
-# TrailStripe 1.6.0
+# TrailStripe 1.6.1
 
 This standalone client mod supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
@@ -8,7 +8,7 @@ This standalone client mod supports the 15 stable Fabric versions from 1.21.4 th
 
 ## Travel and discovery
 
-Press **Y → Review → Discovery settings**. Discovery starts off. Turn it on and choose a rule independently for beds, portals, lodestones and map structures. Changes here save immediately to the active profile. The master switch also appears under **J → Waypoints**.
+Press **Y → Review → Discovery settings**. Discovery starts off. Turn it on and choose a rule independently for beds, portals, lodestones and map structures. Changes here save immediately to the active profile. Use **J → Waypoints → Discovery settings** to try several changes before saving. Choose **Save & close** to apply them or **Cancel** to discard them. On narrow screens use **Marks** and switch to page two. Find also searches individual rules, such as Lodestones.
 
 | Rule | Result |
 | --- | --- |
@@ -24,9 +24,15 @@ Every ten ticks the mod checks the block under the crosshair and the block at yo
 
 **Travel ETA** is on by default under J → Waypoints. Focus a waypoint with Y. The label shows estimated time from recent closing speed when it fits. The estimate clears when you stop or move away and resets after a large jump, a target change or a dimension change. It cannot predict detours.
 
+## Review suggestions
+
+The Review button shows the number of pending locations. Each preview displays the waypoint icon, color, name and coordinates. Choosing Save waypoint or Dismiss advances the queue. A confirmation beneath the preview names the location you just handled.
+
+![Waypoint review](docs/review.png)
+
 ## Preview a waypoint file
 
-Use **Y → Review → Import files**. Paste the local path of a Xaero waypoint text file, a JourneyMap waypoint JSON file or a folder of those files. Preview reads the immediate folder only. Review each location and choose Import one or Skip. The current dimension must match. A duplicate with the same name and coordinates cannot be imported twice. Unknown icons use a flag. Each import creates a separate .bak copy of the destination list next to the waypoint file.
+Use **Y → Review → Import files**. Paste the local path of a Xaero waypoint text file, a JourneyMap waypoint JSON file or a folder of those files. Preview reads the immediate folder only. Check the marker, coordinates, color and dimension before you choose Import one. Skip moves to the next entry when there are several. The current dimension must match. A duplicate with the same name and coordinates cannot be imported twice. Unknown icons use a flag. Each import creates a separate .bak copy of the destination list next to the waypoint file.
 
 Xaero text uses waypoint rows with indexed colors. Keep files in the original dim%0, dim%-1 or dim%1 folders where possible. If the dimension is assumed from the current world, the preview warns you. JourneyMap uses one waypoint per JSON file with RGB channels and a dimension or dimensions field. Multi-dimension entries can be imported separately in each matching dimension. Review compatibility against the [waypoint format examples](https://www.planetminecraft.com/blog/how-to-convert-voxelmap-waypoints-to-xaero-s-minimap-waypoints/).
 
@@ -50,7 +56,7 @@ Press **J → HUD Studio**. Use **Move HUD** to drag the compass at its real sca
 
 **Profiles** start global. In a world, click **Profile** to make a local copy for this save or server across all dimensions. An asterisk beside HUD Studio marks a local copy. Switching back to Global reloads global values and discards local edits. Save & close removes the local override. Profile files use opaque names in config/trailstripe-profiles. Keybinds stay global. Waypoint lists keep their own world and dimension storage.
 
-**Presets** use eight local slots under config/trailstripe-presets. Save style writes the preview to the selected slot immediately, replacing its previous contents. Load style and Import clipboard update the preview. Export to clipboard copies the visual style only. Friends, keybinds, locations, server addresses and player visibility filters stay private.
+**Presets** use eight local slots under config/trailstripe-presets. Save style writes to an empty slot immediately. For an occupied slot, choose Replace to confirm. Load style and Import clipboard update the preview. Export to clipboard copies the visual style only. Friends, keybinds, locations, server addresses and player visibility filters stay private.
 
 | Where | What to adjust |
 | --- | --- |

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.1
+
+- Open discovery rules from Waypoints or Find. Changes made through settings respect Save & close and Cancel.
+- Show a pending count, waypoint icon, color and action confirmations in Review. Reject blank import paths and simplify single-item previews.
+- Confirm preset replacement, retain unsaved edits when switching between profile previews and show failed settings saves.
+- Preserve the focused waypoint icon when grouping markers. Compact long coordinates on narrow screens and adjust dragged margins from their current values.
+- Skip marker work on a fully faded HUD and avoid sorting empty or single-marker lists.
+
 ## 1.6.0
 
 - Added travel estimates for focused waypoints based on recent progress.
