@@ -5,7 +5,11 @@
         Panel panel;
         Review(Panel p){super(p,null,"Discovery settings");panel=p;controls=true;}
         Settings rules(){return panel==null?config:panel.edit;}
-        int cursor;
+        static final int ROWS=6;
+        static final int PAGES=(Settings.DISCOVERY.length+ROWS-1)/ROWS;
+        int cursor,rulePage;
+        Review(Panel p,int index){this(p);rulePage=index/ROWS;}
+        void turn(int by){rulePage=Math.floorMod(rulePage+by,PAGES);init();}
         EditBox input;
         String path="";
         WaypointFiles.Preview preview;
@@ -61,9 +65,12 @@
             }
             back(panel!=null?"Back to settings":previous==null?"Done":"Back");
             if(controls){
-                for(int i=0;i<Settings.DISCOVERY.length;i++){
-                    var opt=Settings.DISCOVERY[i];
-                    int y=38+i*24;
+                btn(0,164,68,18,"Previous","Previous discovery rules",()->turn(-1));
+                btn(block-68,164,68,18,"Next","Next discovery rules",()->turn(1));
+                int first=rulePage*ROWS;
+                for(int i=0;i<ROWS&&first+i<Settings.DISCOVERY.length;i++){
+                    var opt=Settings.DISCOVERY[first+i];
+                    int y=35+i*21;
                     settingRow(this,this::btn,rules(),opt,0,y,block,19,false,choice->change(opt,choice));
                 }
                 return;
@@ -110,7 +117,8 @@
             if(controls){
                 if(panel!=null)heading(g,"DISCOVERY");
                 else middle(g,"DISCOVERY",24,GOLD);
-                middle(g,panel==null?"Changes save immediately to this profile":"Use Save & close to apply changes",181,0xffeeeeee);
+                middle(g,(rulePage+1)+" / "+PAGES,169,GOLD);
+                if(error.isEmpty())middle(g,panel==null?"Changes save immediately to this profile":"Use Save & close to apply changes",190,0xffeeeeee);
                 return;
             }
             middle(g,files?"Paste a local .txt, .json or folder path":"DISCOVERIES  /  "+config.get("discover"),25,0xffffcd61);

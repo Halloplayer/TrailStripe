@@ -71,7 +71,7 @@ public class CoreTest implements Dial.Canvas {
         var controls=new HashSet<String>();
         for(var sections:List.of(Settings.OPT,Settings.STUDIO,new Settings.Opt[][]{Settings.DISCOVERY,Settings.GUIDE}))
             for(var section:sections)for(var opt:section)assert controls.add(opt.key()):opt.key();
-        assert controls.size()==90;
+        assert controls.size()==114;
         assert controls.equals(Settings.FIELDS.keySet());
         var tabs=new Settings();
         tabs.set("discover","On");tabs.set("beds","Ignore");tabs.set("beacon","Beam");
@@ -264,6 +264,48 @@ public class CoreTest implements Dial.Canvas {
             route.sample(goal,900,64,.5,2500000000L);assert route.eta.isEmpty();
             route.sample(goal,899,64,.5,2750000000L);assert route.eta.isEmpty();
         }
+        var legacyFile=path.resolve("legacy-discovery.json");
+        Files.writeString(legacyFile,"{\"structures\":\"Auto-save\"}");
+        var migrated=Settings.read(legacyFile);
+        assert migrated.is("villages","Auto-save")&&migrated.is("huts","Auto-save")&&migrated.is("mines","Suggest");
+        Files.writeString(legacyFile,"{\"structures\":\"Ignore\"}");
+        assert !Settings.read(legacyFile).on("mapDiscovery");
+        var siteBook=new Waypoints.Book(path,"exploration","minecraft:overworld");
+        var rules=new Settings();
+        var sites=new Journey.Discoveries();
+        sites.visit(rules,siteBook,"minecraft:ancient_city",0,-40,0);
+        assert sites.pending.isEmpty();
+        rules.set("discover","On");
+        assert Settings.SITES.size()==21;
+        int siteX=0;
+        for(var site:Settings.SITES){
+            siteX+=200;
+            for(String id:site.ids()){
+                assert Settings.BY_ID.get("minecraft:"+id)==site;
+                sites.visit(rules,siteBook,"minecraft:"+id,siteX,72,5);
+            }
+            assert sites.pending.size()==1&&sites.pending.getFirst().name().equals(site.name());
+            assert sites.pending.getFirst().y()==72;
+            sites.pending.clear();
+            rules.set(site.key(),"Ignore");
+            sites.visit(rules,siteBook,"minecraft:"+site.ids()[0],siteX,80,40);
+            assert sites.pending.isEmpty();
+            rules.set(site.key(),"Auto-save");
+            sites.visit(rules,siteBook,"minecraft:"+site.ids()[0],siteX,80,40);
+        }
+        assert sites.flush(siteBook)==21&&siteBook.all().size()==21;
+        rules.set("villages","Suggest");
+        rules.set("explore","Off");
+        sites.visit(rules,siteBook,"minecraft:village_plains",11,72,22);
+        sites.structure(rules,siteBook,"other:village_plains",11,22);
+        assert sites.pending.isEmpty();
+        sites.structure(rules,siteBook,"minecraft:village_plains",11,22);
+        assert sites.pending.size()==1&&sites.pending.getFirst().y()==null;
+        rules.set("mapDiscovery","Off");
+        sites.structure(rules,siteBook,"minecraft:village_taiga",55,22);
+        sites.block(rules,siteBook,"minecraft:bell",55,66,33);
+        sites.block(rules,siteBook,"minecraft:trial_spawner",77,66,33);
+        assert sites.pending.size()==3;
         var inbox=new Journey.Discoveries();
         var pref=new Settings();assert !pref.on("discover");pref.set("discover","On");
         var places=new Waypoints.Book(path,"route160","minecraft:overworld");

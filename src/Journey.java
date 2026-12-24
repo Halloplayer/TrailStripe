@@ -94,17 +94,24 @@ public final class Journey {
         public void block(Settings s,Book book,String id,int bx,int by,int bz){
             if(!s.on("discover")||!id.startsWith("minecraft:"))return;
             String kind=id.substring(10);
-            if(!s.is("stones","Ignore")&&kind.equals("lodestone"))offer(s.get("stones"),book,new Mark("Lodestone",bx,by,bz,0x65e8ce,4,true));
+            if(kind.equals("bell"))offer(s.get("bells"),book,new Mark("Bell",bx,by,bz,0xffcf70,1,true));
+            else if(kind.equals("spawner")||kind.equals("trial_spawner"))
+                offer(s.get("spawners"),book,new Mark(Dial.title(kind),bx,by,bz,0xff847e,7,true));
+            else if(!s.is("stones","Ignore")&&kind.equals("lodestone"))offer(s.get("stones"),book,new Mark("Lodestone",bx,by,bz,0x65e8ce,4,true));
             else if(!s.is("portals","Ignore")&&(kind.equals("nether_portal")||kind.equals("end_portal")))
                 offer(s.get("portals"),book,new Mark(kind.startsWith("end")?"End portal":"Nether portal",bx,by,bz,0xc088ff,5,true));
         }
         public void structure(Settings s,Book book,String id,double px,double pz){
-            if(!s.on("discover")||!id.startsWith("minecraft:"))return;
-            String kind=id.substring(10);
-            if(!(kind.equals("mansion")||kind.equals("monument")||kind.equals("trial_chambers")
-                ||kind.startsWith("village_")||kind.equals("jungle_temple")||kind.equals("swamp_hut")))return;
-            if(Math.abs(px)>30000000||Math.abs(pz)>30000000||!Double.isFinite(px+pz))return;
-            offer(s.get("structures"),book,new Mark(Dial.title(kind),(int)Math.floor(px),null,(int)Math.floor(pz),0xffcf70,2,true));
+            if(!s.on("mapDiscovery")||Math.abs(px)>30000000||Math.abs(pz)>30000000||!Double.isFinite(px+pz))return;
+            site(s,book,id,(int)Math.floor(px),null,(int)Math.floor(pz));
+        }
+        public void visit(Settings s,Book book,String id,int bx,int by,int bz){
+            if(s.on("explore"))site(s,book,id,bx,by,bz);
+        }
+        private void site(Settings s,Book book,String id,int bx,Integer by,int bz){
+            var site=Settings.BY_ID.get(id);
+            if(!s.on("discover")||site==null||s.is(site.key(),"Ignore"))return;
+            offer(s.get(site.key()),book,new Mark(site.name(),bx,by,bz,site.color(),site.icon(),true));
         }
     }
 }

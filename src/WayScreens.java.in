@@ -373,7 +373,8 @@ public abstract static class WayScreen extends Screen {
                 String label=i==0?"Discovery / Enable":("Discovery / "+opt.label());
                 if((label+" "+opt.help()).toLowerCase(Locale.ROOT).contains(needle)){
                     int pos=results.size()%6;
-                    results.add(()->btn(0,51+pos*23,block,20,label,opt.help(),()->@show@(new Review(panel))));
+                    int rule=i;
+                    results.add(()->btn(0,51+pos*23,block,20,label,opt.help(),()->@show@(new Review(panel,rule))));
                 }
             }
             for(var opt:Settings.GUIDE){

@@ -17,6 +17,15 @@ Run these checks on **every version**, including hotfixes. Record the version, G
 4. Verify Tab, Enter, Escape, Back, Cancel and Save. Confirm changes from J apply on Save and changes from Y discovery settings save immediately. Reopen to check persistence.
 5. Check keybinds, HUD Studio, waypoint lists and editor, review, sharing and import. Exercise empty, crowded, long-name and error states. Check focused markers with boss bars visible. Update screenshots when layouts change.
 
+## 1.10.0 discovery
+
+Local verification passed on 1.21.4 with Fabric Loader 0.20.1. At 960 × 720, GUI scales 2 and 3 passed widget bounds and overlap checks across five pages, village Auto-save, navigation and End City search. A separate generated plains village test at scale 2 verified the structure ID and center from a position inside its bounds. Remote servers, live resizing and the other structure types in-game remain untested. Core tests cover all 21 rules and their variants.
+
+1. Open Discovery settings from both Y and J. Cycle all five pages in both directions. Search for End City, verify page five opens, then cancel a draft change.
+2. With Discovery on, enter a generated village in a local world. Check the center waypoint, dismiss it and verify repeated checks stay quiet. Test Ignore and Auto-save with fresh locations.
+3. Disable Visited structures and verify that map destinations and aimed bells still follow their own rules. Join a remote world and check that local visits cannot carry over.
+4. Load a profile with the old Map structures rule and check the migrated settings. Check the review prompt, individual resets, group reset and profile reload.
+
 ## 1.9.0 controls and compatibility
 
 - Check that the Style tab is gone and General has six controls on one page. Open each Studio section and find Bar theme from the main search. Check that the search opens Appearance directly.

@@ -1,4 +1,4 @@
-# TrailStripe 1.9.1
+# TrailStripe 1.10.0
 
 This standalone client mod supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
@@ -24,7 +24,7 @@ In the editor, **Expires** defaults to Never. Click it for a list of durations o
 
 ## Travel and discovery
 
-Press **Y → Review → Discovery settings**. Discovery starts off. Turn it on and choose a rule independently for beds, portals, lodestones and map structures. Changes here save immediately to the active profile. Use **J → Waypoints → Discovery settings** to try several changes before saving. Choose **Save & close** to apply them or **Cancel** to discard them. On narrow screens open page two of **Waypoints**. Find also searches individual rules, such as Lodestones.
+Press **Y → Review → Discovery settings**. Discovery starts off. Turn it on and choose a rule independently for beds, portals, lodestones, bells, spawners and each structure type. Changes here save immediately to the active profile. Use **J → Waypoints → Discovery settings** to try several changes before saving. Choose **Save & close** to apply them or **Cancel** to discard them. On narrow screens open page two of **Waypoints**. Use **Next** and **Previous** to browse rules or **J → Find** to jump directly to a rule such as Village.
 
 | Rule | Result |
 | --- | --- |
@@ -36,7 +36,18 @@ Press **Y → Review → Discovery settings**. Discovery starts off. Turn it on 
 
 **Merge within** defaults to 5 blocks along each axis and ranges from 0 to 32. Repeat sightings of the same kind are suppressed. Up to 64 suggestions and the last 256 observations are kept in memory for the current dimension visit. Changing dimensions or disconnecting clears these and any dismissals. Saved waypoints remain.
 
-Beds are suggested or saved only after you sleep in one or Minecraft confirms that using it set your spawn. Servers that suppress the standard spawn confirmation may require sleeping. Every ten ticks the mod checks for portals and lodestones under the crosshair and at your feet. Map discovery uses targets from your configured map source, including supported village, mansion, monument, trial chamber, jungle temple and swamp hut markers. It does not search unexplored chunks. Check the map in its home dimension.
+Beds are suggested or saved only after you sleep in one or Minecraft confirms that using it set your spawn. Servers that suppress the standard spawn confirmation may require sleeping. Aim at a bell, lodestone, portal or spawner to mark it. A bell gets its own waypoint because players can place one anywhere.
+
+**Visited structures** works in singleplayer and for the player hosting a LAN world. Every ten ticks during play, TrailStripe checks whether your feet are inside a structure’s bounding box and marks its center. Both your chunk and the structure’s starting chunk must already be loaded. A center can be underground or inside a wall. Use it as a navigation reference.
+
+| Area | Individual rules |
+| --- | --- |
+| Overworld | Village, Pillager Outpost, Woodland Mansion, Igloo, Desert Temple, Jungle Temple, Swamp Hut, Trail Ruins, Ruined Portal |
+| Underground | Trial Chambers, Ancient City, Mineshaft, Stronghold |
+| Coast and ocean | Ocean Monument, Shipwreck, Ocean Ruins, Buried Treasure |
+| Nether and End | Nether Fortress, Bastion Remnant, Nether Fossil, End City |
+
+**Map destinations** also works on remote servers, where TrailStripe cannot check structure boundaries. It uses markers from your configured map source, including village, mansion, monument, trial chamber, jungle temple, swamp hut and red X treasure markers. Map and visit detections share the rule for that structure type. Check the map in its home dimension.
 
 **Travel ETA** is on by default under J → Waypoints. Focus a waypoint with Y. The label shows estimated time from recent closing speed when it fits. The estimate clears when you stop or move away and resets after a large jump, a target change or a dimension change. It cannot predict detours.
 

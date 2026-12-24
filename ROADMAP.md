@@ -31,6 +31,7 @@ Use the same tested client-side Fabric JAR for both platforms. List Fabric API a
 | 1.7.1 | Implemented | Expand the waypoint list, scroll through pages and review suggestions with N. Only discover used beds |
 | 1.7.2 | Implemented | Step backward and forward through settings or pick a value directly |
 | 1.8.0 | Implemented | Use consistent controls and previews across the interface and safely cancel HUD adjustments |
+| 1.10.0 | Implemented | Discover visited structures with individual waypoint rules |
 | 1.9.0 | Implemented | Customize the HUD in one place and find every setting without duplicate tabs |
 
 ## Standalone task — interface consistency

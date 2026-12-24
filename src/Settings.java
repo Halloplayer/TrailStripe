@@ -30,14 +30,53 @@ public final class Settings {
         o("recoveryRadius","Recovery radius","Finish death guidance within this distance.","5|8|12|16|2|3"),
         o("chatLinks","Chat links","Open shared waypoints from chat for review. Nothing is saved automatically.","On|Off")
     };
-    public static final Opt[] DISCOVERY={
-        o("discover","Discovery","Enable the source rules under Y > Review.","Off|On"),
-        o("beds","Beds","Only after sleeping or setting your spawn at a bed.","Suggest|Auto-save|Ignore"),
-        o("portals","Portals","Stand in a portal or aim at a portal block. Ignore skips, Suggest queues for review, Auto-save writes to Discovered.","Suggest|Auto-save|Ignore"),
-        o("stones","Lodestones","Look directly at a lodestone. Ignore skips, Suggest queues for review, Auto-save writes to Discovered.","Suggest|Auto-save|Ignore"),
-        o("structures","Map structures","Use supported destinations from your current map source. Ignore skips, Suggest queues for review, Auto-save writes to Discovered.","Suggest|Auto-save|Ignore"),
-        o("near","Merge within","Ignore nearby repeats in each coordinate.","5|8|12|16|24|32|0|1|2|3")
-    };
+    public record Site(String key,String name,int icon,int color,String... ids){}
+    static final List<Site> SITES=List.of(
+        new Site("villages","Village",0,0xffcf70,"village_plains","village_taiga","village_desert","village_savanna","village_snowy","village"),
+        new Site("outposts","Pillager Outpost",1,0xff847e,"pillager_outpost"),
+        new Site("mansions","Woodland Mansion",0,0xffcf70,"mansion"),
+        new Site("igloos","Igloo",0,0xbcecff,"igloo"),
+        new Site("desertTemples","Desert Temple",2,0xffcf70,"desert_pyramid","desert_temple"),
+        new Site("jungleTemples","Jungle Temple",8,0x88df96,"jungle_pyramid","jungle_temple"),
+        new Site("huts","Swamp Hut",8,0x88df96,"swamp_hut"),
+        new Site("trailRuins","Trail Ruins",3,0xe89c70,"trail_ruins"),
+        new Site("chambers","Trial Chambers",4,0x65e8ce,"trial_chambers"),
+        new Site("cities","Ancient City",7,0x65e8ce,"ancient_city"),
+        new Site("mines","Mineshaft",3,0xffcf70,"mineshaft","mineshaft_mesa"),
+        new Site("strongholds","Stronghold",5,0xc088ff,"stronghold"),
+        new Site("monuments","Ocean Monument",2,0x65e8ce,"monument"),
+        new Site("wrecks","Shipwreck",6,0xffcf70,"shipwreck","shipwreck_beached"),
+        new Site("oceanRuins","Ocean Ruins",3,0x83cfff,"ocean_ruin_cold","ocean_ruin_warm"),
+        new Site("treasure","Buried Treasure",6,0xff847e,"buried_treasure","red_x"),
+        new Site("ruined","Ruined Portal",5,0xc088ff,"ruined_portal","ruined_portal_desert","ruined_portal_jungle","ruined_portal_mountain","ruined_portal_nether","ruined_portal_ocean","ruined_portal_swamp"),
+        new Site("fortresses","Nether Fortress",7,0xff847e,"fortress"),
+        new Site("bastions","Bastion Remnant",6,0xffcf70,"bastion_remnant"),
+        new Site("fossils","Nether Fossil",7,0xffede0,"nether_fossil"),
+        new Site("endCities","End City",4,0xc088ff,"end_city")
+    );
+    static final Map<String,Site> BY_ID=new HashMap<>();
+    static Opt rule(String key,String name,String hint){
+        return o(key,name,hint+" Suggest queues for review. Auto-save adds to Discovered.","Suggest|Auto-save|Ignore");
+    }
+    public static final Opt[] DISCOVERY;
+    static {
+        var rules=new ArrayList<>(List.of(
+            o("discover","Discovery","Enable the discovery rules below and on the next pages.","Off|On"),
+            o("near","Merge within","Ignore nearby repeats in each coordinate.","5|8|12|16|24|32|0|1|2|3"),
+            rule("beds","Beds","Sleep in a bed or set your spawn there."),
+            rule("portals","Portals","Enter or aim at a Nether or End portal."),
+            rule("stones","Lodestones","Aim at a lodestone."),
+            on("explore","Visited structures","Detect structures you enter in local worlds. Only checks loaded chunks."),
+            on("mapDiscovery","Map destinations","Use supported markers from your selected map source."),
+            rule("bells","Bells","Aim at a bell to mark a meeting point, including on servers."),
+            rule("spawners","Spawners","Aim at a monster or trial spawner.")
+        ));
+        for(var site:SITES){
+            rules.add(rule(site.key(),site.name(),"Discover this structure in local worlds or from a supported map marker."));
+            for(String id:site.ids())BY_ID.put("minecraft:"+id,site);
+        }
+        DISCOVERY=rules.toArray(Opt[]::new);
+    }
     public static final int PLAYERS=2, WAYPOINTS=5;
     public static final Opt[] APPEARANCE={
             o("theme","Bar theme","Choose a palette. Individual swatches override each theme.","Midnight|Lagoon|Orchid|Parchment|Mono|Contrast"),
@@ -254,6 +293,12 @@ public final class Settings {
         if(!Files.exists(file))return s;
         try{
             JsonObject obj=JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+            // Older profiles used one rule for the six explorer-map destinations.
+            if(obj.has("structures")&&obj.get("structures").isJsonPrimitive()){
+                String legacy=obj.get("structures").getAsString();
+                if(legacy.equals("Ignore"))s.set("mapDiscovery","Off");
+                else for(String key:List.of("villages","mansions","monuments","chambers","jungleTemples","huts"))s.set(key,legacy);
+            }
             for(var e:obj.entrySet())if(e.getValue().isJsonPrimitive())s.set(e.getKey(),e.getValue().getAsString());
         }catch(Exception e){System.err.println("[TrailStripe] Using defaults. "+e);}
         return s;

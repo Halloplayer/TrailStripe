@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.0
+
+- Set Ignore, Suggest or Auto-save separately for 21 structure types, bells and spawners. Discovery remains off by default.
+- Detect structures you enter in singleplayer and locally hosted worlds using loaded chunks. Remote players can use map destinations and blocks under the crosshair.
+- Browse five discovery pages or jump to a matching rule with Find. Existing map preferences carry over to the original six destinations.
+
 ## 1.9.1
 
 - Maps and Waypoints now offer the same Hide within distances. Each keeps its saved value and defaults to Off.

@@ -75,6 +75,7 @@ def gen(v):
    code=re.sub(r'\b'+k+r'\b',('method_'+str(n) if isinstance(n,int) else n),code)
   if i>0:code=code.replace('method_57824','method_58694')
   code=code.replace('"method_18456"','"players"')
+  code=code.replace('ref.method_1882()', 'ref.getValue()')
   code=code.replace('var p=e.method_1882()', 'var p=e.getValue()')
  else:
   attr=dict(imports='''import net.minecraft.client.Minecraft;
@@ -141,5 +142,16 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;''',
   attr.update(linkEvent=click,styleClick='((class_2583)style).method_10970()',senderId='sender.getId()' if i<5 else 'sender.id()',chatLink='mc.field_1705.method_1743().method_1812(class_2561.method_43470(label).method_54663(0xffcc66).method_27694(style->style.method_10958(event)))',viewCam='mc.field_1773.method_19418()',eye='cam.'+('method_19326()' if i<7 else 'method_71156()'),viewArgs='eye.field_1352,eye.field_1351,eye.field_1350,cam.method_19330(),cam.method_19329(),mc.field_1690.method_41808().method_41753()')
  else:
   attr.update(linkEvent='new net.minecraft.network.chat.ClickEvent.CopyToClipboard(text)',styleClick='((net.minecraft.network.chat.Style)style).getClickEvent()',senderId='sender.id()',chatLink='mc.player.sendSystemMessage(Component.literal(label).withColor(0xffcc66).withStyle(style->style.withClickEvent(event)))',viewCam='mc.gameRenderer.'+('getMainCamera()' if i<11 else 'mainCamera()'),eye='cam.position()',viewArgs='eye.x,eye.y,eye.z,cam.yRot(),cam.xRot(),mc.options.fov().get()')
+ # Non-loading chunk lookups on the integrated server.
+ if i<8:
+  attr.update(localWorld="server.method_3847(dim)",chunks="world.method_14178()",
+    loaded="method_21730",refs="method_12179",startFor="method_12181",validStart="start.method_16657()",
+    box="method_14969",inside="method_14662",center="method_22874",
+    structureId="world.method_30349().method_30530(net.minecraft.class_7924.field_41246).method_10221(ref.getKey())")
+ else:
+  attr.update(localWorld="server.getLevel(dim)",chunks="world.getChunkSource()",
+    loaded="getChunkNow",refs="getAllReferences",startFor="getStartForStructure",validStart="!start.getPieces().isEmpty()",
+    box="getBoundingBox",inside="isInside",center="getCenter",
+    structureId="world.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getKey(ref.getKey())")
  for k,n in attr.items():code=code.replace('@'+k+'@',n.replace('Graphics gui','class_332 gui'))
  return code
