@@ -13,6 +13,7 @@ version = meta["version"]
 gson = sorted((cache / "com/google/code/gson/gson").glob("*/*.jar"))[0]
 jar = root / f"trailstripe-{version}-fabric.jar"
 with zipfile.ZipFile(jar) as archive:
+    assert archive.read("LICENSE") == (root / "LICENSE").read_bytes()
     assert archive.testzip() is None
     assert len(set(archive.namelist())) == len(archive.namelist())
     for file in (root / "resources").rglob("*"):

@@ -178,3 +178,9 @@ To publish a release, update the version in resources/fabric.mod.json and add a 
 Use JDK 25 with java and javac on PATH, curl and Python 3.11 or newer. Run python rebuild.py from the extracted directory. The script downloads the pinned build dependencies from Mojang, Fabric and TerraformersMC, verifies their SHA-256 hashes, prepares the 1.21.x intermediary clients, then compiles all adapters and packs the JAR. Allow about 2 GB for the local cache. No game code or dependency JARs are bundled with the source. Start with a fresh cache when changing dependencies or removing classes.
 
 The shared renderer and settings live in src/Dial.java and src/Settings.java. Edit src/Client.java.in to change the game integration. gen.py emits matching Java source for each release. The common entrypoint selects just the current version. LegacyPlugin enables a compatibility hook only for the local Map Locator 1.2.0+mc1.21.4.local1 build. The tests folder contains the renderer and settings test, runnable with Java assertions enabled and the compiled core and Gson on the classpath.
+
+## License
+
+TrailStripe by Halloplayer is licensed under [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International](LICENSE) (CC BY-NC-SA 4.0).
+
+You can share TrailStripe in free, noncommercial modpacks and publish noncommercial forks. Credit Halloplayer, link to [TrailStripe](https://github.com/Halloplayer/TrailStripe) and the [license](https://creativecommons.org/licenses/by-nc-sa/4.0/), and indicate any changes. Share adaptations under the same or a compatible license. Third-party materials retain their own licenses.

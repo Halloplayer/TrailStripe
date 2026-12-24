@@ -55,6 +55,7 @@ if __name__=="__main__":
     version=json.loads((root/"resources/fabric.mod.json").read_text(encoding="utf-8"))["version"]
     jar=f"trailstripe-{version}-fabric.jar"
     with zipfile.ZipFile(jar,"w",zipfile.ZIP_DEFLATED) as z:
+        z.write(root/"LICENSE", "LICENSE")
         for folder in folders+[root/"resources"]:
             for f in folder.rglob("*"):
                 if f.is_file():z.write(f,f.relative_to(folder).as_posix())
