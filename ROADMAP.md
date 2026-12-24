@@ -2,6 +2,19 @@
 
 TrailStripe keeps directions, players and destinations in a narrow compass bar. The design goal is to let players navigate without opening a map or keeping a minimap on screen.
 
+## Next task — publish on CurseForge and Modrinth
+
+**Priority 1, before the next feature release.** Start with the [verified 1.9.0 release](https://github.com/Halloplayer/TrailStripe/releases/tag/v1.9.0).
+
+- [ ] Confirm the distribution license and project ownership for both listings.
+- [ ] Prepare the description, [icon](resources/assets/trailstripe/icon.png), [screenshots](docs), installation steps and links to the source and issue tracker.
+- [ ] Submit TrailStripe to CurseForge.
+- [ ] Submit TrailStripe to Modrinth.
+- [ ] Verify both public downloads against the GitHub release checksums and test installation in a clean Fabric profile.
+- [ ] Add both verified listing links to the README.
+
+Use the same tested client-side Fabric JAR for both platforms. List Fabric API as required and Mod Menu as optional. Match the Minecraft versions to the [release metadata](https://github.com/Halloplayer/TrailStripe/blob/v1.9.0/resources/fabric.mod.json).
+
 ## Release plan
 
 | Version | Status | What players will be able to do |
@@ -83,6 +96,6 @@ Release check: compare estimates across travel modes, test malformed imports, an
 
 GitHub Actions builds and tests main, pull requests and manual runs. New version tags publish the JAR, source, release notes and checksums after verification. See [downloads and automation](README.md#downloads-and-automated-builds).
 
-### Next steps
+### Bug reports
 
 Ask bug reporters for Minecraft, Java, Fabric Loader and Fabric API versions and a redacted log.
