@@ -39,3 +39,7 @@ The 1.21.4 test client exercised the editor in disposable singleplayer worlds at
 - The core suite checks wraparound smoothing, idle opacity, focus and counts at the same bearing, distance scaling, arrival cooldown, invalid icon fallback, preset validation and the sneaking default.
 - In a disposable world open J → HUD Studio. Make a world profile, drag scale to 200%, move the bar and check snapping. Set a HEX color, save a style and load it. Save the settings and confirm the override exists. Switch to Global, save and confirm the original values return.
 - Test clipboard exchange between clients and reload a pack with a custom flag. Review skin rendering and profile separation on two live servers. Check the arrival sound with game audio enabled.
+
+## 1.5.1 checks
+
+In a disposable client world, add one standard boss event and then two more. Check that the top of the compass follows the last row, then clear the events and verify that the original margin returns. Repeat with HUD scale at 80%, with a large saved margin, and with Boss bar gap set to Off. Core assertions cover frame isolation, clamping, bottom anchors, custom gaps and legacy style import.

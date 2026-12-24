@@ -11,9 +11,12 @@ public final class LegacyPlugin implements IMixinConfigPlugin {
     public boolean shouldApplyMixin(String target,String mixin){return true;}
     public void acceptTargets(Set<String> mine,Set<String> others){}
     public List<String> getMixins(){
-        return FabricLoader.getInstance().getModContainer("map-locator")
+        var loader=FabricLoader.getInstance();
+        String version=loader.getModContainer("minecraft").orElseThrow().getMetadata().getVersion().getFriendlyString();
+        String overlay=version.startsWith("1.21.")?"BossOverlay":"ModernBossOverlay";
+        return loader.getModContainer("map-locator")
           .filter(c->c.getMetadata().getVersion().getFriendlyString().equals("1.2.0+mc1.21.4.local1")).isPresent()
-          ?List.of("Legacy"):List.of();
+          ?List.of(overlay,"Legacy"):List.of(overlay);
     }
     public void preApply(String target,ClassNode node,String name,IMixinInfo info){}
     public void postApply(String target,ClassNode node,String name,IMixinInfo info){}

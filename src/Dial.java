@@ -4,6 +4,7 @@ import java.util.*;
 
 public final class Dial {
     public interface Canvas {
+        default int bossTop(Frame box){return box.top();}
         default int subtitleBlack(){return 0xcc000000;}
         int width();
         int height();
@@ -77,7 +78,7 @@ public final class Dial {
         this.s=s;this.g=g;this.preview=previewY>=0;
         var frame=frame(s,g.width(),g.height());
         w=frame.width;c=frame.center;left=c-w/2;
-        top=preview?previewY:frame.top;
+        top=preview?previewY:g.bossTop(frame);
         fg=s.rgb("text",1);north=s.on("north")?s.rgb("red",2):fg;accent=s.rgb("accent",3);
         back=switch(s.get("background")){
             case "Subtitle black"->g.subtitleBlack();

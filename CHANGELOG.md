@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.1
+
+- Top-anchored compasses now clear visible boss and raid bars automatically. Choose the gap under Layout or turn it off.
+- Group markers moved to Waypoints to make room. Its saved value is unchanged.
+- Older style presets retain your current boss bar gap when imported.
+
 ## 1.5.0
 
 - Added HUD Studio with drag positioning, snap guides, sliders, HEX colors and resource pack icon previews.

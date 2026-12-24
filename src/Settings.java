@@ -35,7 +35,7 @@ public final class Settings {
             o("size","Icon size","Marker diameter in GUI pixels.","10|12|14|16|6|8"),
             o("edge","Off screen","Keep arrows for targets outside the compass view, pin them to the edge, or hide them.","Arrows|Pin|Hide"),
             o("overlap","Crowding","Choose which marker to keep when several share a bearing.","Waypoints|Nearest|Maps|Players"),
-            o("cluster","Group markers","Show a count when several markers overlap.","Off|On")
+            o("bossGap","Boss bar gap","Keep this many GUI pixels below visible raid and boss bars. Your saved margin is the minimum. Off keeps the original position.","4|6|8|10|12|16|20|24|32|Off|0|2")
         },{
             o("span","View angle","Degrees visible across the bar. 360 shows every direction.","150|180|210|240|270|300|360|60|90|120"),
             o("directions","Directions","Show cardinal or intermediate points, numeric bearings, or just ticks.","8 points|4 points|Degrees|Off"),
@@ -102,7 +102,8 @@ public final class Settings {
             o("markArrival","Hide within","Hide ordinary waypoints on arrival without deleting them.","Off|2|4|8|16|32"),
             o("markIcon","Default icon","Used for newly created and quick waypoints.","Flag|Home|Star|Pickaxe|Gem|Portal|Chest|Skull|Tree|Heart"),
             o("pingTime","Ping lifetime","Local pings disappear after this many seconds or on leaving the dimension.","15|5|10|30|60|120"),
-            o("pingRange","Ping reach","Target the first solid block in sight within this distance.","128|32|64|256")
+            o("pingRange","Ping reach","Target the first solid block in sight within this distance.","128|32|64|256"),
+            o("cluster","Group markers","Show a count when several markers overlap.","Off|On")
         }
     };
     static final Map<String,Opt> FIELDS=new LinkedHashMap<>();
@@ -150,7 +151,7 @@ public final class Settings {
         else if(v.matches("-?[0-9]+"))v+=switch(o.key){
             case "scale","opacity","idle"->"%";
             case "span","ticks"->"°";
-            case "minSize","width","size","offset","margin"->" px";
+            case "bossGap","minSize","width","size","offset","margin"->" px";
             case "smooth"->" ms";
             case "fade","delay","pingTime"->" s";
             case "shrink","radius","markRange","markArrival","pingRange","recover","arrival","range","mapRange","threshold"->" m";
@@ -181,7 +182,7 @@ public final class Settings {
         return s;
     }
     private static final Set<String> VISUAL=Set.of(
-        "scale","anchor","align","offset","margin","width","rows","size","edge","overlap","cluster",
+        "scale","anchor","align","offset","margin","width","rows","size","edge","overlap","cluster","bossGap",
         "span","directions","ticks","heading","bearing","pointer","north","coords","orientation","line","smooth","fade",
         "playerIcon","playerLabel","playerTint","vertical","mapLabel","mapIcon","minSize","shrink",
         "theme","background","opacity","panel","text","red","accent","person","destination","shadow","labelBack","idle",
@@ -194,6 +195,8 @@ public final class Settings {
     public Settings applyStyle(String text){
         if(text==null||text.length()>8192||!text.startsWith("TS-STYLE-1 "))throw new IllegalArgumentException();
         var obj=JsonParser.parseString(text.substring(11)).getAsJsonObject();
+        // Styles exported by 1.5.0 inherit the receiver's current gap.
+        if(!obj.has("bossGap"))obj.addProperty("bossGap",get("bossGap"));
         if(!obj.keySet().equals(VISUAL))throw new IllegalArgumentException();
         var draft=copy();
         for(String k:VISUAL){

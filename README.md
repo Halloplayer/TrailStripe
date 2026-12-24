@@ -1,10 +1,18 @@
-# TrailStripe 1.5.0
+# TrailStripe 1.5.1
 
 This standalone client mod supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
 [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Test guide](TESTING.md)
 
 ![A focused village on the compass](docs/focus.png)
+
+## Boss and raid bars
+
+Open **J → Layout → Boss bar gap**. The default gap is 4 GUI pixels. Choose 0 for no extra space, up to 32 for more room, or Off to disable movement.
+
+With a top anchor, the compass uses the lower of its saved position and the bottom of the last visible boss bar plus the gap. It accounts for HUD scale and stays within the screen. A bar disappearing immediately frees its space. Bottom anchors and the saved margin stay unchanged. This works with Minecraft’s standard raid, boss and server bars. Mods that replace that renderer may bypass detection.
+
+![Raid, Wither and Ender Dragon bars above TrailStripe](docs/boss-bars.png)
 
 ## HUD Studio
 
@@ -22,7 +30,8 @@ Press **J → HUD Studio**. Use **Move HUD** to drag the compass at its real sca
 | --- | --- |
 | Compass | Smoothing follows the shortest turn across north. Idle delay starts a half-second fade when you stop moving and turning. Both start off. |
 | Style | Idle opacity sets the remaining visibility. During a fade, simple colored symbols replace skin and map textures. |
-| Layout | Group markers shows the number sharing a bearing. The focused label and outline take priority. Icon size sets the upper size. |
+| Layout | Icon size sets the upper size. Boss bar gap keeps the compass clear of raid bars. |
+| Waypoints | Group markers shows the number sharing a bearing. The focused label and outline take priority. |
 | Maps | Shrink by sets the distance at which markers reach Far size. This affects all ordinary markers. Waypoint pixel art keeps at least nine pixels. |
 | Travel | Hide the bar in chat, containers or other menus. Choose Flash, Sound or Both on entering the focused waypoint radius. Leave and re-enter after the cooldown to trigger again. |
 

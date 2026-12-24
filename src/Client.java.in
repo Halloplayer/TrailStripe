@@ -276,6 +276,9 @@ public final class Client implements Wayfinder.Bridge {
         int tint(int c){return (Math.round((c>>>24)*opacity)<<24)|(c&0xffffff);}
         public int width(){return (int)(g.guiWidth()/factor);}
         public int height(){return (int)(g.guiHeight()/factor);}
+        public int bossTop(Dial.Frame box){
+            return BossBars.place(config,box,height(),factor,BossBars.consume(g));
+        }
         public int subtitleBlack(){return @subtitle@;}
         public void rect(int x,int y,int w,int h,int argb){g.fill(x,y,x+w,y+h,tint(argb));}
         public int measure(String text){return mc.font.width(text);}

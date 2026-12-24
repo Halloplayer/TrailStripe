@@ -160,6 +160,27 @@ public class CoreTest implements Dial.Canvas {
         assert c.texts.contains("2")&&c.texts.stream().anyMatch(t->t.startsWith("Camp "));
         Waypoints.pattern(1,("#########"+System.lineSeparator()).repeat(9));assert Waypoints.packed(1);
         Waypoints.pattern(1,".bad.");assert !Waypoints.packed(1);
+        var layout=new Settings();
+        var gui=new Object();
+        BossBars.begin(gui);BossBars.record(gui,12);BossBars.record(gui,31);
+        int end=BossBars.consume(gui);
+        assert end==36&&BossBars.consume(gui)==0;
+        BossBars.begin(gui);BossBars.record(gui,12);assert BossBars.consume(new Object())==0;
+        for(float scale:new float[]{.5f,.8f,1f,1.5f,2f}){
+            var box=Dial.frame(layout,320,240);
+            int top=BossBars.place(layout,box,240,scale,end);
+            assert top*scale>=40&&top*scale<40+scale;
+            assert BossBars.place(layout,box,240,scale,0)==8;
+            assert BossBars.place(layout,box,240,scale,500)+box.height()<=240;
+        }
+        layout.set("bossGap","Off");
+        assert BossBars.place(layout,Dial.frame(layout,320,240),240,1,end)==8;
+        layout.set("bossGap","12");layout.set("margin","64");
+        assert BossBars.place(layout,Dial.frame(layout,320,240),240,1,end)==64;
+        layout.set("anchor","Bottom");
+        var bottom=Dial.frame(layout,320,240);
+        assert BossBars.place(layout,bottom,240,1,160)==bottom.top();
+        assert layout.applyStyle(layout.style().replace("\"bossGap\":\"12\",","")).is("bossGap","12");
         Random rng=new Random(234);
         for(int i=0;i<12000;i++){
             for(var page:Settings.OPT)for(var o:page)s.set(o.key(),o.values()[rng.nextInt(o.values().length)]);
