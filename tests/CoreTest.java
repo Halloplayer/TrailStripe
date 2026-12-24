@@ -34,6 +34,34 @@ public class CoreTest implements Dial.Canvas {
         assert Waypoints.create("Tower","8","","-5","aaffff",3,true).y()==null;
         book.change(0,marker.toggle());assert book.points().isEmpty();
         book.change(0,null);assert book.all().isEmpty();
+        var travel=new Waypoints.Book(path,"route","minecraft:overworld");
+        travel.change(-1,marker);
+        travel.focus(0);
+        assert travel.target().focused();
+        var projected=travel.target().project(travel.dimension);
+        assert projected.x()==-2&&projected.z()==-10&&projected.y()==null;
+        assert projected.project("minecraft:the_nether").x()==-16;
+        assert projected.project("minecraft:the_end")==null;
+        var q=travel.quick(100,50,100);
+        assert travel.quick(100,50,100).equals(q)&&travel.all().size()==2;
+        travel.focus(0);
+        travel=new Waypoints.Book(path,"route","minecraft:overworld");
+        assert travel.target().name().equals(q.name())&&!travel.all().get(1).focused();
+        travel.death(12,56,1,0);assert travel.all().size()==2;
+        travel.death(12,56,1,2);travel.death(18,56,1,2);travel.death(28,56,1,2);
+        assert travel.all().size()==4&&travel.all().get(1).x()==18;
+        travel.recover(28,100,1,4);assert travel.all().size()==4;
+        travel.recover(28,56,1,4);assert travel.all().size()==3;
+        travel.change(0,marker);travel.recover(-13,78,-80,16);
+        assert travel.all().size()==3&&!travel.hasDeaths();
+        var focusConfig=new Settings();
+        focusConfig.set("edge","Hide");focusConfig.set("rows","0");focusConfig.set("focusMode","Solo");
+        Dial.render(focusConfig,c,0,50,0,180,travel.points(),-1);
+        assert c.texts.stream().anyMatch(t->t.contains("Mark 100"));
+        travel.focus(1);assert travel.target()==null;
+        Files.writeString(travel.file,"[{'name':'Legacy','x':3,'z':6,'visible':true}]".replace((char)39,(char)34));
+        var legacy=new Waypoints.Book(path,"route","minecraft:overworld");
+        assert legacy.all().size()==1&&!legacy.hasDeaths()&&legacy.target()==null;
         for(String invalid:List.of("","word","30000001","-2147483648")){
             try{Waypoints.create("Test",invalid,"","-55","#aabb00",0,true);throw new AssertionError(invalid);}
             catch(IllegalArgumentException expected){}

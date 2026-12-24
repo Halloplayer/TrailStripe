@@ -3,6 +3,7 @@
   "key.wayfinder.toggle": "Toggle TrailStripe",
   "wayfinder.center": "Map Center: %s, %s",
   "wayfinder.marker": "Marker [%s]: %s, %s",
+  "key.wayfinder.quick": "Quick waypoint",
   "key.wayfinder.waypoints": "Manage waypoints",
   "key.wayfinder.mark": "New waypoint"
 }

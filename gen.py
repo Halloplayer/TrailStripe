@@ -45,7 +45,7 @@ def gen(v):
       consumeClick=1436,getInventory=31548,getItem=5438,getMainHandItem=6047,getOffhandItem=6079,guiWidth=51421,guiHeight=51443,fill=25294,mapData=59529,getRegisteredName=55840,
       translatableWithFallback=48322,literal=43470,clearWidgets=37067,addRenderableWidget=37063,init=25426,onClose=25419,isPauseScreen=25421,builder=46430,bounds=46434,build=46431,setTooltip=47400)
   fields=dict(WIDTH=22789,HEIGHT=22790,MAP_ID=49646,MAP_DECORATIONS=49647)
-  methods.update(saveString=1428,getDisplayName=27445,getDefaultKey=1429,setKey=1422,resetMapping=1426,EditBox='class_342',setMaxLength=1880,setHint=47404,setValue=1852,getValue=1882,setInitialFocus=48265,
+  methods.update(isDeadOrDying=29504,saveString=1428,getDisplayName=27445,getDefaultKey=1429,setKey=1422,resetMapping=1426,EditBox='class_342',setMaxLength=1880,setHint=47404,setValue=1852,getValue=1882,setInitialFocus=48265,
     getSingleplayerServer=1576,getCurrentServer=1558,getWorldPath=27050,getConnection=1562)
   attr.update(rootpath='class_5218.field_24188',address='remote.field_3761',remote='mc.method_1562().method_48296().method_10755()',dimension='mc.field_1687.method_27983().method_29177().toString()')
   code=code.replace('getInstance().player','getInstance().field_1724')
@@ -53,7 +53,7 @@ def gen(v):
   for k,n in [('mc.player',1724),('mc.level',1687),('mc.font',1772),('getInstance().font',1772),('state.scale',119),('tabButton.active',22763)]:
    code=code.replace(k,k.rsplit('.',1)[0]+'.field_'+str(n))
   for k,n in [('type',2405),('x',2406),('z',2407),('decorations',2404)]:code=code.replace('.'+k+'()','.comp_'+str(n)+'()')
-  for obj in ['entry','old']:
+  for obj in ['entry','old','target']:
    code=code.replace(obj+'.comp_2406()',obj+'.x()').replace(obj+'.comp_2407()',obj+'.z()')
   code=code.replace('g.method_51433(value,','g.text(value,')
   methods.update({k:'field_'+str(n) for k,n in fields.items()})

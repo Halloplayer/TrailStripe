@@ -7,7 +7,7 @@ import com.google.gson.*;
 import static java.nio.file.StandardCopyOption.*;
 
 public final class Settings {
-    public static final String[] PAGES={"Layout","Compass","Players","Maps","Style"};
+    public static final String[] PAGES={"Layout","Compass","Players","Maps","Style","Travel"};
     public static final String[] SWATCHES={"Theme","White","Gold","Coral","Rose","Violet","Sky","Mint","Lime","Orange","Cyan","Black"};
     static final int[] RGB={0,0xFFFFFF,0xFFD676,0xFF706A,0xFF85BC,0xBA9BFF,0x74C9FF,0x63F2CD,0xBAEF63,0xFF9C44,0x58F3FF,0x10131C};
     static final int[][] THEMES={
@@ -76,6 +76,13 @@ public final class Settings {
             color("person","Player color"),color("destination","Map color"),
             on("shadow","Text shadow","Add a drop shadow to improve contrast."),
             on("labelBack","Label panels","Put a background behind marker names and coordinates.")
+        },{
+            o("deathLimit","Death history","Save recent deaths per dimension. Off stops recording. Only automatic markers expire.","Off|1|3|5|10"),
+            o("recover","Clear deaths within","Remove automatic death markers when you return within this 3D distance.","Off|2|4|8|16"),
+            o("focusMode","Focus mode","Prioritize the target, soften other labels or show only the target.","Dim|Priority|Solo"),
+            on("portalGuide","Portal guide","Project a focused waypoint into the other dimension when no local target is focused."),
+            on("focusLabel","Focus distance","Reserve one label row for the target even when normal labels are off."),
+            o("focusQuick","Focus quick marks","Switch focus to a newly saved quick waypoint.","Off|On")
         }
     };
     static final Map<String,Opt> FIELDS=new LinkedHashMap<>();
@@ -106,7 +113,7 @@ public final class Settings {
             case "scale","opacity"->"%";
             case "span","ticks"->"°";
             case "width","size","offset","margin"->" px";
-            case "arrival","range","mapRange","threshold"->" m";
+            case "recover","arrival","range","mapRange","threshold"->" m";
             default->"";
         };
         if(v.equals("Both"))v=switch(o.key){

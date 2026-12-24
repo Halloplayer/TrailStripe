@@ -50,9 +50,9 @@ if __name__=="__main__":
         adapter.write_text(gen.gen(version),encoding="utf-8")
         compile_java([adapter],cp+[cache/"core"],folder/"classes")
         folders.append(folder/"classes")
-    with zipfile.ZipFile("trailstripe-1.2.2-fabric.jar","w",zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile("trailstripe-1.3.0-fabric.jar","w",zipfile.ZIP_DEFLATED) as z:
         for folder in folders+[root/"resources"]:
             for f in folder.rglob("*"):
                 if f.is_file():z.write(f,f.relative_to(folder).as_posix())
-    print("Built trailstripe-1.2.2-fabric.jar")
+    print("Built trailstripe-1.3.0-fabric.jar")
 

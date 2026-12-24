@@ -34,6 +34,7 @@ public final class Dial {
         return !self && alive && !spectator && !invisible && (!sneaking||!s.on("hideSneaking"))
             && !s.is("players","Off") && (!s.is("players","Team")||team) && (!s.is("players","Others")||!team);
     }
+    static boolean focused(Point p){return p.icon instanceof Waypoints.Mark m&&m.focused();}
     static List<Pin> arrange(Settings s,List<Point> points,double x,double y,double z,double yaw){
         List<Pin> pins=new ArrayList<>();
         for(var p:points){
@@ -45,10 +46,10 @@ public final class Dial {
             if(!custom&&(p.player?(s.is("players","Off")||d>limit(s,"range","Loaded")):
                 (s.is("source","Off")||d>limit(s,"mapRange","All")||(!s.is("arrival","Off")&&d<s.n("arrival")))))continue;
             double a=bearing(dx,dz,yaw);
-            if(!Double.isFinite(a)||!Double.isFinite(d)||s.is("edge","Hide")&&Math.abs(a)>s.n("span")/2.0)continue;
+            if(!Double.isFinite(a)||!Double.isFinite(d)||!focused(p)&&s.is("edge","Hide")&&Math.abs(a)>s.n("span")/2.0)continue;
             pins.add(new Pin(p,d,a,(int)Math.round(dy)));
         }
-        pins.sort(Comparator.comparingInt((Pin p)->s.is("overlap","Nearest")?0:
+        pins.sort(Comparator.comparingInt((Pin p)->focused(p.point)?-1:s.is("overlap","Nearest")?0:
                 s.is("overlap",p.point.player?"Players":p.point.icon instanceof Waypoints.Mark?"Waypoints":"Maps")?0:1)
             .thenComparingDouble(Pin::distance));
         return pins;
@@ -63,7 +64,7 @@ public final class Dial {
         int anchor=switch(s.get("align")){case "Left"->w/2+6;case "Right"->g.width()-w/2-6;default->g.width()/2;};
         c=Math.clamp(anchor+s.n("offset"),w/2+6,g.width()-w/2-6);
         left=c-w/2;
-        int h=31+s.n("size")+s.n("rows")*12+(s.is("coords","Off")?0:12);
+        int h=31+s.n("size")+Math.max(s.on("focusLabel")?1:0,s.n("rows"))*12+(s.is("coords","Off")?0:12);
         top=preview?previewY:Math.clamp(s.is("anchor","Top")?s.n("margin"):g.height()-62-s.n("margin")-h,1,Math.max(1,g.height()-h));
         fg=s.rgb("text",1);north=s.on("north")?s.rgb("red",2):fg;accent=s.rgb("accent",3);
         back=switch(s.get("background")){
@@ -146,8 +147,11 @@ public final class Dial {
         List<Integer> occupied=new ArrayList<>();
         List<Label> labels=new ArrayList<>();
         int players=0,maps=0,maxRow=-1;
+        boolean tracking=!pins.isEmpty()&&focused(pins.getFirst().point);
         for(Pin pin:pins){
             var p=pin.point;
+            boolean selected=focused(p);
+            if(tracking&&!selected&&s.is("focusMode","Solo"))continue;
             boolean custom=p.icon instanceof Waypoints.Mark;
             if(!custom&&(p.player?players>=s.n("playerLimit"):maps>=s.n("mapLimit")))continue;
             int color=color(p);
@@ -159,7 +163,7 @@ public final class Dial {
             if(p.player)players++;else if(!custom)maps++;
             occupied.add(x);
             int mid=y+size/2;
-            if(Math.abs(pin.angle)>span/2.0 && s.is("edge","Arrows")){
+            if(Math.abs(pin.angle)>span/2.0 && (selected||s.is("edge","Arrows"))){
                 int sign=x<c?-1:1;
                 for(int i=0;i<4;i++)g.rect(x+sign*(size/2+3+i),mid-3+i,1,7-2*i,color);
             }
@@ -167,6 +171,10 @@ public final class Dial {
             if(p.icon instanceof Waypoints.Mark mark){
                 int diameter=Math.max(9,size);
                 g.rect(x-diameter/2-1,mid-diameter/2-1,diameter+2,diameter+2,0xb5151720);
+                if(selected){
+                    g.rect(x-diameter/2-2,mid-diameter/2-2,diameter+4,diameter+4,accent);
+                    g.rect(x-diameter/2-1,mid-diameter/2-1,diameter+2,diameter+2,0xff151720);
+                }
                 Waypoints.paint(g,x-diameter/2,mid-diameter/2,diameter,mark.icon(),color);
             }else if(p.icon!=null&&(shape.equals("Head")||shape.equals("Sprite"))){
                 if(p.player)g.rect(x-size/2-1,y-1,size+2,size+2,color);
@@ -178,7 +186,12 @@ public final class Dial {
                 for(int i=1-r;i<r;i++){int a=r-1-Math.abs(i);g.rect(x-a,mid+i,2*a+1,1,color);}
                 g.rect(x-1,mid-1,3,3,0xff14212b);
             }
-            if(rows==0)continue;
+            if(tracking&&!selected&&s.is("focusMode","Dim")){
+                g.rect(x-size/2-1,mid-size/2-1,size+2,size+2,0x77101520);
+                color=(color&0xffffff)|0x99000000;
+            }
+            int limit=selected&&s.on("focusLabel")?Math.max(1,rows):rows;
+            if(limit==0)continue;
             String t=label(pin);
             if(t.isEmpty())continue;
             if(custom&&g.measure(t)>w-4){
@@ -191,7 +204,7 @@ public final class Dial {
             int width=g.measure(t);
             if(width>w-4)continue;
             int lx=Math.clamp(x-width/2,left+2,left+w-width-2);
-            for(int row=0;row<rows;row++){
+            for(int row=0;row<limit;row++){
                 boolean clear=true;
                 for(Label l:labels)if(l.row==row&&lx<l.x+l.width+7&&lx+width+7>l.x){clear=false;break;}
                 if(clear){labels.add(new Label(t,lx,row,width,color));maxRow=Math.max(maxRow,row);break;}

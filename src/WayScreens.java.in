@@ -70,6 +70,10 @@ public abstract static class WayScreen extends Screen {
                 if(index>=store.all().size())break;
                 var entry=store.all().get(index);
                 int y=38+i*30;
+                btn(block-146,y,50,19,entry.focused()?"Unfocus":"Focus","Prioritize this location on the compass.",()->{
+                    if(store!=book){error="World changed. Reopen waypoints.";return;}
+                    try{store.focus(index);init();}catch(java.io.IOException e){error="Cannot save focus.";}
+                });
                 btn(block-94,y,45,19,entry.visible()?"Hide":"Show","Change compass visibility.",()->{
                     if(saveToDisk(index,entry.toggle()))init();
                 });
@@ -93,12 +97,16 @@ public abstract static class WayScreen extends Screen {
                 if(index>=store.all().size())break;
                 var entry=store.all().get(index);
                 int y=35+i*30,ink=entry.visible()?0xff000000|entry.rgb():0xffa7a7ac;
-                g.rect(left,top+y,block-98,26,0xa5111822);
+                g.rect(left,top+y,block-150,26,entry.focused()?0xe0443822:0xa5111822);
                 Waypoints.paint(g,left+5,top+y+6,14,entry.icon(),ink);
                 String distance=me==null?"":Math.round(entry.distance(me.getX(),me.getY(),me.getZ()))+"m";
-                write(g,fit(g,entry.name(),block-132-g.measure(distance)),24,y+3,ink);
-                write(g,distance,block-103-g.measure(distance),y+3,0xffccd5dc);
-                write(g,fit(g,entry.xyz(),block-128),24,y+15,0xffdfebef);
+                write(g,fit(g,entry.name(),block-184-g.measure(distance)),24,y+3,ink);
+                write(g,distance,block-155-g.measure(distance),y+3,0xffccd5dc);
+                write(g,fit(g,entry.xyz(),block-180),24,y+15,0xffdfebef);
+            }
+            if(error.isEmpty()&&store.target()!=null&&config.on("portalGuide")){
+                var target=store.target().project(store.dimension);
+                if(target!=null)middle(g,fit(g,(store.dimension.equals("minecraft:overworld")?"Nether":"Overworld")+" X/Z ~ "+target.x()+", "+target.z(),block),192,0xffcdb2ff);
             }
             middle(g,"Page "+(page+1)+" / "+pages(),211,0xffdce6ed);
         }
@@ -164,7 +172,7 @@ public abstract static class WayScreen extends Screen {
             });
             int half=(block-4)/2;
             btn(0,206,half,20,"Cancel","Discard changes.",this::onClose);
-            btn(half+4,206,block-half-4,20,index<0?"Add waypoint":"Save waypoint","Save on this computer.",this::saveMark);
+            btn(half+4,206,block-half-4,20,index<0?"Add waypoint":old.deathTime()>0?"Keep permanently":"Save waypoint","Save on this computer.",this::saveMark);
             if(fresh)setInitialFocus(nameField);
         }
         @Override void drawPanel(Surface g){

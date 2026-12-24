@@ -43,7 +43,10 @@ public final class Waypoints {
             }
         }
     }
-    public record Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible){
+    public record Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible,boolean focused,long deathTime){
+        public Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible){
+            this(name,x,y,z,rgb,icon,visible,false,0);
+        }
         public Mark{
             if(name==null||name.isBlank()||name.length()>32||name.chars().anyMatch(Character::isISOControl))
                 throw new IllegalArgumentException("Enter a name of 1 to 32 characters");
@@ -54,7 +57,16 @@ public final class Waypoints {
             if(rgb<0||rgb>0xffffff||icon<0||icon>=ICONS.length)throw new IllegalArgumentException("Invalid icon or color");
         }
         public String xyz(){return x+", "+(y==null?"—":y)+", "+z;}
-        public Mark toggle(){return new Mark(name,x,y,z,rgb,icon,!visible);}
+        public Mark toggle(){return new Mark(name,x,y,z,rgb,icon,!visible,false,deathTime);}
+        public Mark focus(boolean selected){return new Mark(name,x,y,z,rgb,icon,visible||selected,selected,deathTime);}
+        public Mark project(String source){
+            long tx,tz;
+            if(source.equals("minecraft:overworld")){tx=Math.floorDiv(x,8);tz=Math.floorDiv(z,8);}
+            else if(source.equals("minecraft:the_nether")){tx=x*8L;tz=z*8L;}
+            else return null;
+            if(Math.abs(tx)>30000000||Math.abs(tz)>30000000)return null;
+            return new Mark("Portal ~ "+tx+", "+tz,(int)tx,null,(int)tz,0xc088ff,5,true,true,0);
+        }
         public double distance(double px,double py,double pz){
             double dx=x+.5-px,dz=z+.5-pz,dy=y==null?0:y-py;
             if(Math.floor(px)==x&&Math.floor(pz)==z){dx=0;dz=0;}
@@ -75,6 +87,43 @@ public final class Waypoints {
         private List<Mark> entries=List.of();
         private List<Dial.Point> visible=List.of();
         private boolean readOnly;
+        private Mark target;
+        private boolean deaths;
+        public Mark target(){return target;}
+        public boolean hasDeaths(){return deaths;}
+        public void focus(int index)throws IOException{
+            var list=new ArrayList<>(entries);
+            for(int i=0;i<list.size();i++){
+                Mark m=list.get(i);
+                if(index==i||m.focused)list.set(i,m.focus(index==i&&!m.focused));
+            }
+            persist(list);
+        }
+        public Mark quick(int x,int y,int z)throws IOException{
+            String name="Mark "+x+", "+z;
+            var mark=new Mark(name,x,y,z,0x54daff,1,true);
+            for(var m:entries)if(m.visible&&m.focus(false).equals(mark))return m;
+            change(-1,mark);
+            return mark;
+        }
+        public void death(int x,int y,int z,int limit)throws IOException{
+            if(limit<1)return;
+            var list=new ArrayList<Mark>();
+            long time=System.currentTimeMillis();
+            String stamp=java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss"));
+            list.add(new Mark("Death "+stamp,x,y,z,0xff5454,7,true,false,time));
+            int remaining=limit-1;
+            for(var m:entries){
+                if(m.deathTime==0)list.add(m);
+                else if(remaining>0){list.add(m);remaining--;}
+            }
+            persist(list);
+        }
+        public void recover(double x,double y,double z,int radius)throws IOException{
+            if(!deaths||radius<=0)return;
+            var list=new ArrayList<>(entries);
+            if(list.removeIf(m->m.deathTime>0&&m.distance(x,y,z)<=radius))persist(list);
+        }
         public Book(Path dir,String world,String dimension){
             this.dimension=dimension;
             UUID id=UUID.nameUUIDFromBytes((world+"\u0000"+dimension).getBytes(StandardCharsets.UTF_8));
@@ -90,6 +139,8 @@ public final class Waypoints {
         }
         private void install(List<Mark> list){
             entries=List.copyOf(list);
+            target=entries.stream().filter(m->m.focused&&m.visible).findFirst().orElse(null);
+            deaths=entries.stream().anyMatch(m->m.deathTime>0);
             visible=entries.stream().filter(Mark::visible).map(Mark::point).toList();
         }
         public List<Mark> all(){return entries;}
@@ -101,7 +152,15 @@ public final class Waypoints {
             var list=new ArrayList<>(entries);
             if(index<0)list.add(0,Objects.requireNonNull(replacement));
             else if(replacement==null)list.remove(index);
-            else list.set(index,replacement);
+            else {
+                var old=list.get(index);
+                if(old.focused&&replacement.visible)replacement=replacement.focus(true);
+                list.set(index,replacement);
+            }
+            persist(list);
+        }
+        private void persist(List<Mark> list)throws IOException{
+            if(readOnly)throw new IOException("Unable to read existing waypoint file");
             Files.createDirectories(file.getParent());
             Path tmp=Files.createTempFile(file.getParent(),"waypoint-",".tmp");
             try{

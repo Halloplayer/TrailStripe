@@ -3,6 +3,7 @@
   "key.wayfinder.toggle": "切换导航栏",
   "wayfinder.center": "地图中心点: %s, %s",
   "wayfinder.marker": "标记点 [%s]: %s, %s",
+  "key.wayfinder.quick": "快速标记",
   "key.wayfinder.waypoints": "管理路径点",
   "key.wayfinder.mark": "新建路径点",
   "wayfinder.target.minecraft.player": "玩家",

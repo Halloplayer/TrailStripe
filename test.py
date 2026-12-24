@@ -1,0 +1,30 @@
+"""Run after python rebuild.py with a JDK on PATH."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import zipfile
+
+root = Path(__file__).resolve().parent
+cache = root / "cache"
+meta = json.loads((root / "resources/fabric.mod.json").read_text(encoding="utf-8"))
+version = meta["version"]
+gson = sorted((cache / "com/google/code/gson/gson").glob("*/*.jar"))[0]
+jar = root / f"trailstripe-{version}-fabric.jar"
+with zipfile.ZipFile(jar) as archive:
+    assert archive.testzip() is None
+    assert len(set(archive.namelist())) == len(archive.namelist())
+    for file in (root / "resources").rglob("*"):
+        if file.is_file():
+            assert archive.read(file.relative_to(root / "resources").as_posix()) == file.read_bytes()
+    for game in meta["depends"]["minecraft"]:
+        name = "wayfinder/v" + game.replace(".", "_") + "/Client.class"
+        assert int.from_bytes(archive.read(name)[6:8], "big") == 65, name
+    print("JAR resources and adapters verified", flush=True)
+
+with tempfile.TemporaryDirectory() as test:
+    cp = os.pathsep.join(map(str, (jar, gson, test)))
+    subprocess.run(["javac", "-proc:none", "-encoding", "UTF-8", "-cp", cp, "-d", test,
+                    root / "tests/CoreTest.java"], check=True)
+    subprocess.run(["java", "-ea", "-cp", cp, "wayfinder.CoreTest"], cwd=test, check=True)
