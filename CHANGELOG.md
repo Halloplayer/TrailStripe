@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.0
+
+- See the active profile and the number of customized settings on each tab. Reset tab includes nested options and stays disabled at defaults.
+- Adjust HUD Studio sliders with arrows or by dragging. Apply returns edits to the preview. Cancel and Escape discard the adjustment.
+- Choose waypoint timers, preset slots and color roles directly or with arrows. Group selection works in both directions.
+- Keep your page and filters when editing a waypoint. Focused rows have a gold edge. Wide lists show remaining time alongside distance.
+- Use the same location preview in chat, sharing, discovery and imports. Press Enter in a search field to find matches or in an import field to preview.
+- Add layout regression checks for narrow and wide interfaces. Existing configuration and waypoint files remain compatible.
+
 ## 1.7.2
 
 - Use the left and right arrows in Settings, Navigation and Discovery. Hover to preview the next choice in either direction.

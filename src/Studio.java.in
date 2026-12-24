@@ -32,6 +32,10 @@
         int slot=1;
         String status="";
         boolean saved,confirm;
+        void chooseSlot(int id){
+            slot=1+Math.floorMod(id-1,8);
+            status="";confirm=false;init();
+        }
         void saveSlot(){
             if(java.nio.file.Files.exists(preset())&&!confirm){
                 confirm=true;status="Click Replace to overwrite slot "+slot;init();return;
@@ -80,20 +84,27 @@
                 });
                 if(panel.local)@gold@
             }
-            btn(0,85,third,18,"Slot: "+slot,"Choose one of eight local presets.",()->{slot=slot%8+1;confirm=false;status="";init();});
-            btn(third+4,85,third,18,confirm?"Replace":"Save style","Save the preview to the selected slot.",this::saveSlot);
-            btn(2*third+8,85,third,18,"Load style","Apply this slot to your preview.",()->load(false));
-            btn(0,106,half,18,"Export to clipboard","Copy visual settings only.",()->{
+            btn(0,85,18,19,"<","Previous preset",()->chooseSlot(slot-1));
+            btn(20,85,third-40,19,"Slot: "+slot,"Choose a preset slot.",()->{
+                var slots=menu("Preset slot","1","2","3","4","5","6","7","8");
+                @show@(new ValuePicker(this,slots,Integer.toString(slot),choice->chooseSlot(Integer.parseInt(choice))));
+            });
+            btn(third-18,85,18,19,">","Next preset",()->chooseSlot(slot+1));
+            btn(third+4,85,third,19,confirm?"Replace":"Save style","Save the preview to the selected slot.",this::saveSlot);
+            var reset=btn(2*third+8,85,third,19,"Load style",saved?"Apply this slot to your preview.":"This slot is empty.",()->load(false));
+            reset.active=saved;
+            btn(0,107,half,19,"Export to clipboard","Copy visual settings only.",()->{
                 String text=panel.edit.style();@copy@;confirm=false;status="Style copied";init();
             });
-            btn(half+4,106,half,18,"Import clipboard","Load a copied TrailStripe style.",()->load(true));
+            btn(half+4,107,half,19,"Import clipboard","Load a copied TrailStripe style.",()->load(true));
             btn(0,206,block,19,"Back to settings","Use Save & close to keep edits.",this::onClose);
         }
         @Override void drawPanel(Surface g){
-            middle(g,"HUD STUDIO",3,0xffffcd61);
+            heading(g,"HUD STUDIO");
             if(panel.localFile==null)write(g,"Global profile",block/2+12,48,0xffdddddd);
             middle(g,"PRESETS   /   "+(saved?"Saved":"Empty"),70,0xffb7d8ff);
-            middle(g,status.isEmpty()?"Styles contain visual settings only":status,131,0xffafffce);
+            if(status.isEmpty())middle(g,"Styles contain visual settings only",132,MUTED);
+            else message(g,status,132,confirm?GOLD:status.startsWith("Could")||status.startsWith("Missing")?BAD:GOOD);
             int total=0;
             for(int i=0;i<10;i++){
                 boolean packed=Waypoints.packed(i);
@@ -112,13 +123,28 @@
         Settings.Opt field(){return Settings.OPT[4][3+index];}
         int color(){return panel.edit.rgb(field().key(),index);}
         void refresh(){error="";init();}
+        void applyHex(){
+            String v=hex.getValue().strip();
+            if(!v.matches("#?[0-9a-fA-F]{6}")){error="Enter six HEX digits";return;}
+            panel.edit.set(field().key(),"#"+v.replace("#","").toUpperCase(Locale.ROOT));refresh();
+        }
+        @Override boolean submitField(){
+            if(!hex.isFocused())return false;
+            applyHex();return true;
+        }
         @Override public void init(){
             layout();
             var mc=Minecraft.getInstance();
             var opt=field();
             String label=panel.edit.label(opt);
             btn(0,21,18,19,"<","Previous color role",()->{index=(index+5)%6;refresh();});
-            var value=btn(20,21,block-82,19,label,"Next color role",()->{index=(index+1)%6;refresh();});
+            var value=btn(20,21,block-82,19,label,"Choose the HUD element to edit.",()->{
+                var roles=new String[6];
+                for(int i=0;i<6;i++)roles[i]=Settings.OPT[4][3+i].label();
+                @show@(new ValuePicker(this,menu("Color role",roles),roles[index],choice->{
+                    index=Arrays.asList(roles).indexOf(choice);refresh();
+                }));
+            });
             btn(block-60,21,18,19,">","Next color role",()->{index=(index+1)%6;refresh();});
             if(panel.edit.changed(opt))@gold@
             var reset=btn(block-40,21,40,19,"Reset","Restore the theme color.",()->{panel.edit.reset(opt);refresh();});
@@ -129,15 +155,11 @@
             }
             hex=new EditBox(mc.font,left+2,top+150,block-98,18,Component.literal("HEX"));
             hex.setMaxLength(7);hex.setValue(String.format("#%06X",color()&0xffffff));addRenderableWidget(hex);
-            btn(block-92,149,92,20,"Apply HEX","",()->{
-                String v=hex.getValue().strip();
-                if(!v.matches("#?[0-9a-fA-F]{6}")){error="Enter six HEX digits";return;}
-                panel.edit.set(opt.key(),"#"+v.replace("#","").toUpperCase(Locale.ROOT));refresh();
-            });
-            btn(0,206,block,19,"Back","",this::onClose);
+            btn(block-92,149,92,20,"Apply HEX","Apply this color to the settings preview.",this::applyHex);
+            back("Back to Studio");
         }
         @Override void drawPanel(Surface g){
-            middle(g,"HUD COLORS",3,0xffffcd61);
+            heading(g,"HUD COLORS");
             for(int i=0;i<12;i++){
                 var test=panel.edit.copy();test.set(field().key(),Settings.SWATCHES[i]);
                 g.rect(left+i%4*(block/4),top+54+i/4*24,block/4-2,4,test.rgb(field().key(),index));
@@ -152,13 +174,15 @@
         final boolean position;
         int drag=-1;
         double dx,dy;
-        final String[][] steps={{"50","60","70","75","80","90","100","110","120","125","135","150","175","200"},
-            {"140","160","180","200","220","240","260","280","320","360","420","500","600","Full"},
-            {"0","15","25","35","45","55","65","75","85","95","100"}};
+        final String[][] steps=new String[3][];
+        final Button[] resets=new Button[3];
+        final Panel panel;
         final Settings.Opt[] options={Settings.OPT[0][1],Settings.OPT[0][3],Settings.OPT[4][2]};
         CanvasEditor(Studio p,boolean position){
-            super(p,null,"HUD layout");draft=p.panel.edit;this.position=position;
+            super(p,null,"HUD layout");panel=p.panel;draft=panel.edit.copy();this.position=position;
+            for(int i=0;i<options.length;i++)steps[i]=Settings.choices(options[i]).toArray(String[]::new);
         }
+        void applyDraft(){panel.edit=draft;onClose();}
         float scale(){return draft.n("scale")/100f;}
         Dial.Frame frame(){return Dial.frame(draft,(int)(this.WIDTH/scale()),(int)(this.HEIGHT/scale()));}
         @Override public void init(){
@@ -169,13 +193,20 @@
                 btn(0,0,66,19,"Reset","Center at the top.",()->{
                     for(int i:new int[]{2,4,5,6})draft.reset(Settings.OPT[0][i]);init();
                 });
-                btn(block-66,0,66,19,"Done","",this::onClose);
+                btn(block-138,0,66,19,"Cancel","Discard this move.",this::onClose);
+                btn(block-68,0,68,19,"Apply","Return to Studio. Save & close keeps edits.",this::applyDraft);
             }else{
                 for(int i=0;i<3;i++){
                     var opt=options[i];
-                    btn(block-43,78+i*35,43,17,"Reset","Restore "+opt.values()[0],()->draft.reset(opt));
+                    int y=77+i*35;
+                    btn(0,y,18,19,"<","Previous value",()->{draft.step(opt,-1);init();});
+                    btn(block-60,y,18,19,">","Next value",()->{draft.step(opt,1);init();});
+                    var reset=btn(block-40,y,40,19,"Reset","Restore "+Settings.display(opt,opt.values()[0]),()->{draft.reset(opt);init();});
+                    resets[i]=reset;reset.active=draft.changed(opt);
                 }
-                btn(0,206,block,19,"Done","",this::onClose);
+                int half=(block-4)/2;
+                btn(0,206,half,19,"Cancel","Discard these adjustments.",this::onClose);
+                btn(half+4,206,half,19,"Apply","Return to Studio. Save & close keeps edits.",this::applyDraft);
             }
         }
         @dragEvents@
@@ -188,7 +219,7 @@
                 drag=3;
                 return true;
             }
-            if(mx<left||mx>left+block-50)return false;
+            if(mx<left+20||mx>left+block-62)return false;
             for(int i=0;i<3;i++)if(Math.abs(my-top-86-i*35)<=10){drag=i;return move(mx,my);}
             return false;
         }
@@ -207,36 +238,37 @@
                 draft.set("margin",Integer.toString(y<=6?0:Math.abs(y-bottom/2)<=5?bottom/2:Math.min(bottom,y>=bottom-5?bottom:y)));
             }else{
                 var row=steps[drag];
-                int idx=(int)Math.round(Math.clamp((mx-left-3)/(block-56),0,1)*(row.length-1));
+                int idx=(int)Math.round(Math.clamp((mx-left-24)/(block-90),0,1)*(row.length-1));
                 draft.set(options[drag].key(),row[idx]);
+                var reset=resets[drag];reset.active=draft.changed(options[drag]);
             }
             return true;
         }
         @Override void drawPanel(Surface g){
             var preview=List.of(new Waypoints.Mark("Home",10,null,-45,0xffcf70,0,true).point(),
                 new Waypoints.Mark("Mine",-32,50,-40,0x68ecf6,3,true).point());
-            float factor=position?scale():Math.min(.72f,scale());
+            float factor=position?scale():Math.min(.62f,scale());
             if(position){
                 if(drag>=0){
                     g.rect(this.WIDTH/2,0,1,this.HEIGHT,0x668ceedd);
                     g.rect(0,this.HEIGHT/2,this.WIDTH,1,0x668ceedd);
                 }
-                middle(g,"Drag the compass",5,0xffffda72);
+                write(g,"Drag the compass",72,5,GOLD);
             }else{
-                middle(g,"SIZE & OPACITY",1,0xffffda72);
+                heading(g,"SIZE & OPACITY");
                 for(int i=0;i<3;i++){
                     var opt=options[i];
                     int py=86+i*35;
                     int color=draft.changed(opt)?0xffffaa00:0xffffffff;
-                    write(g,draft.label(opt),0,py-17,color);
+                    write(g,draft.label(opt),21,py-19,color);
                     int n=Arrays.asList(steps[i]).indexOf(draft.get(opt.key()));
-                    int span=block-56,pos=n*span/(steps[i].length-1);
-                    g.rect(left+3,top+py-2,span,4,0xff495364);
-                    g.rect(left+3,top+py-2,pos,4,0xffffc34f);
-                    g.rect(left+pos,top+py-6,7,12,0xfff7f7ff);
+                    int span=block-90,pos=n*span/(steps[i].length-1);
+                    g.rect(left+24,top+py-2,span,4,0xff495364);
+                    g.rect(left+24,top+py-2,pos,4,0xffffc34f);
+                    g.rect(left+21+pos,top+py-6,7,12,0xfff7f7ff);
                 }
                 middle(g,draft.is("background","Theme")?"Open Move HUD for a full-size preview":"Opacity requires the Theme background",183,0xffeeeeee);
             }
-            drawScaled(g.g(),g.mc(),draft,0,64,0,-180,preview,position?-1:top+12,factor,1);
+            drawScaled(g.g(),g.mc(),draft,0,64,0,-180,preview,position?-1:top+17,factor,1);
         }
     }

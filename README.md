@@ -1,4 +1,4 @@
-# TrailStripe 1.7.2
+# TrailStripe 1.8.0
 
 This standalone client mod supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
@@ -6,13 +6,21 @@ This standalone client mod supports the 15 stable Fabric versions from 1.21.4 th
 
 ![A focused village on the compass](docs/focus.png)
 
+## Using the menus
+
+Press **J** to edit settings. The line above the tabs identifies the active profile and counts settings that differ from their defaults on the current tab. **Reset tab** also restores its nested options. Orange text marks customized values, including ones saved earlier.
+
+- **Apply** in Move HUD or Size & opacity returns your changes to the Studio preview. **Cancel** or Escape discards that adjustment.
+- **Back** returns to the previous menu. **Save & close** in settings writes your changes to the selected profile.
+- **Y** opens your waypoint list. Saving a waypoint, accepting a discovery and changing discovery rules from this list take effect immediately. Canceling the settings screen leaves those changes intact.
+
 ## Navigate to a waypoint
 
 Press **Y** and choose **Focus** beside a location. Under **J → Waypoints → Navigation**, turn on **Target beacon** for an icon or beam with distance. **Screen arrows** point toward targets outside your view. These overlays show through terrain and use your configured field of view, so zoom can shift the marker.
 
 To find your items after dying, enable **Death history** under Travel and **Death compass** under Navigation. Your previous focus returns when you reach the recovery radius or select **End recovery**. Use **Y → Last death** for manual guidance when a visible death is saved.
 
-In the editor, **Expires** defaults to Never. Timed waypoints use real time, including time away from the game.
+In the editor, **Expires** defaults to Never. Click it for a list of durations or step through them with the arrows. Keep timer preserves the original deadline. Timed waypoints use real time, including time away from the game.
 
 ## Travel and discovery
 
@@ -58,15 +66,15 @@ With a top anchor, the compass uses the lower of its saved position and the bott
 
 ## HUD Studio
 
-Press **J → HUD Studio**. Use **Move HUD** to drag the compass at its real scale. The bar snaps near the center or screen edges. **Size & opacity** adjusts scale, width and theme panel opacity. **Color picker** cycles through six color roles, each with a palette and a six-digit HEX field. Choose **Apply HEX** after typing. Go back to settings and choose **Save & close** to apply edits.
+Press **J → HUD Studio**. Use **Move HUD** to drag the compass at its real scale. The bar snaps near the center or screen edges. **Size & opacity** has sliders and arrows for scale, width and panel opacity. The opacity control affects the Theme background. **Color picker** cycles through six color roles, each with a palette and a six-digit HEX field. Choose **Apply HEX** after typing. Go back to settings and choose **Save & close** to apply edits.
 
 ![HUD Studio in Minecraft](docs/studio.png)
 
-[View the compass at 200%](docs/move.png) · [See the color picker](docs/colors.png)
+[Move the compass](docs/move.png) · [Adjust size and opacity](docs/sliders.png) · [Choose colors](docs/colors.png)
 
 **Profiles** start global. In a world, click **Profile** to make a local copy for this save or server across all dimensions. An asterisk beside HUD Studio marks a local copy. Switching back to Global reloads global values and discards local edits. Save & close removes the local override. Profile files use opaque names in config/trailstripe-profiles. Keybinds stay global. Waypoint lists keep their own world and dimension storage.
 
-**Presets** use eight local slots under config/trailstripe-presets. Save style writes to an empty slot immediately. For an occupied slot, choose Replace to confirm. Load style and Import clipboard update the preview. Export to clipboard copies the visual style only. Friends, keybinds, locations, server addresses and player visibility filters stay private.
+**Presets** use eight local slots under config/trailstripe-presets. Click Slot to choose a number directly or use the arrows. Save style writes to an empty slot immediately. For an occupied slot, choose Replace to confirm. Load style and Import clipboard update the preview. Export to clipboard copies the visual style only. Friends, keybinds, locations, server addresses and player visibility filters stay private.
 
 | Where | What to adjust |
 | --- | --- |
@@ -87,9 +95,9 @@ Press **J → HUD Studio**. Use **Move HUD** to drag the compass at its real sca
 
 ## Organizing and sharing
 
-**Organize locations with Y.** In the editor, enter a group name or use the arrow to cycle between Bases, Farms, Villages, Portals and existing custom groups. Use **All groups** to cycle filters. With a group selected, **Hide group** or **Show group** changes visibility for all members, including those outside the search results. Hiding a focused location clears its focus.
+**Organize locations with Y.** In the editor, enter a group name or use the arrows to cycle between Bases, Farms, Villages, Portals and existing custom groups. Use **All groups** to cycle filters. With a group selected, **Hide group** or **Show group** changes visibility for all members, including those outside the search results. Hiding a focused location clears its focus.
 
-Type a name, group, icon or coordinate and click **Find**. Clear the field and click **Find** to reset the search. Toggle **Saved** to see the nearest places first. The dimension button browses other dimensions in the same world or server. Visit a dimension to create, import or edit its locations.
+Type a name, group, icon or coordinate and press Enter or click **Find**. Clear the field and click **Find** to reset the search. Toggle **Newest** to see the nearest places first. The dimension button browses other dimensions in the same world or server. Visit a dimension to create, import or edit its locations.
 
 The list adapts to your GUI scale. Scroll over the rows to change pages, or click **Previous** and **Next**. On narrow screens, hover over **Focus** or **Share** to read the full name, coordinates and group.
 
@@ -105,7 +113,7 @@ Example message
 
 ![Shared waypoint preview](docs/shared.png)
 
-**Import a location.** Open **Y → Import**, paste the message, click **Preview**, then **Save waypoint**. A tilde means the height was omitted. The name, icon, coordinates and color transfer. The location is saved in this world only. An existing name at the same coordinates blocks a duplicate. Select **Edit** to move an imported marker into a group or delete it.
+**Import a location.** Open **Y → Import**, paste the message, press Enter or click **Preview**, then **Save waypoint**. A tilde means the height was omitted. The name, icon, coordinates and color transfer. The location is saved in this world only. An existing name at the same coordinates blocks a duplicate. Select **Edit** to move an imported marker into a group or delete it.
 
 ![A waypoint ready for review](docs/import.png)
 

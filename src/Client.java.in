@@ -465,6 +465,7 @@ public final class Client implements Wayfinder.Bridge {
         private String found="";
         private int tab,part,tabY,block,left,top,pitch,bh,underline,lineWidth;
         private boolean failed;
+        private String sectionHint;
         Settings localDraft,globalDraft;
         private static final int KEYS=Settings.PAGES.length, TABS=KEYS+1;
         private final KeyMapping[] actions={settingsKey,toggleKey,listKey,newKey,quickKey,pingKey,reviewKey};
@@ -526,7 +527,7 @@ public final class Client implements Wayfinder.Bridge {
         }
         private void resetPage(){
             if(tab==KEYS)for(int i=0;i<actions.length;i++)pending[i]=actions[i].getDefaultKey();
-            else {edit.reset(tab);if(tab==2)edit.friends("");if(tab==6){for(var opt:Settings.DISCOVERY)edit.reset(opt);for(var opt:Settings.GUIDE)edit.reset(opt);}}
+            else edit.reset(tab);
             init();
         }
         public Panel(Screen previous){super(Component.literal("TrailStripe"));this.previous=previous;for(int i=0;i<actions.length;i++)pending[i]=current(actions[i]);}
@@ -538,16 +539,18 @@ public final class Client implements Wayfinder.Bridge {
 @Override public void init(){
             clearWidgets();
             int sw=this.WIDTH, sh=this.HEIGHT;
-            int cols=sw>=466?2:1;
-            block=Math.min(cols==2?566:386,sw-12);
-            left=(sw-block)/2;
-            int rows=tab==KEYS?actions.length:6;
-            pitch=Math.clamp((sh-128)/rows,16,24);
-            bh=pitch-2;
-
-            int tabsY=Math.min(164,sh-rows*pitch-47);
-            top=Math.max(2,(sh-(tabsY+rows*pitch+43))/2);
-            tabY=top+tabsY;
+            int rows=tab==KEYS?actions.length:UiLayout.PAGE_ROWS;
+            var layout=UiLayout.panel(sw,sh,rows);
+            int cols=layout.columns();
+            block=layout.width();left=(sw-block)/2;
+            pitch=layout.pitch();bh=pitch-2;
+            top=layout.top();tabY=layout.tabs();
+            int changed=0;
+            if(tab==KEYS){
+                for(int i=0;i<actions.length;i++)if(!pending[i].equals(actions[i].getDefaultKey()))changed++;
+            }else changed=edit.changedCount(tab);
+            sectionHint=(local?"Local":"Global")+" profile   /   "+(tab==KEYS?"Keybinds":Settings.PAGES[tab])+"   /   "+
+                (changed==0?"Defaults":changed+" customized");
             String[] headers=Arrays.copyOf(Settings.PAGES,TABS);
             headers[KEYS]=block<357?"Keys":"Keybinds";
             if(block<357)headers[6]="Marks";
@@ -616,11 +619,12 @@ public final class Client implements Wayfinder.Bridge {
                 var reset=button(left+w-40,y,40,bh,"Reset","Clear the list.",()->{edit.friends("");init();});
                 reset.active=!edit.friendNames().isEmpty();
             }
-            int footer=start+rows*pitch+1;
+            int footer=layout.footer();
             int k=(block-8)/3;
-            button(left,footer,k,18,"Reset tab","Restore the defaults for this tab.",this::resetPage);
-            button(left+k+4,footer,k,18,"Cancel","Discard all unsaved changes.",this::onClose);
-            button(left+2*k+8,footer,block-2*k-8,18,failed?"Retry save":"Save & close",failed?"Save failed. Check the profile and file permissions.":"Apply and save your changes.",()->{
+            var reset=button(left,footer,k,19,"Reset tab","Restore the defaults for this tab.",this::resetPage);
+            reset.active=changed>0;
+            button(left+k+4,footer,k,19,"Cancel","Discard all unsaved changes.",this::onClose);
+            button(left+2*k+8,footer,block-2*k-8,19,failed?"Retry save":"Save & close",failed?"Save failed. Check the profile and file permissions.":"Apply and save your changes.",()->{
                 if(commit()){if(config.on("deathGuide")&&!edit.on("deathGuide"))guide.recover(null);saveKeys();config=edit;cooldown=0;onClose();}else {failed=true;init();}
             });
             if(cols==1&&tab!=KEYS&&Settings.OPT[tab].length>rows)button(left,top,45,16,part==0?"1/2 >":"< 2/2","Switch pages of this tab.",()->{part=1-part;init();});
@@ -642,7 +646,9 @@ public final class Client implements Wayfinder.Bridge {
             Surface canvas=new Surface(gui,mc);
             if(failed){
                 String msg="Save failed. Check profile or file permissions.";
-                canvas.text(msg,(this.WIDTH-canvas.measure(msg))/2,top+29,0xffff8888,true);
+                canvas.rect(left,top+27,block,12,0xdb101722);
+                canvas.rect(left,top+27,2,12,0xffff9696);
+                canvas.text(msg,(this.WIDTH-canvas.measure(msg))/2,top+29,0xffff9696,true);
             }
             var preview=new ArrayList<Dial.Point>();
             double angle=edit.is("orientation","North")?0:8;
@@ -651,15 +657,16 @@ public final class Client implements Wayfinder.Bridge {
             preview.add(new Dial.Point(true,"Alex",Math.sin(a)*14,72,-Math.cos(a)*14,0x77ddff,mc.player));
             preview.add(new Dial.Point(false,"Treasure",Math.sin(b)*96,0,-Math.cos(b)*96,-1,null));
             int previewHeight=(edit.is("heading","Off")?19:30)+Math.max(9,edit.n("size"))+3+(edit.n("rows")==0?0:12)+(edit.is("coords","Off")?0:12);
-            float scale=Math.min(edit.n("scale")/100f,(tabY-top-(tab==KEYS?34f:21f))/previewHeight);
+            float scale=Math.min(edit.n("scale")/100f,(tabY-top-37f)/previewHeight);
             if(!failed)drawScaled(gui,mc,edit,0,64,0,angle-180,preview,top+18,scale,1);
-            if(tab==KEYS){
-                String help=listening<0?"Select a key. * Shared shortcut (hover for details).":"Press a key or mouse button. Esc cancels.";
-
-                canvas.text(help,(this.WIDTH-canvas.measure(help))/2,tabY-12,0xffffffff,true);
-
+            String help=tab==KEYS?(listening<0?"Select a key. * Shared shortcut.":"Press a key or mouse button. Esc cancels."):sectionHint;
+            int center=this.WIDTH/2, textWidth=canvas.measure(help);
+            int wing=(block-textWidth)/2-8;
+            if(wing>0){
+                canvas.rect(left,tabY-10,wing,1,0x88ffcd61);
+                canvas.rect(left+block-wing,tabY-10,wing,1,0x88ffcd61);
             }
-
+            canvas.text(help,center-textWidth/2,tabY-14,0xffffcd61,true);
             canvas.rect(left+underline,tabY+18,lineWidth,2,edit.rgb("accent",3));
         }
     }

@@ -181,7 +181,25 @@ public final class Settings {
         return options.get(Math.floorMod(i+by,options.size()));
     }
     public void step(Opt o,int by){set(o.key,adjacent(o,by));}
-    public void reset(int page){for(var o:OPT[page])values.put(o.key,o.values[0]);}
+    public int changedCount(int page){
+        int count=0;
+        for(var opt:OPT[page])if(changed(opt))count++;
+        if(page==2&&!friendNames().isEmpty())count++;
+        if(page==6){
+            for(var opt:GUIDE)if(changed(opt))count++;
+            // The master discovery switch already appears on the Waypoints tab.
+            for(int i=1;i<DISCOVERY.length;i++)if(changed(DISCOVERY[i]))count++;
+        }
+        return count;
+    }
+    public void reset(int page){
+        for(var opt:OPT[page])reset(opt);
+        if(page==2)friends("");
+        if(page==6){
+            for(var opt:DISCOVERY)reset(opt);
+            for(var opt:GUIDE)reset(opt);
+        }
+    }
     public void reset(Opt o){values.put(o.key,o.values[0]);}
     public boolean changed(Opt o){return !is(o.key,o.values[0]);}
     public String label(Opt o){return o.label+": "+display(o,get(o.key));}

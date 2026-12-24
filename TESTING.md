@@ -17,6 +17,19 @@ Run these checks on **every version**, including hotfixes. Record the version, G
 4. Verify Tab, Enter, Escape, Back, Cancel and Save. Confirm changes from J apply on Save and changes from Y discovery settings save immediately. Reopen to check persistence.
 5. Check keybinds, HUD Studio, waypoint lists and editor, review, sharing and import. Exercise empty, crowded, long-name and error states. Check focused markers with boss bars visible. Update screenshots when layouts change.
 
+## 1.8.0 interface audit
+
+The Java suite checks panel geometry at ten widths from 320 to 1280 GUI units, including both sides of the 466-unit breakpoint, for every height from 240 through 1080. It also checks the waypoint list footer, customized counts and nested resets.
+
+For the release candidate, disposable Fabric 1.21.4 worlds passed at 960 x 720 with GUI scales 2 and 3 and at 1398 x 720 with scale 3. Widget bounds and intersections were checked on the screens exercised. Repeat the following on later builds.
+
+- Enter a settings search using Enter. Change a choice, open the value picker and save. Check the profile and customized count. Verify the keybinds tab and both settings pages at narrow sizes.
+- Open an empty list. Add a timed waypoint, then test a list with 41 entries including a long name. Scroll, edit on page two and check that Previous is still available after saving.
+- Preview a valid and invalid import. Compare the card with Review, Share and the chat preview. Confirm the chat preview requires an explicit save. The release test simulated an incoming chat message locally.
+- Adjust a slider, press Escape and reopen to verify the change was discarded. Check Apply, Cancel in Move HUD, color role switching and direct preset selection. Test Cancel from Friends and the settings screen.
+
+The client checks used separate launches for each size. Live resizing, physical keyboard traversal and remote multiplayer were not verified in this run.
+
 ## In-game release checks
 
 Use a separate profile with Fabric API, matching game and Java versions and a disposable world. Keep personal profiles and locations outside the repository.

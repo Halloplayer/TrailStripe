@@ -17,12 +17,13 @@ TrailStripe keeps directions, players and destinations in a narrow compass bar. 
 | 1.7.0 | Implemented | Review the newest suggestion, open shared waypoints in chat, follow a target beacon, recover after death and set waypoint timers |
 | 1.7.1 | Implemented | Expand the waypoint list, scroll through pages and review suggestions with N. Only discover used beds |
 | 1.7.2 | Implemented | Step backward and forward through settings or pick a value directly |
+| 1.8.0 | Implemented | Use consistent controls and previews across the interface and safely cancel HUD adjustments |
 
 ## Standalone task — interface consistency
 
-**Planned, separate from the 1.7.2 controls update.** Audit every screen together. Compare settings, keybinds, HUD Studio, discovery, waypoints, imports, sharing and confirmations. Inventory inconsistent labels, units, row heights, spacing, button order, shortcuts and feedback. Resolve the differences and document exceptions such as immediate saving from Review.
+**Implemented in 1.8.0.** The audit covered settings, keybinds, HUD Studio, discovery, waypoints, imports, sharing and confirmations. The menus now share selection controls, waypoint previews and feedback. HUD positioning and sizing use Apply and Cancel. Changes made from the waypoint list still save immediately.
 
-The task is complete when each screen has been checked at narrow and wide sizes, including keyboard navigation, long names, empty lists and error states. Keep before and after screenshots for changed layouts, update the user guide and run the [recurring interface checks](TESTING.md#interface-consistency-on-every-release). Repeat those checks for every later release.
+Compare the [previous settings](https://github.com/Halloplayer/TrailStripe/blob/v1.7.2/docs/layout.png) and [previous chat preview](https://github.com/Halloplayer/TrailStripe/blob/v1.7.2/docs/shared.png) with the [updated settings](docs/layout.png) and [updated preview](docs/shared.png). Repeat the [interface checks](TESTING.md#interface-consistency-on-every-release) for every later release.
 
 ## Design rules
 

@@ -45,6 +45,29 @@ public class CoreTest implements Dial.Canvas {
             }
             s.reset(opt);assert !s.changed(opt)&&s.is(opt.key(),opt.values()[0]);
         }
+        // Exercise both panel layouts at the column breakpoint and across GUI scales.
+        for(int width:new int[]{320,356,357,386,465,466,480,640,854,1280})
+            for(int height=240;height<=1080;height++){
+                for(int rows:new int[]{UiLayout.PAGE_ROWS,7}){
+                    var panel=UiLayout.panel(width,height,rows);
+                    assert panel.width()<=width-12&&panel.top()>=2;
+                    assert panel.tabs()-panel.top()>=74&&panel.pitch()>=16;
+                    assert panel.footer()==panel.tabs()+22+rows*panel.pitch();
+                    assert panel.footer()+19<=height;
+                    assert panel.width()/panel.columns()-3-82>=140;
+                }
+                var area=UiLayout.waypoints(height);
+                assert area.capacity()>=9&&area.top()+area.footer()+19<=height;
+                assert area.footer()>=46+area.capacity()*UiLayout.ROW+17;
+            }
+        var tabs=new Settings();
+        tabs.set("discover","On");tabs.set("beds","Ignore");tabs.set("beacon","Beam");
+        tabs.friends("Alex");
+        assert tabs.changedCount(6)==3&&tabs.changedCount(2)==1;
+        tabs.reset(6);
+        assert tabs.changedCount(6)==0&&tabs.changedCount(2)==1;
+        tabs.reset(2);
+        assert tabs.friendNames().isEmpty()&&tabs.changedCount(2)==0;
         var marker=Waypoints.create("Camp","-13","78","-80","#ffaa00",1,true);
         var data=List.of(new Dial.Point(true,"Alex",9,85,-10,0x5577aa,"skin"),new Dial.Point(false,"Trial Chambers",-20,0,-12,-1,"sprite"),marker.point());
         var path=Files.createTempDirectory("wayfinder-test");

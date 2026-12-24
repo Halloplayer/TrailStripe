@@ -32,6 +32,10 @@
             if(files)cursor=(cursor+1)%count();else inbox.pending.remove(cursor);
             init();
         }
+        @Override boolean submitField(){
+            if(!files||input==null||!input.isFocused())return false;
+            read();return true;
+        }
         void read(){
             if(task!=null)return;
             if(input.getValue().isBlank()){error="Paste a file or folder path first";return;}
@@ -55,7 +59,7 @@
                 status="";files=false;controls=!controls;cursor=0;error="";init();
             });
             }
-            btn(0,206,block,19,panel==null?"Back":"Back to settings","",this::onClose);
+            back(panel!=null?"Back to settings":previous==null?"Done":"Back");
             if(controls){
                 for(int i=0;i<Settings.DISCOVERY.length;i++){
                     var opt=Settings.DISCOVERY[i];
@@ -93,7 +97,7 @@
             error="";init();
         }
         @Override void drawPanel(Surface g){
-            if(!controls&&error.isEmpty()&&!status.isEmpty())middle(g,fit(g,status,block),193,0xff88ffcc);
+            if(!controls&&error.isEmpty())message(g,status,192,GOOD);
             if(files&&task!=null&&task.isDone()){
                 try{preview=task.join();if(files&&preview.rows().isEmpty())error="No valid waypoints found";}
                 catch(RuntimeException ex){
@@ -104,8 +108,8 @@
                 task=null;init();return;
             }
             if(controls){
-                if(panel!=null)middle(g,"TRAILSTRIPE   /   WAYPOINTS",5,0xffa7bdd3);
-                middle(g,"DISCOVERY",24,0xffffcd61);
+                if(panel!=null)heading(g,"DISCOVERY");
+                else middle(g,"DISCOVERY",24,GOLD);
                 middle(g,panel==null?"Changes save immediately to this profile":"Use Save & close to apply changes",181,0xffeeeeee);
                 return;
             }
@@ -119,17 +123,10 @@
             }
             var m=row.mark();
             String note=!row.dim().equals(store.dimension)?"Visit the matching dimension":store.duplicate(m)?"Already saved":row.warning();
-            g.rect(left,top+62,block,76,0xcf101722);
-            g.rect(left,top+62,3,76,0xff000000|m.rgb());
-            int tile=left+12;
-            g.rect(tile-2,top+74,25,25,0xffaab4c3);
-            g.rect(tile-1,top+75,23,23,0xff202734);
-            Waypoints.paint(g,tile,top+76,21,m.icon(),m.rgb());
-            write(g,fit(g,m.name(),block-58),46,69,0xffffffff);
-            write(g,fit(g,m.xyz()+"   "+Waypoints.hex(m.rgb()),block-58),46,82,0xffd9e3f0);
-            write(g,fit(g,row.dim()+(m.visible()?"":"  (hidden)"),block-58),46,95,0xffb7d8ff);
-            middle(g,fit(g,note,block),112,0xffffcd61);
-            middle(g,files?"Preview  /  "+preview.invalid()+" invalid":"Save to keep this location after leaving",126,0xffcccccc);
+            location(g,m,row.dim(),files?62:44);
+            String hint=files?"Preview  /  "+preview.invalid()+" invalid":"Save to keep this location after leaving";
+            if(!files&&!note.isEmpty())middle(g,note,111,GOLD);
+            middle(g,files&&!note.isEmpty()?note:hint,130,note.isEmpty()?MUTED:GOLD);
             middle(g,(cursor+1)+" / "+count(),173,0xffffffff);
         }
     }
