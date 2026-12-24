@@ -525,6 +525,16 @@ public final class Client implements Wayfinder.Bridge {
                 reset.active=modified;
             }
         }
+        private void settingsGroup(int x,int y,int w,String label,String hint,Settings.Opt[] options,Runnable open){
+            var value=button(x,y,w-42,bh,label,hint,open);
+            boolean changed=Arrays.stream(options).anyMatch(edit::changed);
+            if(changed)@gold@
+            var reset=button(x+w-40,y,40,bh,"Reset","Restore all defaults in "+label+".",()->{
+                for(var opt:options)edit.reset(opt);
+                init();
+            });
+            reset.active=changed;
+        }
         private void resetPage(){
             if(tab==KEYS)for(int i=0;i<actions.length;i++)pending[i]=actions[i].getDefaultKey();
             else edit.reset(tab);
@@ -553,7 +563,7 @@ public final class Client implements Wayfinder.Bridge {
                 (changed==0?"Defaults":changed+" customized");
             String[] headers=Arrays.copyOf(Settings.PAGES,TABS);
             headers[KEYS]=block<357?"Keys":"Keybinds";
-            if(block<357)headers[6]="Marks";
+
             var font=Minecraft.getInstance().font;
             int extra=block;
             for(String title:headers)extra-=font.width(title);
@@ -568,48 +578,32 @@ public final class Client implements Wayfinder.Bridge {
                 if(i==tab){underline=a;lineWidth=b-a-1;}
             }
             int start=tabY+21;
-            if(cols==2)part=0;
+            if(cols==2||tab==0)part=0;
             if(tab==KEYS)keyRows(start);
             else {
             var options=Settings.OPT[tab];
             int count=Math.min(options.length-part*rows,rows*cols);
             for(int i=0;i<count;i++){
                 var opt=options[part*rows+i];
-                int x=left+(i%cols)*(block/cols+3),y=start+(i/cols)*pitch;
-                int w=cols==2?block/2-3:block;
+                int columns=tab==0?1:cols;
+                int w=columns==2?block/2-3:Math.min(390,block);
+                int x=columns==1?left+(block-w)/2:left+(i%columns)*(block/columns+3);
+                int y=start+(i/columns)*pitch;
                 settingRow(this,this::button,edit,opt,x,y,w,bh,found.equals(opt.key()),choice->{
                     edit.set(opt.key(),choice);init();
                 });
             }
             }
-            if(tab==6&&(cols==2||part==1)){
-                int w=cols==2?block/2-3:block,y=start+5*pitch;
-                int x=cols==2?left+block/2+3:left;
-                String label="Navigation";
-                var value=button(x,y,w-42,bh,label,"Beacon, recovery and chat links.",()->{
-                    var mc=Minecraft.getInstance();@show@(new GuideOptions(this));
-                });
-                boolean dirty=Arrays.stream(Settings.GUIDE).anyMatch(edit::changed);
-                if(dirty)@gold@
-                var reset=button(x+w-40,y,40,bh,"Reset","Reset navigation.",()->{
-                    for(var opt:Settings.GUIDE)edit.reset(opt);init();
-                });
-                reset.active=dirty;
+            if(tab==Settings.WAYPOINTS&&(cols==2||part==1)){
+                var mc=Minecraft.getInstance();
+                int w=cols==2?block/2-3:block;
+                int first=Settings.OPT[tab].length-part*rows;
+                settingsGroup(left+(first%cols)*(w+6),start+first/cols*pitch,w,
+                    "Navigation","Beacon, recovery and chat links.",Settings.GUIDE,()->@show@(new GuideOptions(this)));
+                settingsGroup(left,start+(first+1)/cols*pitch,w,
+                    "Discovery settings","Choose Ignore, Suggest or Auto-save for each source.",Settings.DISCOVERY,()->@show@(new Review(this)));
             }
-            if(tab==6&&(cols==2||part==1)){
-                int w=cols==2?block/2-3:block,y=start+(cols==2?5:4)*pitch;
-                String label="Discovery settings";
-                var value=button(left,y,w-42,bh,label,"Choose Ignore, Suggest or Auto-save for each source.",()->{
-                    var mc=Minecraft.getInstance();@show@(new Review(this));
-                });
-                boolean dirty=Arrays.stream(Settings.DISCOVERY).anyMatch(edit::changed);
-                if(dirty)@gold@
-                var reset=button(left+w-40,y,40,bh,"Reset","Reset all discovery rules.",()->{
-                    for(var opt:Settings.DISCOVERY)edit.reset(opt);init();
-                });
-                reset.active=dirty;
-            }
-            if(tab==2&&(cols==2||part==1)){
+            if(tab==Settings.PLAYERS&&(cols==2||part==1)){
                 int y=start+(cols==2?5:4)*pitch,w=cols==2?block/2-3:block;
                 String label="Edit friends ("+(edit.friendNames().isEmpty()?0:edit.friendNames().split(",").length)+")";
                 var value=button(left,y,w-42,bh,label,"Choose names and set Players to Friends.",()->{
@@ -631,10 +625,10 @@ public final class Client implements Wayfinder.Bridge {
             button(left+(cols==1&&tab!=KEYS&&Settings.OPT[tab].length>rows?47:0),top,45,16,"Find","Search all settings.",()->{
                 var mc=Minecraft.getInstance();@show@(new FindOptions(this,false));
             });
-            button(left+block/2-50,top,100,16,local?"HUD Studio *":"HUD Studio","Position, colors, presets and world overrides.",()->{
+            button(left+block/2-50,top,100,16,"HUD Studio","Appearance, colors, position, size, presets and profile.",()->{
                 var mc=Minecraft.getInstance();@show@(new Studio(this));
             });
-            if(book!=null)button(left+block-73,top,73,16,"Waypoints","Manage saved locations here.",()->{
+            if(book!=null)button(left+block-73,top,73,16,"Manage","Open your saved waypoints.",()->{
                 var mc=Minecraft.getInstance();if(book!=null)@show@(new Manager(this,book));
             });
         }

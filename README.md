@@ -1,4 +1,4 @@
-# TrailStripe 1.8.0
+# TrailStripe 1.9.0
 
 This standalone client mod supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
@@ -10,7 +10,7 @@ This standalone client mod supports the 15 stable Fabric versions from 1.21.4 th
 
 Press **J** to edit settings. The line above the tabs identifies the active profile and counts settings that differ from their defaults on the current tab. **Reset tab** also restores its nested options. Orange text marks customized values, including ones saved earlier.
 
-- **Apply** in Move HUD or Size & opacity returns your changes to the Studio preview. **Cancel** or Escape discards that adjustment.
+- **Apply** in a Studio section returns your changes to the preview. In Move HUD, Apply first returns you to Position & size. **Cancel** or Escape discards that adjustment.
 - **Back** returns to the previous menu. **Save & close** in settings writes your changes to the selected profile.
 - **Y** opens your waypoint list. Saving a waypoint, accepting a discovery and changing discovery rules from this list take effect immediately. Canceling the settings screen leaves those changes intact.
 
@@ -24,7 +24,7 @@ In the editor, **Expires** defaults to Never. Click it for a list of durations o
 
 ## Travel and discovery
 
-Press **Y → Review → Discovery settings**. Discovery starts off. Turn it on and choose a rule independently for beds, portals, lodestones and map structures. Changes here save immediately to the active profile. Use **J → Waypoints → Discovery settings** to try several changes before saving. Choose **Save & close** to apply them or **Cancel** to discard them. On narrow screens use **Marks** and switch to page two. Find also searches individual rules, such as Lodestones.
+Press **Y → Review → Discovery settings**. Discovery starts off. Turn it on and choose a rule independently for beds, portals, lodestones and map structures. Changes here save immediately to the active profile. Use **J → Waypoints → Discovery settings** to try several changes before saving. Choose **Save & close** to apply them or **Cancel** to discard them. On narrow screens open page two of **Waypoints**. Find also searches individual rules, such as Lodestones.
 
 | Rule | Result |
 | --- | --- |
@@ -58,7 +58,7 @@ Each preview accepts up to 512 files, 1 MiB per file, 4 MiB total and 1,024 wayp
 
 ## Boss and raid bars
 
-Open **J → Layout → Boss bar gap**. The default gap is 4 GUI pixels. Choose 0 for no extra space, up to 32 for more room, or Off to disable movement.
+Open **J → General → Boss bar gap**. The default gap is 4 GUI pixels. Choose 0 for no extra space, up to 32 for more room, or Off to disable movement.
 
 With a top anchor, the compass uses the lower of its saved position and the bottom of the last visible boss bar plus the gap. It accounts for HUD scale and stays within the screen. A bar disappearing immediately frees its space. Bottom anchors and the saved margin stay unchanged. This works with Minecraft’s standard raid, boss and server bars. Mods that replace that renderer may bypass detection.
 
@@ -66,21 +66,28 @@ With a top anchor, the compass uses the lower of its saved position and the bott
 
 ## HUD Studio
 
-Press **J → HUD Studio**. Use **Move HUD** to drag the compass at its real scale. The bar snaps near the center or screen edges. **Size & opacity** has sliders and arrows for scale, width and panel opacity. The opacity control affects the Theme background. **Color picker** cycles through six color roles, each with a palette and a six-digit HEX field. Choose **Apply HEX** after typing. Go back to settings and choose **Save & close** to apply edits.
+Open **J → HUD Studio** to customize the bar. If you used the old Style tab, your settings and preset slots carry over. Find also opens individual Studio controls.
+
+| Section | Controls |
+| --- | --- |
+| [Appearance](docs/appearance.png) | Bar theme, background, panel opacity, text shadows, label panels and idle opacity. Subtitle black uses Minecraft’s subtitle opacity. |
+| [Colors](docs/colors.png) | Choose a role and a swatch, or enter a six-digit HEX color. Apply accepts the typed color. Reset follows the theme again. |
+| [Position & size](docs/sliders.png) | Adjust HUD scale from 50% to 200%, width, anchor, margin, alignment and horizontal offset. Use [Move HUD](docs/move.png) to drag the full-size bar. |
+| [Presets](docs/presets.png) | Save and load styles or share visual settings through the clipboard. |
+
+Choose **Apply** to review your edits, then **Back to settings → Save & close** to keep them.
 
 ![HUD Studio in Minecraft](docs/studio.png)
 
-[Move the compass](docs/move.png) · [Adjust size and opacity](docs/sliders.png) · [Choose colors](docs/colors.png)
-
-**Profiles** start global. In a world, click **Profile** to make a local copy for this save or server across all dimensions. An asterisk beside HUD Studio marks a local copy. Switching back to Global reloads global values and discards local edits. Save & close removes the local override. Profile files use opaque names in config/trailstripe-profiles. Keybinds stay global. Waypoint lists keep their own world and dimension storage.
+**Profiles** start global. In a world, click **Profile** to make a local copy for this save or server across all dimensions. The profile name appears above the settings tabs. Switching back to Global restores the global draft. Save & close removes the local override. Profile files use opaque names in config/trailstripe-profiles. Keybinds stay global. Waypoint lists keep their own world and dimension storage.
 
 **Presets** use eight local slots under config/trailstripe-presets. Click Slot to choose a number directly or use the arrows. Save style writes to an empty slot immediately. For an occupied slot, choose Replace to confirm. Load style and Import clipboard update the preview. Export to clipboard copies the visual style only. Friends, keybinds, locations, server addresses and player visibility filters stay private.
 
 | Where | What to adjust |
 | --- | --- |
 | Compass | Smoothing follows the shortest turn across north. Idle delay starts a half-second fade when you stop moving and turning. Both start off. |
-| Style | Idle opacity sets the remaining visibility. During a fade, simple colored symbols replace skin and map textures. |
-| Layout | Icon size sets the upper size. Boss bar gap keeps the compass clear of raid bars. |
+| Appearance | Idle opacity sets the remaining visibility. During a fade, simple colored symbols replace skin and map textures. |
+| General | Icon size sets the upper size. Boss bar gap keeps the compass clear of raid bars. |
 | Waypoints | Group markers shows the number sharing a bearing. The focused label and outline take priority. |
 | Maps | Shrink by sets the distance at which markers reach Far size. This affects all ordinary markers. Waypoint pixel art keeps at least nine pixels. |
 | Travel | Hide the bar in chat, containers or other menus. Choose Flash, Sound or Both on entering the focused waypoint radius. Leave and re-enter after the cooldown to trigger again. |
@@ -117,7 +124,7 @@ Example message
 
 ![A waypoint ready for review](docs/import.png)
 
-**Ping a block.** Assign Temporary ping in **J → Keybinds** and aim at a block. Up to eight local stars can be active. A repeated ping refreshes its timer. They expire after 15 seconds by default and clear on dimension change or disconnect. Change lifetime (5–120 seconds) and reach (32–256 blocks) under **J → Waypoints**. This tab also controls saved marker visibility, labels, range, arrival hiding and the default icon. On small screens the tab is called Marks. Arrival hiding preserves the saved location.
+**Ping a block.** Assign Temporary ping in **J → Keybinds** and aim at a block. Up to eight local stars can be active. A repeated ping refreshes its timer. They expire after 15 seconds by default and clear on dimension change or disconnect. Change lifetime (5–120 seconds) and reach (32–256 blocks) under **J → Waypoints**. This tab also controls saved marker visibility, labels, range, arrival hiding and the default icon. Arrival hiding preserves the saved location.
 
 **Choose friends.** Open **J → Players → Edit friends**. On a narrow window use page two. Enter comma-separated Minecraft usernames, click Apply, set Players to Friends and choose Save & close. The list is local to your profile and matches names without regard to case. Visibility, range and sneaking rules still apply. Reset tab on Players clears the list when saved.
 
@@ -138,15 +145,15 @@ Example message
 
 Press Y and select + New to add a waypoint. The editor starts with the block you occupy. Give it a name and enter X and Z as whole numbers. Keep Y for elevation and three-dimensional distance or clear it for horizontal distance. Choose an icon and a swatch, or type a six-digit RGB color. Select Add waypoint to save. The Use current button fills all three coordinates again.
 
-Press Y to open the waypoint manager, or use the Waypoints button in J settings while in a world. You can hide, show, edit, or delete each location. Deleting takes two clicks. Waypoints work independently of inventory maps. The compass uses the Crowding setting in Layout to prioritize markers sharing a bearing. Select Waypoints there to give saved marks priority. Off screen controls edge arrows. Set Label rows to at least one for names.
+Press Y to open the waypoint manager, or use the Manage button in J settings while in a world. You can hide, show, edit, or delete each location. Deleting takes two clicks. Waypoints work independently of inventory maps. The compass uses the Crowding setting in General to prioritize markers sharing a bearing. Select Waypoints there to give saved marks priority. Off screen controls edge arrows. Set Label rows to at least one for names.
 
 Waypoints are local to the profile in config/trailstripe-waypoints. Each singleplayer save folder or multiplayer server address and dimension has its own file. Renaming a save folder or changing the address can select a different list. Back up this directory before transferring profiles. Waypoints stay local unless you choose to share them.
 
 ## Controls and display
 
-Press J for settings. Toggle HUD, New waypoint, Quick waypoint and Temporary ping are unbound by default. Open Keybinds to change all seven shortcuts. Select an action and press a key or mouse button. Esc cancels capture, and Clear unbinds the action. An asterisk warns of shared shortcuts. Save & close applies the changes to Minecraft Controls. Use the left and right arrows to cycle through choices. Hover over an arrow to preview its value. Click the middle label to choose directly from a list showing the current and default values. Reset restores the default. Save & close writes config/trailstripe.json. Escape discards the current edits. In the Style tab, each color follows the theme until you choose a swatch. Use HUD Studio for exact colors.
+Press J for settings. Toggle HUD, New waypoint, Quick waypoint and Temporary ping are unbound by default. Open Keybinds to change all seven shortcuts. Select an action and press a key or mouse button. Esc cancels capture, and Clear unbinds the action. An asterisk warns of shared shortcuts. Save & close applies the changes to Minecraft Controls. Use the left and right arrows to cycle through choices. Hover over an arrow to preview its value. Click the middle label to choose directly from a list showing the current and default values. Reset restores the default. Save & close writes config/trailstripe.json. Escape discards the current edits.
 
-![Layout with previous and next buttons](docs/layout.png)
+![General settings](docs/layout.png)
 
 ![Choose a HUD scale directly](docs/picker.png)
 
@@ -154,7 +161,7 @@ Maps > Map source defaults to Inventory. It scans the main 36 slots and the offh
 
 The Team filter uses scoreboard teams. No server mod is required. The preview uses sample targets. The full HUD follows Minecraft's Hide GUI control.
 
-Layout > HUD scale adjusts the whole compass from 50% to 200% in steps. The settings preview is capped to the available space. Style > Background > Subtitle black uses Minecraft's subtitle background opacity. Theme uses the configurable panel tint and opacity. Changed values appear gold and their Reset buttons return them to the default. Narrow windows split longer tabs into two pages.
+Narrow windows split longer tabs into two pages. General always fits on one page.
 
 Existing Wayfinder HUD profiles keep using config/wayfinder-hud.json and config/wayfinder-waypoints if those paths exist and their TrailStripe equivalents do not. Replace the old JAR when installing TrailStripe.
 

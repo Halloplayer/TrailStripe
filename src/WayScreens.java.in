@@ -351,9 +351,26 @@ public abstract static class WayScreen extends Screen {
                     }
                 }
             }
-            for(int i=1;i<Settings.DISCOVERY.length;i++){
+            for(int section=0;section<Settings.STUDIO.length;section++){
+                final int group=section;
+                var options=Settings.STUDIO[group];
+                for(int j=0;j<options.length;j++){
+                    final int item=j;
+                    var opt=options[j];
+                    String label=Settings.SECTIONS[group]+" / "+opt.label();
+                    if(("hud studio style "+label+" "+opt.help()).toLowerCase(Locale.ROOT).contains(needle)){
+                        int pos=results.size()%6;
+                        results.add(()->btn(0,51+pos*23,block,20,label,opt.help(),()->new Studio(panel).open(group,item)));
+                    }
+                }
+            }
+            if("hud studio presets slots import export clipboard".contains(needle)){
+                int pos=results.size()%6;
+                results.add(()->btn(0,51+pos*23,block,20,"HUD Studio / Presets","",()->new Studio(panel).open(3,-1)));
+            }
+            for(int i=0;i<Settings.DISCOVERY.length;i++){
                 var opt=Settings.DISCOVERY[i];
-                String label="Discovery / "+opt.label();
+                String label=i==0?"Discovery / Enable":("Discovery / "+opt.label());
                 if((label+" "+opt.help()).toLowerCase(Locale.ROOT).contains(needle)){
                     int pos=results.size()%6;
                     results.add(()->btn(0,51+pos*23,block,20,label,opt.help(),()->@show@(new Review(panel))));
@@ -369,7 +386,7 @@ public abstract static class WayScreen extends Screen {
             if("players friends allowlist".contains(needle)){
                 int pos=results.size()%6;
                 results.add(()->btn(0,51+pos*23,block,20,"Players / Edit friends","",()->{
-                    panel.tab=2;panel.part=1;@show@(new FindOptions(panel,true));
+                    panel.tab=Settings.PLAYERS;panel.part=1;@show@(new FindOptions(panel,true));
                 }));
             }
             for(String name:panel.names){
@@ -484,7 +501,7 @@ public abstract static class WayScreen extends Screen {
             }
             for(int i=0;i<10;i++){
                 int j=i;
-                btn(i*block/10,143,(i+1)*block/10-i*block/10-1,22,"",Waypoints.ICONS[i],()->icon=j);
+                btn(i*block/10,143,(i+1)*block/10-i*block/10-1,22,"",Waypoints.ICONS[i]+(Waypoints.packed(i)?" (resource pack)":" (built-in)"),()->icon=j);
             }
             btn(block-166,169,62,20,visible?"Visible":"Hidden","Show this marker on your compass.",()->{visible=!visible;init();});
             if(index>=0)btn(block-101,169,101,20,confirm?"Confirm delete":"Delete","Remove this waypoint permanently.",()->{

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.0
+
+- HUD Studio now contains Appearance, Colors, Position & size and Presets. The separate Style tab is gone. Existing preferences, profiles and preset files still work.
+- General fits on one page. Scale, width and placement live in Studio. The Discovery switch lives with its rules.
+- Find opens the matching Studio section. Manage opens the waypoint list, while the Waypoints tab configures it.
+- Enter a HEX color and choose Apply once. Invalid input keeps the color editor open.
+- Hover over a waypoint icon in the editor to see whether it comes from a resource pack.
+
 ## 1.8.0
 
 - See the active profile and the number of customized settings on each tab. Reset tab includes nested options and stays disabled at defaults.

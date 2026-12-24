@@ -7,7 +7,7 @@ import com.google.gson.*;
 import static java.nio.file.StandardCopyOption.*;
 
 public final class Settings {
-    public static final String[] PAGES={"Layout","Compass","Players","Maps","Style","Travel","Waypoints"};
+    public static final String[] PAGES={"General","Compass","Players","Maps","Travel","Waypoints"};
     public static final String[] SWATCHES={"Theme","White","Gold","Coral","Rose","Violet","Sky","Mint","Lime","Orange","Cyan","Black"};
     static final int[] RGB={0,0xFFFFFF,0xFFD676,0xFF706A,0xFF85BC,0xBA9BFF,0x74C9FF,0x63F2CD,0xBAEF63,0xFF9C44,0x58F3FF,0x10131C};
     static final int[][] THEMES={
@@ -37,15 +37,32 @@ public final class Settings {
         o("structures","Map structures","Use supported destinations from your current map source. Ignore skips, Suggest queues for review, Auto-save writes to Discovered.","Suggest|Auto-save|Ignore"),
         o("near","Merge within","Ignore nearby repeats in each coordinate.","5|8|12|16|24|32|0|1|2|3")
     };
-    public static final Opt[][] OPT={
-        {
-            on("enabled","Show HUD","Show the compass even when nothing is tracked. Toggle it in game with the TrailStripe keybind."),
+    public static final int PLAYERS=2, WAYPOINTS=5;
+    public static final Opt[] APPEARANCE={
+            o("theme","Bar theme","Choose a palette. Individual swatches override each theme.","Midnight|Lagoon|Orchid|Parchment|Mono|Contrast"),
+            o("background","Background","Subtitle black follows Minecraft's subtitle background opacity. Theme uses the panel color and opacity below.","Theme|Subtitle black|Off"),
+            o("opacity","Panel opacity","Opacity for the Theme background. Subtitle black uses Minecraft's own setting.","65|75|85|95|100|0|15|25|35|45|55"),
+            on("shadow","Text shadow","Add a drop shadow to improve contrast."),
+            on("labelBack","Label panels","Put a background behind marker names and coordinates."),
+            o("idle","Idle opacity","Visibility after the idle delay.","35|50|75|0|15"),
+    };
+    public static final Opt[] COLORS={
+            color("panel","Panel color"),color("text","Text color"),color("red","North color"),color("accent","Pointer color"),
+            color("person","Player color"),color("destination","Map color"),
+    };
+    public static final Opt[] POSITION={
             o("scale","HUD scale","Resize the bar, text, markers, and distances together. The preview fits the space available.","100|110|120|125|135|150|175|200|50|60|70|75|80|90"),
-            o("anchor","Anchor","Place the compass along the top or above the hotbar.","Top|Bottom"),
             o("width","Width","Width in GUI pixels. Automatically fits the available screen.","240|260|280|320|360|420|500|600|Full|140|160|180|200|220"),
+            o("anchor","Anchor","Place the compass along the top or above the hotbar.","Top|Bottom"),
             o("margin","Margin","Distance from the screen edge. Bottom placement reserves room for the hotbar.","8|12|16|20|28|36|44|56|72|88|104|128|0|2|4"),
             o("align","Align","Choose a horizontal anchor point.","Center|Left|Right"),
             o("offset","X offset","Move the compass sideways from its anchor in GUI pixels.","0|4|8|16|24|32|48|64|96|128|-128|-96|-64|-48|-32|-24|-16|-8|-4"),
+    };
+    public static final Opt[][] STUDIO={APPEARANCE,COLORS,POSITION};
+    public static final String[] SECTIONS={"Appearance","Colors","Position & size"};
+    public static final Opt[][] OPT={
+        {
+            on("enabled","Show HUD","Show the compass even when nothing is tracked. Toggle it in game with the TrailStripe keybind."),
             o("rows","Label rows","Extra rows let nearby markers show their labels without overlapping.","2|3|0|1"),
             o("size","Icon size","Marker diameter in GUI pixels.","10|12|14|16|6|8"),
             o("edge","Off screen","Keep arrows for targets outside the compass view, pin them to the edge, or hide them.","Arrows|Pin|Hide"),
@@ -69,7 +86,7 @@ public final class Settings {
             o("range","Range","No Limit tracks players across your hosted dimension. Remote servers control which positions they send.","No Limit|16|32|48|64|96|128|192|256|512"),
             o("playerIcon","Icon","Draw a skin portrait, diamond, square or the first letter of the name.","Head|Diamond|Square|Initial"),
             o("playerLabel","Labels","Choose what is printed below a player marker.","Both|Name|Distance|Off"),
-            o("playerTint","Color by","Use a stable color per name, team color or one color from Style.","Name|Team|Fixed"),
+            o("playerTint","Color by","Use a stable color per name, team color or one color from HUD Studio.","Name|Team|Fixed"),
             o("vertical","Height","Show the direction or block difference when a player is above or below you.","Arrow|Blocks|Off"),
             o("threshold","Y threshold","Minimum height difference in blocks before showing an altitude indicator.","4|6|8|12|16|24|32|1|2"),
             o("playerLimit","Max players","Prioritize the closest players up to this limit.","12|16|24|32|48|64|1|2|4|6|8"),
@@ -88,15 +105,6 @@ public final class Settings {
             o("mapRefresh","Scan ticks","Ticks between inventory scans. Direction and distance still update each frame.","5|10|20|40|1|2"),
             o("minSize","Far size","Minimum icon size in pixels, capped by Icon size.","6|8|10|12|14"),
             o("shrink","Shrink by","Distance at which markers reach their minimum size. Focus stays full size.","Off|64|128|256|512|1000")
-        },{
-            o("theme","Bar theme","Choose a palette. Individual swatches override each theme.","Midnight|Lagoon|Orchid|Parchment|Mono|Contrast"),
-            o("background","Background","Subtitle black follows Minecraft's subtitle background opacity. Theme uses the panel color and opacity below.","Theme|Subtitle black|Off"),
-            o("opacity","Panel opacity","Opacity for the Theme background. Subtitle black uses Minecraft's own setting.","65|75|85|95|100|0|15|25|35|45|55"),
-            color("panel","Panel color"),color("text","Text color"),color("red","North color"),color("accent","Pointer color"),
-            color("person","Player color"),color("destination","Map color"),
-            on("shadow","Text shadow","Add a drop shadow to improve contrast."),
-            on("labelBack","Label panels","Put a background behind marker names and coordinates."),
-            o("idle","Idle opacity","Visibility after the idle delay.","35|50|75|0|15")
         },{
             o("deathLimit","Death history","Save recent deaths per dimension. Off stops recording. Only automatic markers expire.","Off|1|3|5|10"),
             o("recover","Clear deaths within","Remove automatic death markers when you return within this 3D distance.","Off|2|4|8|16"),
@@ -119,12 +127,20 @@ public final class Settings {
             o("pingTime","Ping lifetime","Local pings disappear after this many seconds or on leaving the dimension.","15|5|10|30|60|120"),
             o("pingRange","Ping reach","Target the first solid block in sight within this distance.","128|32|64|256"),
             on("eta","Travel ETA","Show estimated time to a focused waypoint while approaching it."),
-            DISCOVERY[0],
             o("cluster","Group markers","Show a count when several markers overlap.","Off|On")
         }
     };
     static final Map<String,Opt> FIELDS=new LinkedHashMap<>();
-    static {for(var o:GUIDE)FIELDS.put(o.key,o);for(var o:DISCOVERY)FIELDS.put(o.key,o);for(var page:OPT) for(var o:page)FIELDS.put(o.key,o);}
+    static {
+        for(var page:OPT)register(page);
+        for(var page:STUDIO)register(page);
+        register(DISCOVERY);
+        register(GUIDE);
+    }
+    private static void register(Opt[] options){
+        for(var opt:options)if(FIELDS.putIfAbsent(opt.key,opt)!=null)
+            throw new IllegalStateException("Duplicate control: "+opt.key);
+    }
     private final Map<String,String> values=new LinkedHashMap<>();
     private Set<String> friends=Set.of();
     public void friends(String text){
@@ -184,18 +200,17 @@ public final class Settings {
     public int changedCount(int page){
         int count=0;
         for(var opt:OPT[page])if(changed(opt))count++;
-        if(page==2&&!friendNames().isEmpty())count++;
-        if(page==6){
+        if(page==PLAYERS&&!friendNames().isEmpty())count++;
+        if(page==WAYPOINTS){
             for(var opt:GUIDE)if(changed(opt))count++;
-            // The master discovery switch already appears on the Waypoints tab.
-            for(int i=1;i<DISCOVERY.length;i++)if(changed(DISCOVERY[i]))count++;
+            for(var opt:DISCOVERY)if(changed(opt))count++;
         }
         return count;
     }
     public void reset(int page){
         for(var opt:OPT[page])reset(opt);
-        if(page==2)friends("");
-        if(page==6){
+        if(page==PLAYERS)friends("");
+        if(page==WAYPOINTS){
             for(var opt:DISCOVERY)reset(opt);
             for(var opt:GUIDE)reset(opt);
         }
@@ -230,7 +245,7 @@ public final class Settings {
         String value=get(field);
         if(value.startsWith("#"))return 0xff000000|Integer.parseInt(value,1,value.length(),16);
         int i=index(SWATCHES,value);
-        int theme=index(OPT[4][0].values,get("theme"));
+        int theme=index(APPEARANCE[0].values,get("theme"));
         return 0xff000000|(i<1?THEMES[theme][slot]:RGB[i]);
     }
     public static Settings read(Path file) {

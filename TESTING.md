@@ -13,9 +13,17 @@ Run these checks on **every version**, including hotfixes. Record the version, G
 
 1. Run `python test.py`. The core suite checks every registered setting for unique choices, numeric order, both directions, wrapping, label formatting, picker capacity and the original default after Reset.
 2. In a disposable world at 960 x 720, compare GUI scales 2 and 3. Resize while a menu is open. Check alignment, readable values and units, hit areas, tooltips, and no overlapping or unreachable controls.
-3. Compare Layout, Navigation and Discovery side by side. Use both arrows, choose a value directly, cancel a choice, and reset. Verify orange text for changes and a disabled Reset at the default. Check that long labels reveal their full text on hover.
+3. Compare General, HUD Studio, Navigation and Discovery side by side. Use both arrows, choose a value directly, cancel a choice, and reset. Verify orange text for changes and a disabled Reset at the default. Check that long labels reveal their full text on hover.
 4. Verify Tab, Enter, Escape, Back, Cancel and Save. Confirm changes from J apply on Save and changes from Y discovery settings save immediately. Reopen to check persistence.
 5. Check keybinds, HUD Studio, waypoint lists and editor, review, sharing and import. Exercise empty, crowded, long-name and error states. Check focused markers with boss bars visible. Update screenshots when layouts change.
+
+## 1.9.0 controls and compatibility
+
+- Check that the Style tab is gone and General has six controls on one page. Open each Studio section and find Bar theme from the main search. Check that the search opens Appearance directly.
+- Verify that Discovery has one master switch alongside its rules. Check both ways into the same screen from Waypoints and Review.
+- In Colors, type an invalid HEX value and press Apply. The editor must stay open. Correct the value, apply once and reopen Colors to verify it. Cancel a later edit and check the previous selection.
+- In Position & size, change scale, cancel and reopen. Check drag placement and the slider controls. Save and reload a preset in a disposable profile.
+- The core suite checks that all 90 existing settings have unique registrations and that old settings and exported presets retain their values.
 
 ## 1.8.0 interface audit
 

@@ -60,17 +60,34 @@ public class CoreTest implements Dial.Canvas {
                 assert area.capacity()>=9&&area.top()+area.footer()+19<=height;
                 assert area.footer()>=46+area.capacity()*UiLayout.ROW+17;
             }
+        assert Settings.PAGES.length==Settings.OPT.length;
+        assert !Arrays.asList(Settings.PAGES).contains("Style");
+        var controls=new HashSet<String>();
+        for(var sections:List.of(Settings.OPT,Settings.STUDIO,new Settings.Opt[][]{Settings.DISCOVERY,Settings.GUIDE}))
+            for(var section:sections)for(var opt:section)assert controls.add(opt.key()):opt.key();
+        assert controls.size()==90;
+        assert controls.equals(Settings.FIELDS.keySet());
         var tabs=new Settings();
         tabs.set("discover","On");tabs.set("beds","Ignore");tabs.set("beacon","Beam");
         tabs.friends("Alex");
-        assert tabs.changedCount(6)==3&&tabs.changedCount(2)==1;
-        tabs.reset(6);
-        assert tabs.changedCount(6)==0&&tabs.changedCount(2)==1;
+        assert tabs.changedCount(Settings.WAYPOINTS)==3&&tabs.changedCount(2)==1;
+        tabs.reset(Settings.WAYPOINTS);
+        assert tabs.changedCount(Settings.WAYPOINTS)==0&&tabs.changedCount(2)==1;
         tabs.reset(2);
         assert tabs.friendNames().isEmpty()&&tabs.changedCount(2)==0;
         var marker=Waypoints.create("Camp","-13","78","-80","#ffaa00",1,true);
         var data=List.of(new Dial.Point(true,"Alex",9,85,-10,0x5577aa,"skin"),new Dial.Point(false,"Trial Chambers",-20,0,-12,-1,"sprite"),marker.point());
         var path=Files.createTempDirectory("wayfinder-test");
+        var oldConfig=path.resolve("previous.json");
+        Files.writeString(oldConfig,"{\"theme\":\"Orchid\",\"background\":\"Subtitle black\",\"opacity\":\"55\",\"scale\":\"125\",\"text\":\"#ABCDEF\",\"offset\":\"-17\"}");
+        var previous=Settings.read(oldConfig);
+        assert previous.is("theme","Orchid")&&previous.is("text","#ABCDEF")&&previous.n("scale")==125;
+        assert previous.n("opacity")==55&&previous.n("offset")==-17&&previous.is("background","Subtitle black");
+        var restored=new Settings().applyStyle(previous.style());
+        for(var section:Settings.STUDIO)for(var opt:section)
+            assert restored.is(opt.key(),previous.get(opt.key()));
+        previous.reset(0);
+        assert previous.n("scale")==125&&previous.is("theme","Orchid");
         var book=new Waypoints.Book(path,"singleplayer","overworld");
         book.change(-1,marker);
         assert new Waypoints.Book(path,"singleplayer","overworld").all().equals(List.of(marker));
@@ -323,7 +340,7 @@ public class CoreTest implements Dial.Canvas {
             Guide.beacon(c,nav,goal,0,64,0,yaw,pitch,70,"",pitch>0?52:0);
         Random rng=new Random(234);
         for(int i=0;i<12000;i++){
-            for(var page:Settings.OPT)for(var o:page)s.set(o.key(),o.values()[rng.nextInt(o.values().length)]);
+            for(var o:Settings.FIELDS.values())s.set(o.key(),o.values()[rng.nextInt(o.values().length)]);
             c.w=(i%2==0?320:853);c.h=(i%2==0?240:480);
             try{Dial.render(s,c,0,64,0,rng.nextDouble()*720-360,data,-1);}
             catch(Throwable t){throw new AssertionError("iteration "+i,t);}

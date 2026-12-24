@@ -18,12 +18,13 @@ TrailStripe keeps directions, players and destinations in a narrow compass bar. 
 | 1.7.1 | Implemented | Expand the waypoint list, scroll through pages and review suggestions with N. Only discover used beds |
 | 1.7.2 | Implemented | Step backward and forward through settings or pick a value directly |
 | 1.8.0 | Implemented | Use consistent controls and previews across the interface and safely cancel HUD adjustments |
+| 1.9.0 | Implemented | Customize the HUD in one place and find every setting without duplicate tabs |
 
 ## Standalone task — interface consistency
 
 **Implemented in 1.8.0.** The audit covered settings, keybinds, HUD Studio, discovery, waypoints, imports, sharing and confirmations. The menus now share selection controls, waypoint previews and feedback. HUD positioning and sizing use Apply and Cancel. Changes made from the waypoint list still save immediately.
 
-Compare the [previous settings](https://github.com/Halloplayer/TrailStripe/blob/v1.7.2/docs/layout.png) and [previous chat preview](https://github.com/Halloplayer/TrailStripe/blob/v1.7.2/docs/shared.png) with the [updated settings](docs/layout.png) and [updated preview](docs/shared.png). Repeat the [interface checks](TESTING.md#interface-consistency-on-every-release) for every later release.
+Compare the [previous settings](https://github.com/Halloplayer/TrailStripe/blob/v1.7.2/docs/layout.png) and [previous chat preview](https://github.com/Halloplayer/TrailStripe/blob/v1.7.2/docs/shared.png) with the [1.8.0 settings](https://github.com/Halloplayer/TrailStripe/blob/v1.8.0/docs/layout.png) and [updated preview](docs/shared.png). Repeat the [interface checks](TESTING.md#interface-consistency-on-every-release) for every later release.
 
 ## Design rules
 
