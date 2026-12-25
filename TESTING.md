@@ -17,6 +17,10 @@ Run these checks on **every version**, including hotfixes. Record the version, G
 4. Verify Tab, Enter, Escape, Back, Cancel and Save. Confirm changes from J apply on Save and changes from Y discovery settings save immediately. Reopen to check persistence.
 5. Check keybinds, HUD Studio, waypoint lists and editor, review, sharing and import. Exercise empty, crowded, long-name and error states. Check focused markers with boss bars visible. Update screenshots when layouts change.
 
+## 1.10.2 suggestion review
+
+On Minecraft 1.21.4 at 960 × 720, GUI scales 2 and 3 passed the N shortcut, Save & Hide, queue removal, widget bounds and Show checks. The core suite checks hidden waypoint persistence and prompt placement with top and bottom anchors and different boss bar heights.
+
 ## 1.10.1 hosted markers and hotfixes
 
 Two local Minecraft 1.21.4 clients on Fabric Loader 0.20.1 passed the host and guest checks more than 3,600 blocks apart on loopback. The guest received the host marker while only its own player was loaded, then opted out and cleared the remote list. At 960 × 720, Players and Keybinds passed bounds checks at scales 2 and 3. The host cycled Priority, Nearest and Newest at scale 2. A separate Windows test checked English and Russian key translations. Other Minecraft versions were compiled but not played.

@@ -261,6 +261,15 @@ public class CoreTest implements Dial.Canvas {
         BossBars.begin(gui);BossBars.record(gui,12);BossBars.record(gui,31);
         int end=BossBars.consume(gui);
         assert end==36&&BossBars.consume(gui)==0;
+        var promptSettings=new Settings();
+        for(String anchor:List.of("Top","Bottom"))for(int bosses:new int[]{0,17,36,55}){
+            promptSettings.set("anchor",anchor);
+            int promptY=UiLayout.suggestionY(promptSettings,320,240,bosses);
+            assert promptY>=bosses+5&&promptY<=140;
+            var bounds=Dial.frame(promptSettings,320,240);
+            int barY=BossBars.place(promptSettings,bounds,240,1f,bosses);
+            assert promptY+12<=barY||promptY>=barY+bounds.height()+2;
+        }
         BossBars.begin(gui);BossBars.record(gui,12);assert BossBars.consume(new Object())==0;
         for(float scale:new float[]{.5f,.8f,1f,1.5f,2f}){
             var box=Dial.frame(layout,320,240);
@@ -330,6 +339,13 @@ public class CoreTest implements Dial.Canvas {
         sites.block(rules,siteBook,"minecraft:bell",55,66,33);
         sites.block(rules,siteBook,"minecraft:trial_spawner",77,66,33);
         assert sites.pending.size()==3;
+        var reviewBook=new Waypoints.Book(path,"hidden-review","minecraft:overworld");
+        var suggestion=new Waypoints.Mark("Ruined Portal",17,60,21,0xc088ff,5,true);
+        assert suggestion.forReview(false).visible();
+        reviewBook.change(-1,suggestion.forReview(true));
+        var reloadedReview=new Waypoints.Book(path,"hidden-review","minecraft:overworld");
+        assert reloadedReview.all().getFirst().equals(suggestion.toggle())&&reloadedReview.points().isEmpty();
+        assert reloadedReview.all().getFirst().toggle().equals(suggestion);
         var known=new Waypoints.Book(path,"repeats","minecraft:overworld");
         known.change(-1,new Waypoints.Mark("Trial Chambers #2",20,-32,41,123,6,false));
         known.change(-1,new Waypoints.Mark("Home exit",100,70,100,123,0,true));

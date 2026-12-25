@@ -82,6 +82,7 @@ public final class Waypoints {
             if(rgb<0||rgb>0xffffff||icon<0||icon>=ICONS.length)throw new IllegalArgumentException("Invalid icon or color");
         }
         public String xyz(){return x+", "+(y==null?"—":y)+", "+z;}
+        public Mark forReview(boolean hide){return visible!=hide?this:toggle();}
         public Mark toggle(){return new Mark(name,x,y,z,rgb,icon,!visible,false,deathTime,group,expiresAt);}
         public Mark focus(boolean selected){return new Mark(name,x,y,z,rgb,icon,visible||selected,selected,deathTime,group,expiresAt);}
         public Mark project(String source){

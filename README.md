@@ -1,4 +1,4 @@
-# TrailStripe 1.10.1
+# TrailStripe 1.10.2
 
 This standalone client mod supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
@@ -29,7 +29,7 @@ Press **Y → Review → Discovery settings**. Discovery starts off. Turn it on 
 | Rule | Result |
 | --- | --- |
 | Ignore | Skip this category. |
-| Suggest | Queue a location under Y → Review. Choose Save waypoint or Dismiss. This is the default rule. |
+| Suggest | Queue a location under Y → Review. Choose Save waypoint, Save & Hide or Dismiss. Save & Hide keeps the location off the compass until you select Show. This is the default rule. |
 | Auto-save | Add it directly to the Discovered group. The compass keeps its current focus. |
 
 ![Discovery controls](docs/discovery.png)
@@ -53,7 +53,7 @@ Beds are suggested or saved only after you sleep in one or Minecraft confirms th
 
 ## Review suggestions
 
-When a suggestion appears, press **N** within eight seconds to review that location. The shortcut follows the newest suggestion. If the prompt disappears, open **Y → Review** for the queue. Rebind or clear **Review suggestion** under **J → Keybinds**.
+When a suggestion appears in the upper left, press **N** within eight seconds to review that location. The shortcut follows the newest suggestion. If the prompt disappears, open **Y → Review** for the queue. Rebind or clear **Review suggestion** under **J → Keybinds**.
 
 The Review button shows the number of pending locations. Each preview displays the waypoint icon, color, name and coordinates. Choosing Save waypoint or Dismiss advances the queue. A confirmation beneath the preview names the location you just handled.
 

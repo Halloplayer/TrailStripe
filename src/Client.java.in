@@ -426,7 +426,8 @@ public final class Client implements Wayfinder.Bridge {
         if(openScreen!=null&&config.on(openScreen instanceof @chatClass@?"hideChat":openScreen instanceof @containerClass@?"hideInv":"hideMenus"))return;
         if(openScreen==null&&config.on("discover")&&finds.recentIndex(System.nanoTime())>=0){
             var canvas=new Surface(gui,mc);
-            int width=canvas.measure(prompt),x=(canvas.width()-width)/2,y=canvas.height()-(noticeTicks>0?89:73);
+            int width=canvas.measure(prompt),x=8;
+            int y=UiLayout.suggestionY(config,canvas.width(),canvas.height(),BossBars.peek(gui));
             canvas.rect(x-3,y-2,width+6,12,0xd0101520);
             canvas.text(prompt,x,y,0xffffd66b,true);
         }

@@ -20,7 +20,7 @@
             if(cursor>=count())return null;
             return files?preview.rows().get(cursor):new WaypointFiles.Row(inbox.pending.get(cursor),store.dimension,"");
         }
-        void advance(boolean save){
+        void advance(boolean save,boolean hide){
             var row=current();
             if(row==null||book!=store||(files&&task!=null))return;
             if(files&&!input.getValue().equals(path)){error="Preview the new path first";return;}
@@ -29,10 +29,10 @@
                 if(!row.dim().equals(store.dimension)||store.duplicate(row.mark()))return;
                 try{
                     if(files)store.importOne(row.mark());
-                    else store.change(-1,row.mark());
+                    else store.change(-1,row.mark().forReview(hide));
                 }catch(java.io.IOException ex){error="Cannot save waypoint or backup";return;}
             }
-            status=(save?(files?"Imported ":"Saved "):files?"Skipped ":"Dismissed ")+row.mark().name();
+            status=(save?(files?"Imported ":hide?"Saved and hidden ":"Saved "):files?"Skipped ":"Dismissed ")+row.mark().name();
             if(files)cursor=(cursor+1)%count();else inbox.pending.remove(cursor);
             init();
         }
@@ -83,9 +83,19 @@
             }
             if(count()==0)return;
             var row=current();
-            if(!store.duplicate(row.mark())&&row.dim().equals(store.dimension))
-                btn(0,145,files&&count()==1?block:half,19,files?"Import one":"Save waypoint",files?"Back up this list and add one waypoint.":"",()->advance(true));
-            if(!files||count()>1)btn(half+4,145,half,19,files?"Skip":"Dismiss","",()->advance(false));
+            boolean canSave=!store.duplicate(row.mark())&&row.dim().equals(store.dimension);
+            if(files){
+                if(canSave)btn(0,145,count()==1?block:half,19,"Import one","Back up this list and add one waypoint.",()->advance(true,false));
+                if(count()>1)btn(half+4,145,half,19,"Skip","",()->advance(false,false));
+            }else{
+                int third=(block-8)/3;
+                if(canSave){
+                    btn(0,145,third,19,"Save waypoint","Save and show on the compass.",()->advance(true,false));
+                    btn(third+4,145,third,19,"Save & Hide","Save without showing on the compass. Use Show in Waypoints to reveal it.",()->advance(true,true));
+                }
+                int leftX=canSave?2*third+8:0;
+                btn(leftX,145,block-leftX,19,"Dismiss","Skip this suggestion without saving.",()->advance(false,false));
+            }
             if(count()<2)return;
             btn(0,168,65,18,"Previous","",()->{cursor=Math.floorMod(cursor-1,count());init();});
             btn(block-65,168,65,18,"Next","",()->{cursor=(cursor+1)%count();init();});

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.2
+
+- Move the discovery prompt to the upper left, away from Minecraft’s action bar. Account for the compass and active raid or boss bars.
+- Choose Save & Hide when reviewing a suggested waypoint to keep it in your list without showing it on the compass. Use Show to bring it back.
+
 ## 1.10.1
 
 - Add Share markers for long-distance tracking between TrailStripe players in hosted worlds. Enabled by default. The host can disable the relay and guests can opt out under Players. Install the update on both ends.

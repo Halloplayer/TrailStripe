@@ -14,6 +14,19 @@ public final class UiLayout {
         int tabs=top+preview;
         return new Panel(columns,width,pitch,top,tabs,tabs+22+rows*pitch);
     }
+    /** Use the upper left, clear of the action bar, hotbar and upper-right toasts. */
+    public static int suggestionY(Settings s,int width,int height,int bossEnd){
+        int y=Math.max(8,bossEnd+7);
+        if(s.on("enabled")){
+            float scale=s.n("scale")/100f;
+            int h=(int)(height/scale);
+            var box=Dial.frame(s,(int)(width/scale),h);
+            int top=BossBars.place(s,box,h,scale,bossEnd);
+            int bottom=(int)Math.ceil((top+box.height())*scale);
+            if(y+14>top*scale&&y-6<bottom)y=bottom+7;
+        }
+        return Math.clamp(y,4,Math.max(4,height-100));
+    }
     public record ListArea(int capacity,int footer,int top){}
     public static ListArea waypoints(int h){
         int capacity=Math.max(1,(h-90)/ROW);
