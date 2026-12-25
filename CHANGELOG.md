@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.3
+
+- Detect visits inside individual generated structure pieces. Walking through the empty space between rooms or buildings no longer counts.
+- Map destinations now requires opting in, including on upgrade. Inventory maps still show compass markers without suggesting or saving unvisited locations.
+
 ## 1.10.2
 
 - Move the discovery prompt to the upper left, away from Minecraft’s action bar. Account for the compass and active raid or boss bars.

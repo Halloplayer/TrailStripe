@@ -66,8 +66,9 @@ public final class Settings {
             rule("beds","Beds","Sleep in a bed or set your spawn there."),
             rule("portals","Portals","Enter or aim at a Nether or End portal."),
             rule("stones","Lodestones","Aim at a lodestone."),
-            on("explore","Visited structures","Detect structures you enter in local worlds. Only checks loaded chunks."),
-            on("mapDiscovery","Map destinations","Use supported markers from your selected map source."),
+            on("explore","Visited structures","Enter a generated structure piece in a local world. Empty gaps between rooms do not count."),
+            // The old mapDiscovery flag defaulted to On and was written even when untouched.
+            o("mapSuggestions","Map destinations","Allow maps to suggest or auto-save places before you visit. Compass markers are independent.","Off|On"),
             rule("bells","Bells","Aim at a bell to mark a meeting point, including on servers."),
             rule("spawners","Spawners","Aim at a monster or trial spawner.")
         ));
@@ -297,8 +298,7 @@ public final class Settings {
             // Older profiles used one rule for the six explorer-map destinations.
             if(obj.has("structures")&&obj.get("structures").isJsonPrimitive()){
                 String legacy=obj.get("structures").getAsString();
-                if(legacy.equals("Ignore"))s.set("mapDiscovery","Off");
-                else for(String key:List.of("villages","mansions","monuments","chambers","jungleTemples","huts"))s.set(key,legacy);
+                if(!legacy.equals("Ignore"))for(String key:List.of("villages","mansions","monuments","chambers","jungleTemples","huts"))s.set(key,legacy);
             }
             for(var e:obj.entrySet())if(e.getValue().isJsonPrimitive())s.set(e.getKey(),e.getValue().getAsString());
         }catch(Exception e){System.err.println("[TrailStripe] Using defaults. "+e);}

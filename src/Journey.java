@@ -127,7 +127,7 @@ public final class Journey {
                 offer(s.get("portals"),book,new Mark(kind.startsWith("end")?"End portal":"Nether portal",bx,by,bz,0xc088ff,5,true));
         }
         public void structure(Settings s,Book book,String id,double px,double pz){
-            if(!s.on("mapDiscovery")||Math.abs(px)>30000000||Math.abs(pz)>30000000||!Double.isFinite(px+pz))return;
+            if(!s.on("mapSuggestions")||Math.abs(px)>30000000||Math.abs(pz)>30000000||!Double.isFinite(px+pz))return;
             site(s,book,id,(int)Math.floor(px),null,(int)Math.floor(pz));
         }
         public void visit(Settings s,Book book,String id,int bx,int by,int bz){

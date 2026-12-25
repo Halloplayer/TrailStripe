@@ -1,4 +1,4 @@
-# TrailStripe 1.10.2
+# TrailStripe 1.10.3
 
 This standalone client mod supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
@@ -38,7 +38,7 @@ Press **Y → Review → Discovery settings**. Discovery starts off. Turn it on 
 
 Beds are suggested or saved only after you sleep in one or Minecraft confirms that using it set your spawn. Servers that suppress the standard spawn confirmation may require sleeping. Aim at a bell, lodestone, portal or spawner to mark it. A bell gets its own waypoint because players can place one anywhere.
 
-**Visited structures** works in singleplayer and for the player hosting a LAN world. Every ten ticks during play, TrailStripe checks whether your feet are inside a structure’s bounding box and marks its center. Both your chunk and the structure’s starting chunk must already be loaded. A center can be underground or inside a wall. Use it as a navigation reference.
+**Visited structures** works in singleplayer and for the player hosting a LAN world. Every ten ticks during play, TrailStripe checks whether your feet are inside an individual generated piece, such as a room or path. It marks the structure center only after entry. Both your chunk and the structure’s starting chunk must already be loaded. A center can be underground or inside a wall. Use it as a navigation reference.
 
 | Area | Individual rules |
 | --- | --- |
@@ -47,7 +47,7 @@ Beds are suggested or saved only after you sleep in one or Minecraft confirms th
 | Coast and ocean | Ocean Monument, Shipwreck, Ocean Ruins, Buried Treasure |
 | Nether and End | Nether Fortress, Bastion Remnant, Nether Fossil, End City |
 
-**Map destinations** also works on remote servers, where TrailStripe cannot check structure boundaries. It uses markers from your configured map source, including village, mansion, monument, trial chamber, jungle temple, swamp hut and red X treasure markers. Map and visit detections share the rule for that structure type. Check the map in its home dimension.
+**Map destinations** starts off, including on upgrade. Turn it on to allow suggestions and automatic saves from maps before visiting. Ordinary map icons on the compass are independent. This option also works on remote servers, where TrailStripe cannot check structure boundaries. It uses markers from your configured map source, including village, mansion, monument, trial chamber, jungle temple, swamp hut and red X treasure markers. Map and visit detections share the rule for that structure type. Check the map in its home dimension.
 
 **Travel ETA** is on by default under J → Waypoints. Focus a waypoint with Y. The label shows estimated time from recent closing speed when it fits. The estimate clears when you stop or move away and resets after a large jump, a target change or a dimension change. It cannot predict detours.
 

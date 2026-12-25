@@ -302,7 +302,7 @@ public class CoreTest implements Dial.Canvas {
         var migrated=Settings.read(legacyFile);
         assert migrated.is("villages","Auto-save")&&migrated.is("huts","Auto-save")&&migrated.is("mines","Suggest");
         Files.writeString(legacyFile,"{\"structures\":\"Ignore\"}");
-        assert !Settings.read(legacyFile).on("mapDiscovery");
+        assert !Settings.read(legacyFile).on("mapSuggestions");
         var siteBook=new Waypoints.Book(path,"exploration","minecraft:overworld");
         var rules=new Settings();
         var sites=new Journey.Discoveries();
@@ -330,11 +330,18 @@ public class CoreTest implements Dial.Canvas {
         rules.set("villages","Suggest");
         rules.set("explore","Off");
         sites.visit(rules,siteBook,"minecraft:village_plains",11,72,22);
+        assert !rules.on("mapSuggestions");
+        sites.structure(rules,siteBook,"minecraft:village_plains",11,22);
+        assert sites.pending.isEmpty();
+        Files.writeString(legacyFile,"{\"mapDiscovery\":\"On\"}");
+        assert !Settings.read(legacyFile).on("mapSuggestions");
+        rules.set("mapSuggestions","On");
+        assert rules.save(legacyFile)&&Settings.read(legacyFile).on("mapSuggestions");
         sites.structure(rules,siteBook,"other:village_plains",11,22);
         assert sites.pending.isEmpty();
         sites.structure(rules,siteBook,"minecraft:village_plains",11,22);
         assert sites.pending.size()==1&&sites.pending.getFirst().y()==null;
-        rules.set("mapDiscovery","Off");
+        rules.set("mapSuggestions","Off");
         sites.structure(rules,siteBook,"minecraft:village_taiga",55,22);
         sites.block(rules,siteBook,"minecraft:bell",55,66,33);
         sites.block(rules,siteBook,"minecraft:trial_spawner",77,66,33);
@@ -353,6 +360,7 @@ public class CoreTest implements Dial.Canvas {
         var detect=new Settings();
         detect.set("discover","On");
         repeat.visit(detect,known,"minecraft:trial_chambers",22,-31,39);
+        detect.set("mapSuggestions","On");
         repeat.structure(detect,known,"minecraft:trial_chambers",20,41);
         repeat.block(detect,known,"minecraft:nether_portal",102,71,99);
         assert repeat.pending.isEmpty();
@@ -382,6 +390,7 @@ public class CoreTest implements Dial.Canvas {
         pref.set("stones","Ignore");inbox.block(pref,places,"minecraft:lodestone",20,64,0);
         assert inbox.pending.isEmpty();
         inbox.radius=1;inbox.slept(4,64,0);inbox.checkBed(pref,places);
+        pref.set("mapSuggestions","On");
         inbox.structure(pref,places,"minecraft:monument",82,-48);assert inbox.pending.size()==2;
         inbox.suggest(100);
         assert inbox.recentIndex(101)==1;

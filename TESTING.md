@@ -17,6 +17,10 @@ Run these checks on **every version**, including hotfixes. Record the version, G
 4. Verify Tab, Enter, Escape, Back, Cancel and Save. Confirm changes from J apply on Save and changes from Y discovery settings save immediately. Reopen to check persistence.
 5. Check keybinds, HUD Studio, waypoint lists and editor, review, sharing and import. Exercise empty, crowded, long-name and error states. Check focused markers with boss bars visible. Update screenshots when layouts change.
 
+## 1.10.3 structure entry
+
+In a disposable Minecraft 1.21.4 world at 960 × 720, GUI scale 3, seed 32, the test kept the generated trial chamber and sample chunks loaded. The gap at (-445, -23, -227) inside the overall structure bounds returned no visit. The room at (-455, -23, -217) returned a Trial Chambers suggestion. No extra chunks are loaded by the shipped detector. Other structures were not individually tested in-game. Core tests cover opt-in map suggestions and migration from the old default.
+
 ## 1.10.2 suggestion review
 
 On Minecraft 1.21.4 at 960 × 720, GUI scales 2 and 3 passed the N shortcut, Save & Hide, queue removal, widget bounds and Show checks. The core suite checks hidden waypoint persistence and prompt placement with top and bottom anchors and different boss bar heights.

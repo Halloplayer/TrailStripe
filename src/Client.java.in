@@ -174,6 +174,12 @@ public final class Client implements Wayfinder.Bridge {
                     if(start==null||!(@validStart@))continue;
                     var bounds=start.@box@();
                     if(!bounds.@inside@(feet))continue;
+                    // The overall box spans gaps between buildings and tunnels.
+                    boolean entered=false;
+                    for(var piece:start.@pieces@()){
+                        if(piece.@pieceBox@().@inside@(feet)){entered=true;break;}
+                    }
+                    if(!entered)continue;
                     var id=@structureId@;
                     var pos=bounds.@center@();
                     if(id!=null)results.add(new Visit(id.toString(),@xyz@));
@@ -211,7 +217,7 @@ public final class Client implements Wayfinder.Bridge {
             var pos=@feet@;
             finds.block(config,book,@blockName@,@xyz@);
         }
-        if(config.on("mapDiscovery")&&levelRef==mc.level)for(var point:maps){
+        if(config.on("mapSuggestions")&&levelRef==mc.level)for(var point:maps){
             var deco=(Entry)point.icon();
             finds.structure(config,book,deco.type().getRegisteredName(),deco.x(),deco.z());
         }

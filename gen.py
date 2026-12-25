@@ -147,12 +147,12 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;''',
  if i<8:
   attr.update(localWorld="server.method_3847(dim)",chunks="world.method_14178()",
     loaded="method_21730",refs="method_12179",startFor="method_12181",validStart="start.method_16657()",
-    box="method_14969",inside="method_14662",center="method_22874",
+    pieces="method_14963",pieceBox="method_14935",box="method_14969",inside="method_14662",center="method_22874",
     structureId="world.method_30349().method_30530(net.minecraft.class_7924.field_41246).method_10221(ref.getKey())")
  else:
   attr.update(localWorld="server.getLevel(dim)",chunks="world.getChunkSource()",
     loaded="getChunkNow",refs="getAllReferences",startFor="getStartForStructure",validStart="!start.getPieces().isEmpty()",
-    box="getBoundingBox",inside="isInside",center="getCenter",
+    pieces="getPieces",pieceBox="getBoundingBox",box="getBoundingBox",inside="isInside",center="getCenter",
     structureId="world.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getKey(ref.getKey())")
  if i<8:
   attr.update(payload='class_8710',channel='class_8710.class_9154',identifier='class_2960.method_60655',
