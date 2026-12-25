@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.1
+
+- Add Share markers for long-distance tracking between TrailStripe players in hosted worlds. Enabled by default. The host can disable the relay and guests can opt out under Players. Install the update on both ends.
+- Show printable key labels using the active Windows keyboard layout in Keybinds and review prompts. Correct default shortcut codes on Minecraft 26.3 and later.
+- Open Waypoints in Priority order with focused, visible and hidden waypoints grouped in that order. Cycle to Nearest and Newest.
+- Use the Merge within distance to suppress portal and structure rediscovery, including renamed and hidden waypoints. Clear matching pending suggestions when a waypoint is saved.
+
 ## 1.10.0
 
 - Set Ignore, Suggest or Auto-save separately for 21 structure types, bells and spawners. Discovery remains off by default.

@@ -1,4 +1,4 @@
-# TrailStripe 1.10.0
+# TrailStripe 1.10.1
 
 This standalone client mod supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
@@ -34,7 +34,7 @@ Press **Y → Review → Discovery settings**. Discovery starts off. Turn it on 
 
 ![Discovery controls](docs/discovery.png)
 
-**Merge within** defaults to 5 blocks along each axis and ranges from 0 to 32. Repeat sightings of the same kind are suppressed. Up to 64 suggestions and the last 256 observations are kept in memory for the current dimension visit. Changing dimensions or disconnecting clears these and any dismissals. Saved waypoints remain.
+**Merge within** defaults to 5 blocks along each axis and ranges from 0 to 32. A saved waypoint within that distance blocks portal and structure suggestions and automatic saves even when renamed or hidden. An omitted Y matches any height. Death markers do not count. Up to 64 suggestions and the last 256 observations are kept in memory for the current dimension visit. Changing dimensions or disconnecting clears these and any dismissals. Saved waypoints remain.
 
 Beds are suggested or saved only after you sleep in one or Minecraft confirms that using it set your spawn. Servers that suppress the standard spawn confirmation may require sleeping. Aim at a bell, lodestone, portal or spawner to mark it. A bell gets its own waypoint because players can place one anywhere.
 
@@ -90,7 +90,7 @@ Choose **Apply** to review your edits, then **Back to settings → Save & close*
 
 ![HUD Studio in Minecraft](docs/studio.png)
 
-**Profiles** start global. In a world, click **Profile** to make a local copy for this save or server across all dimensions. The profile name appears above the settings tabs. Switching back to Global restores the global draft. Save & close removes the local override. Profile files use opaque names in config/trailstripe-profiles. Keybinds stay global. Waypoint lists keep their own world and dimension storage.
+**Profiles** start global. In a world, click **Profile** to make a local copy for this save or server across all dimensions. The profile name appears above the settings tabs. Switching back to Global restores the global draft. Save & close removes the local override. Profile files use opaque names in config/trailstripe-profiles. Keybinds stay global. On Windows, printable key labels in TrailStripe follow the active keyboard layout. Switching layouts keeps the same physical shortcuts. Waypoint lists keep their own world and dimension storage.
 
 **Presets** use eight local slots under config/trailstripe-presets. Click Slot to choose a number directly or use the arrows. Save style writes to an empty slot immediately. For an occupied slot, choose Replace to confirm. Load style and Import clipboard update the preview. Export to clipboard copies the visual style only. Friends, keybinds, locations, server addresses and player visibility filters stay private.
 
@@ -107,7 +107,11 @@ Choose **Apply** to review your edits, then **Back to settings → Save & close*
 
 ## Player visibility
 
-**J → Players → Range** defaults to **No Limit**. Reset restores this value. Older Loaded settings migrate automatically and existing numeric limits are preserved. When hosting an integrated world, the host can track guests in the same dimension beyond client entity range. No coordinates are sent to other clients. When joining another server, only positions supplied to the client are available.
+**J → Players → Range** defaults to **No Limit**. Reset restores this value. Older Loaded settings migrate automatically and existing numeric limits are preserved. The host of an integrated world can track guests in the same dimension beyond normal entity range.
+
+**Share markers** is on by default. When you host, TrailStripe sends the names, UUIDs, positions, team colors, team relationship and sneaking state of participating players to other participating guests in that dimension twice per second. Turn it off on the host to stop the relay for everyone. Turn it off as a guest to stop sending your participation flag and receiving distant markers. The host still knows the positions of all players. Ordinary nearby player tracking is unchanged.
+
+Install 1.10.1 or later on the host and each participating guest. Invisible players, spectators and dead players are excluded from broadcasts. Friends, Team, Range and Hide sneaking filter what you see locally. They do not control what other players receive. On a dedicated or unmodified server, only the usual tracked players are available.
 
 **Hide sneaking** defaults to **Off**. Turn it on to hide crouching players. Saved preferences are preserved. Invisible players and spectators stay hidden. Team, Friends, crowding, off-screen behavior and Max players still apply.
 
@@ -115,7 +119,7 @@ Choose **Apply** to review your edits, then **Back to settings → Save & close*
 
 **Organize locations with Y.** In the editor, enter a group name or use the arrows to cycle between Bases, Farms, Villages, Portals and existing custom groups. Use **All groups** to cycle filters. With a group selected, **Hide group** or **Show group** changes visibility for all members, including those outside the search results. Hiding a focused location clears its focus.
 
-Type a name, group, icon or coordinate and press Enter or click **Find**. Clear the field and click **Find** to reset the search. Toggle **Newest** to see the nearest places first. The dimension button browses other dimensions in the same world or server. Visit a dimension to create, import or edit its locations.
+Type a name, group, icon or coordinate and press Enter or click **Find**. Clear the field and click **Find** to reset the search. **Priority** puts the focused waypoint first, followed by visible and then hidden waypoints. Within each group, newer entries come first. Click to cycle through **Nearest**, **Newest** and **Priority**. The dimension button browses other dimensions in the same world or server. Visit a dimension to create, import or edit its locations.
 
 The list adapts to your GUI scale. Scroll over the rows to change pages, or click **Previous** and **Next**. On narrow screens, hover over **Focus** or **Share** to read the full name, coordinates and group.
 

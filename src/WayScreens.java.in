@@ -106,7 +106,7 @@ public abstract static class WayScreen extends Screen {
         }
         private String folder,query="";
         private EditBox search;
-        private boolean nearest;
+        private Waypoints.Book.Order order=Waypoints.Book.Order.PRIORITY;
         private List<Integer> hits=List.of();
         private final Waypoints.Book home;
         public Manager(Screen parent,Waypoints.Book data){super(parent,data,"Waypoints");home=data;}
@@ -142,7 +142,7 @@ public abstract static class WayScreen extends Screen {
             var mc=Minecraft.getInstance();
             var me=mc.player;
             boolean local=store==book&&me!=null;
-            hits=store.filtered(query,folder,nearest&&local,local?me.getX():0,local?me.getY():0,local?me.getZ():0);
+            hits=store.filtered(query,folder,local?order:Waypoints.Book.Order.PRIORITY,local?me.getX():0,local?me.getY():0,local?me.getZ():0);
             page=Math.clamp(page,0,pages()-1);
             if(local){
                 btn(0,0,45,19,"+ New","Create a waypoint.",()->@show@(new Editor(this,store,-1)));
@@ -161,7 +161,7 @@ public abstract static class WayScreen extends Screen {
                 int pos=folder==null?0:options.indexOf(folder)+1;
                 folder=pos==options.size()?null:options.get(pos);refresh();
             });
-            if(local)btn(block-67,23,67,19,nearest?"Nearest":"Newest","Switch between distance and saved order.",()->{nearest=!nearest;refresh();});
+            if(local)btn(block-67,23,67,19,order.label,"Priority puts focused waypoints first, then visible, then hidden. Click to sort by "+order.next().label+".",()->{order=order.next();refresh();});
             if(local&&(guide.recovering()||store.latestDeath()!=null))
                 btn(block-96,footer-18,96,16,guide.recovering()?"End recovery":"Last death","Toggle guidance to your last visible death.",()->{
                     if(store!=book)return;
@@ -182,7 +182,7 @@ public abstract static class WayScreen extends Screen {
                 if(local){
                     btn(block-165,y,48,15,entry.focused()?"Unfocus":"Focus",entry.name()+"  /  "+entry.xyz()+"  "+entry.group(),()->{
                         if(store!=book)return;
-                        try{store.focus(index);endRecovery();init();}catch(java.io.IOException e){error="Cannot save focus.";}
+                        try{store.focus(index);endRecovery();if(order==Waypoints.Book.Order.PRIORITY)page=0;init();}catch(java.io.IOException e){error="Cannot save focus.";}
                     });
                     btn(block-115,y,35,15,entry.visible()?"Hide":"Show","Change compass visibility.",()->{
                         if(saveToDisk(index,entry.toggle()))init();
@@ -273,7 +273,7 @@ public abstract static class WayScreen extends Screen {
                         if(!shown.equals(parseCurrent())){inspect();return;}
                         if(store.duplicate(shown.mark())){error="Already saved.";return;}
                         if(saveToDisk(-1,shown.mark())){
-                            manager.folder=null;manager.search.setValue("");manager.page=0;manager.nearest=false;onClose();
+                            manager.folder=null;manager.search.setValue("");manager.page=0;manager.order=Waypoints.Book.Order.PRIORITY;onClose();
                         }
                     });
                 }

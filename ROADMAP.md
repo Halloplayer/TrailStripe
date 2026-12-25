@@ -4,7 +4,7 @@ TrailStripe keeps directions, players and destinations in a narrow compass bar. 
 
 ## Next task — publish on CurseForge and Modrinth
 
-**Priority 1, before the next feature release.** Start with the [verified 1.9.0 release](https://github.com/Halloplayer/TrailStripe/releases/tag/v1.9.0).
+**Priority 1.** Use the [1.10.1 release](https://github.com/Halloplayer/TrailStripe/releases/tag/v1.10.1) after verifying the checksums.
 
 - [ ] Confirm the distribution license and project ownership for both listings.
 - [ ] Prepare the description, [icon](resources/assets/trailstripe/icon.png), [screenshots](docs), installation steps and links to the source and issue tracker.
@@ -13,7 +13,7 @@ TrailStripe keeps directions, players and destinations in a narrow compass bar. 
 - [ ] Verify both public downloads against the GitHub release checksums and test installation in a clean Fabric profile.
 - [ ] Add both verified listing links to the README.
 
-Use the same tested client-side Fabric JAR for both platforms. List Fabric API as required and Mod Menu as optional. Match the Minecraft versions to the [release metadata](https://github.com/Halloplayer/TrailStripe/blob/v1.9.0/resources/fabric.mod.json).
+Use the same tested client-side Fabric JAR for both platforms. List Fabric API as required and Mod Menu as optional. Match the Minecraft versions to the [release metadata](https://github.com/Halloplayer/TrailStripe/blob/v1.10.1/resources/fabric.mod.json).
 
 ## Release plan
 
@@ -31,6 +31,7 @@ Use the same tested client-side Fabric JAR for both platforms. List Fabric API a
 | 1.7.1 | Implemented | Expand the waypoint list, scroll through pages and review suggestions with N. Only discover used beds |
 | 1.7.2 | Implemented | Step backward and forward through settings or pick a value directly |
 | 1.8.0 | Implemented | Use consistent controls and previews across the interface and safely cancel HUD adjustments |
+| 1.10.1 | Implemented | See distant players in hosted worlds, sort by priority, and avoid repeat discoveries |
 | 1.10.0 | Implemented | Discover visited structures with individual waypoint rules |
 | 1.9.0 | Implemented | Customize the HUD in one place and find every setting without duplicate tabs |
 

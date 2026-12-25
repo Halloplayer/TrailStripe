@@ -1,0 +1,69 @@
+    record JoinMarkers(boolean enabled) implements @payload@ {
+        static final @channel@<JoinMarkers> ID=new @channel@<>(@identifier@("trailstripe","join_markers_v1"));
+        public @channel@<JoinMarkers> @packetType@(){return ID;}
+    }
+    record Markers(PlayerSync.Frame frame) implements @payload@ {
+        static final @channel@<Markers> ID=new @channel@<>(@identifier@("trailstripe","markers_v1"));
+        public @channel@<Markers> @packetType@(){return ID;}
+    }
+    // Accessed only from Fabric's server-thread callbacks. New players must join again after respawn.
+    static final Set<Object> subscribed=Collections.newSetFromMap(new WeakHashMap<>());
+    static volatile boolean relay;
+    static PlayerSync.Received received;
+    static Object joinedLevel;
+    static boolean participating,requested;
+    static int retry;
+    static void registerMarkers(){
+        PayloadTypeRegistry.@c2s@().register(JoinMarkers.ID,new @codec@<io.netty.buffer.ByteBuf,JoinMarkers>(){
+            public JoinMarkers decode(io.netty.buffer.ByteBuf b){return new JoinMarkers(b.readBoolean());}
+            public void encode(io.netty.buffer.ByteBuf b,JoinMarkers packet){b.writeBoolean(packet.enabled());}
+        });
+        PayloadTypeRegistry.@s2c@().register(Markers.ID,new @codec@<io.netty.buffer.ByteBuf,Markers>(){
+            public Markers decode(io.netty.buffer.ByteBuf b){return new Markers(PlayerSync.Frame.read(b));}
+            public void encode(io.netty.buffer.ByteBuf b,Markers packet){packet.frame().write(b);}
+        });
+        ServerPlayNetworking.registerGlobalReceiver(JoinMarkers.ID,(packet,ctx)->{
+            if(packet.enabled())subscribed.add(ctx.player());
+            else subscribed.remove(ctx.player());
+        });
+        ClientPlayNetworking.registerGlobalReceiver(Markers.ID,(packet,ctx)->{
+            var mc=ctx.client();
+            if(participating&&mc.level!=null&&mc.level==joinedLevel&&mc.getSingleplayerServer()==null
+                &&packet.frame().dimension().equals(@dimension@))
+                received=new PlayerSync.Received(mc.level,packet.frame(),System.nanoTime());
+        });
+    }
+    static void syncMarkers(Minecraft mc){
+        relay=mc.getSingleplayerServer()!=null&&config.on("sharePlayers");
+        if(mc.level!=joinedLevel||mc.player==null){
+            joinedLevel=mc.level;received=null;participating=false;retry=0;
+        }
+        if(mc.level==null||mc.player==null||mc.getSingleplayerServer()!=null||mc.getConnection()==null)return;
+        boolean want=config.on("sharePlayers");
+        if(!want)received=null;
+        if(want==requested&&--retry>0)return;
+        requested=want;
+        if(!want&&!participating){retry=40;return;}
+        if(!ClientPlayNetworking.canSend(JoinMarkers.ID)){participating=false;retry=20;return;}
+        ClientPlayNetworking.send(new JoinMarkers(want));
+        participating=want;retry=40;
+    }
+    static void broadcast(@serverWorld@ world,Host active){
+        if(!relay||@serverTicks@%10!=0||subscribed.isEmpty())return;
+        var members=world.players();
+        for(var viewer:members){
+            if(viewer.isSpectator()||!subscribed.contains(viewer)||!ServerPlayNetworking.canSend(viewer,Markers.ID))continue;
+            var list=new ArrayList<Distant>();
+            for(var p:members){
+                if(viewer==p||!p.isAlive()||p.isInvisible()||p.isSpectator())continue;
+                if(!active.self().equals(p.getUUID())&&!subscribed.contains(p))continue;
+                String name=p.getName().getString();
+                if(name.length()>32)continue;
+                list.add(new Distant(p.getUUID(),name,p.getX(),p.getY(),p.getZ(),
+                    p.getTeam()==null?-1:p.getTeamColor()&0xffffff,true,false,false,
+                    p.isShiftKeyDown(),viewer.isAlliedTo(p)));
+                if(list.size()==PlayerSync.LIMIT)break;
+            }
+            ServerPlayNetworking.send(viewer,new Markers(new PlayerSync.Frame(@serverDimension@,list)));
+        }
+    }

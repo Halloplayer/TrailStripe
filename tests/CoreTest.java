@@ -71,7 +71,7 @@ public class CoreTest implements Dial.Canvas {
         var controls=new HashSet<String>();
         for(var sections:List.of(Settings.OPT,Settings.STUDIO,new Settings.Opt[][]{Settings.DISCOVERY,Settings.GUIDE}))
             for(var section:sections)for(var opt:section)assert controls.add(opt.key()):opt.key();
-        assert controls.size()==114;
+        assert controls.size()==115;
         assert controls.equals(Settings.FIELDS.keySet());
         var tabs=new Settings();
         tabs.set("discover","On");tabs.set("beds","Ignore");tabs.set("beacon","Beam");
@@ -172,6 +172,30 @@ public class CoreTest implements Dial.Canvas {
         assert saved.is("arrival","4") && saved.is("markArrival","64");
         assert Settings.read(file).is("source","Off")&&Settings.read(file).rgb("person",4)==0xff12a4bc;
         s=new Settings();
+        assert KeyLabels.scan("key.keyboard.j")==36&&KeyLabels.scan("key.keyboard.n")==49;
+        assert KeyLabels.scan("key.keyboard.y")==21&&KeyLabels.scan("key.mouse.left")==0;
+        assert KeyLabels.label("key.keyboard.j","J",0).equals("J");
+        var guest=new PlayerSync.Distant(UUID.randomUUID(),"Guest",4230.5,-25,-9512,0xaabbcc,true,false,false,true,false);
+        var frame=new PlayerSync.Frame("minecraft:overworld",List.of(guest));
+        var packet=io.netty.buffer.Unpooled.buffer();
+        try{
+            frame.write(packet);
+            assert PlayerSync.Frame.read(packet).equals(frame)&&!packet.isReadable();
+            packet.clear().writeShort(0).writeShort(PlayerSync.LIMIT+1);
+            try{PlayerSync.Frame.read(packet);throw new AssertionError("oversized marker list");}
+            catch(IllegalArgumentException expected){}
+        }finally{packet.release();}
+        Object level=new Object();
+        var received=new PlayerSync.Received(level,frame,10);
+        assert received.current(level,11)&&!received.current(new Object(),11)&&!received.current(level,3000000010L);
+        var sorted=new Waypoints.Book(path,"sort","minecraft:overworld");
+        for(int i=4;i>=1;i--)sorted.change(-1,new Waypoints.Mark("Test "+i,i,null,0,123,1,i!=1));
+        sorted.focus(3);
+        var order=Waypoints.Book.Order.PRIORITY;
+        assert sorted.filtered("",null,order,0,0,0).equals(List.of(3,1,2,0));
+        assert sorted.filtered("Test",null,order.next(),3.5,0,.5).equals(List.of(2,1,3,0));
+        assert sorted.filtered("",null,order.next().next(),0,0,0).equals(List.of(0,1,2,3));
+        assert order.next().next().next()==order;
         var sharing=new Waypoints.Book(path,"share","minecraft:overworld");
         var tower=Waypoints.create("Keep | West","-252","","19","#ffee00",5,true);
         var shared=new Navigation.Share(sharing.dimension,tower);
@@ -184,8 +208,8 @@ public class CoreTest implements Dial.Canvas {
         sharing.change(-1,tower.grouped("Bases"));
         sharing.change(-1,marker.grouped("Forests"));
         assert sharing.duplicate(tower);
-        assert sharing.filtered("portal","bases",false,0,0,0).equals(List.of(1));
-        assert sharing.filtered("",null,true,-252,54,19).equals(List.of(1,0));
+        assert sharing.filtered("portal","bases",Waypoints.Book.Order.PRIORITY,0,0,0).equals(List.of(1));
+        assert sharing.filtered("",null,Waypoints.Book.Order.NEAREST,-252,54,19).equals(List.of(1,0));
         sharing.focus(1);sharing.showGroup("Bases",false);
         assert sharing.target()==null&&sharing.points().size()==1;
         sharing.showGroup("bases",true);
@@ -306,6 +330,25 @@ public class CoreTest implements Dial.Canvas {
         sites.block(rules,siteBook,"minecraft:bell",55,66,33);
         sites.block(rules,siteBook,"minecraft:trial_spawner",77,66,33);
         assert sites.pending.size()==3;
+        var known=new Waypoints.Book(path,"repeats","minecraft:overworld");
+        known.change(-1,new Waypoints.Mark("Trial Chambers #2",20,-32,41,123,6,false));
+        known.change(-1,new Waypoints.Mark("Home exit",100,70,100,123,0,true));
+        var repeat=new Journey.Discoveries();
+        var detect=new Settings();
+        detect.set("discover","On");
+        repeat.visit(detect,known,"minecraft:trial_chambers",22,-31,39);
+        repeat.structure(detect,known,"minecraft:trial_chambers",20,41);
+        repeat.block(detect,known,"minecraft:nether_portal",102,71,99);
+        assert repeat.pending.isEmpty();
+        detect.set("chambers","Auto-save");
+        repeat.visit(detect,known,"minecraft:trial_chambers",20,-32,41);
+        assert repeat.flush(known)==0;
+        repeat.block(detect,known,"minecraft:nether_portal",102,90,99);
+        assert repeat.pending.size()==1;
+        repeat.suggest(10);
+        known.change(-1,new Waypoints.Mark("Upper exit",102,90,99,123,5,true));
+        repeat.prune(known,5);
+        assert repeat.pending.isEmpty()&&repeat.recentIndex(11)==-1;
         var inbox=new Journey.Discoveries();
         var pref=new Settings();assert !pref.on("discover");pref.set("discover","On");
         var places=new Waypoints.Book(path,"route160","minecraft:overworld");

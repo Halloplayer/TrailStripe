@@ -49,11 +49,36 @@ public final class Journey {
             return Math.abs(a.x()-b.x())<=radius&&Math.abs(a.z()-b.z())<=radius&&
                 (a.y()==null||b.y()==null||Math.abs(a.y()-b.y())<=radius);
         }
+        private List<Mark> checked;
+        private int checkedRadius;
+        private static final Set<String> LOCATIONS=new HashSet<>();
+        static {
+            LOCATIONS.add("Nether portal");
+            LOCATIONS.add("End portal");
+            for(var site:Settings.SITES)LOCATIONS.add(site.name());
+        }
+        private boolean saved(Book book,Mark candidate){
+            boolean location=LOCATIONS.contains(candidate.name());
+            for(var existing:book.all()){
+                if(existing.deathTime()!=0||!close(existing,candidate))continue;
+                if(location||existing.name().equalsIgnoreCase(candidate.name()))return true;
+            }
+            return false;
+        }
+        // Book replaces its immutable list after a successful save, edit or import.
+        public void prune(Book book,int distance){
+            radius=distance;
+            if(checked==book.all()&&checkedRadius==radius)return;
+            checked=book.all();
+            checkedRadius=radius;
+            pending.removeIf(mark->saved(book,mark));
+            if(recent!=null&&!pending.contains(recent))clearPrompt();
+        }
         private void offer(String mode,Book book,Mark m){
             if(mode.equals("Ignore")||(!mode.equals("Auto-save")&&pending.size()>=64))return;
             for(var queued:pending)if(queued.name().equals(m.name())&&close(queued,m))return;
             for(var seen:observed)if(seen.name().equals(m.name())&&close(seen,m))return;
-            for(var saved:book.all())if(saved.name().equalsIgnoreCase(m.name())&&close(saved,m))return;
+            if(saved(book,m))return;
             if(observed.size()>=256)observed.removeFirst();
             observed.add(m);
             if(mode.equals("Auto-save"))automatic.add(m.grouped("Discovered"));

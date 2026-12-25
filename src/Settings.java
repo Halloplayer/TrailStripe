@@ -131,7 +131,8 @@ public final class Settings {
             o("threshold","Y threshold","Minimum height difference in blocks before showing an altitude indicator.","4|6|8|12|16|24|32|1|2"),
             o("playerLimit","Max players","Prioritize the closest players up to this limit.","12|16|24|32|48|64|1|2|4|6|8"),
             o("hideSneaking","Hide sneaking","Hide crouching players. Invisible and spectator players are always excluded.","Off|On"),
-            o("playerDist","Measure","Use horizontal distance or include changes in elevation.","3D|Flat")
+            o("playerDist","Measure","Use horizontal distance or include changes in elevation.","3D|Flat"),
+            on("sharePlayers","Share markers","In hosted worlds, share distant player positions with other participating TrailStripe players in your dimension. Hosts can turn off the relay.")
         },{
             o("source","Map source","Inventory checks the 36 main slots and offhand. Hotbar also includes offhand. Held checks both hands.","Inventory|Hotbar|Held|Off"),
             o("mapLabel","Labels","Display the destination type, distance, both, coordinates or no text.","Both|Type|Distance|XZ|Off"),

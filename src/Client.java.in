@@ -2,6 +2,10 @@ package wayfinder.VERSION;
 
 import java.util.*;
 import wayfinder.*;
+import wayfinder.PlayerSync.Distant;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import static wayfinder.Wayfinder.config;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
@@ -24,19 +28,19 @@ public final class Client implements Wayfinder.Bridge {
         pingKey=key("ping",-1);
         reviewKey=key("review",78);
         ClientTickEvents.END_CLIENT_TICK.register(Client::tick);
+        registerMarkers();
         registerEvents();
     }
     // The local server owns positions beyond entity tracking range. Never read
-    // mutable server entities on the rendering thread or transmit coordinates.
+    // mutable server entities on the rendering thread.
+@markers@
     record Host(Object server,Object dimension,UUID self){}
-    record Distant(UUID id,String name,double px,double py,double pz,int color,
-                   boolean alive,boolean spectator,boolean invisible,boolean sneaking,boolean team){}
     record Snapshot(Host source,List<Distant> entries){}
     static volatile Host host;
     static volatile Snapshot snapshot;
     static void selectHost(Minecraft mc){
         var server=mc.getSingleplayerServer();
-        if(server==null||mc.level==null||mc.player==null||config.is("players","Off")||!config.on("enabled")){
+        if(server==null||mc.level==null||mc.player==null){
             host=null;snapshot=null;return;
         }
         var me=mc.player;
@@ -49,7 +53,9 @@ public final class Client implements Wayfinder.Bridge {
     static void registerEvents(){
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.@event@.register(world->{
             var active=host;
-            if(active==null||active.server()!=@worldServer@||active.dimension()!=@serverDim@)return;
+            if(active==null||active.server()!=@worldServer@)return;
+            broadcast(world,active);
+            if(active.dimension()!=@serverDim@)return;
             var members=world.players();
             var owner=members.stream().filter(p->active.self().equals(p.getUUID())).findFirst().orElse(null);
             if(owner==null||members.size()<2){snapshot=null;return;}
@@ -211,14 +217,25 @@ public final class Client implements Wayfinder.Bridge {
         }
         if(finds.pending.size()>count){
             finds.suggest(System.nanoTime());
-            var binding=InputApi.getKey(reviewKey.saveString());
-            String action=binding.equals(InputApi.UNKNOWN)?"Waypoints → Review":"["+binding.getDisplayName().getString()+"] Review";
-            prompt=finds.pending.getLast().name()+"  •  "+action;
+            keyLayout=KeyLabels.layout();
+            updatePrompt();
         }
         int added=finds.flush(book);
         if(added<0)notifyUser("Save failed • Waypoints → Review");
         else if(added>0)notifyUser("Saved to Discovered • "+added);
-
+    }
+    private static long keyLayout,promptLayout;
+    private static void updatePrompt(){
+        int index=finds.recentIndex(System.nanoTime());
+        if(index<0)return;
+        promptLayout=keyLayout;
+        var binding=InputApi.getKey(reviewKey.saveString());
+        String action=binding.equals(InputApi.UNKNOWN)?"Waypoints → Review":"["+displayKey(binding)+"] Review";
+        prompt=finds.pending.get(index).name()+"  •  "+action;
+    }
+    private static String displayKey(InputKey binding){
+        return binding.equals(InputApi.UNKNOWN)?"Unbound":
+            KeyLabels.label(@bindingName@,binding.getDisplayName().getString(),keyLayout);
     }
     private static String worldScope;
     static final Navigation.Pings pings=new Navigation.Pings();
@@ -325,6 +342,15 @@ public final class Client implements Wayfinder.Bridge {
     }
     static void tick(Minecraft mc){
         updateBook(mc);
+        if(book!=null&&!finds.pending.isEmpty())finds.prune(book,config.n("near"));
+        var screen=@screen@;
+        if(screen instanceof Panel panel&&panel.tab==Panel.KEYS){
+            if(keyLayout!=KeyLabels.layout())panel.init();
+        }
+        if(finds.recentIndex(System.nanoTime())>=0&&promptLayout!=KeyLabels.layout()){
+            keyLayout=KeyLabels.layout();
+            updatePrompt();
+        }
         if(!pendingLinks.isEmpty()){
             var shared=pendingLinks.removeFirst();
             if(mc.player!=null&&config.on("chatLinks")){
@@ -337,6 +363,7 @@ public final class Client implements Wayfinder.Bridge {
             }
         }
         selectHost(mc);
+        syncMarkers(mc);
         if(++iconTicks%40==1)loadIcons(mc,false);
         while(pingKey.consumeClick())ping(mc);
         boolean quick=false;
@@ -433,17 +460,19 @@ public final class Client implements Wayfinder.Bridge {
         var far=snapshot;
         boolean hosted=far!=null&&far.source()==host&&far.source().server()==mc.getSingleplayerServer()
             &&far.source().dimension()==@localDim@&&!config.is("players","Off");
-        Set<UUID> local=hosted?new HashSet<>():null;
+        var extra=hosted?far.entries():received!=null&&received.current(mc.level,now)&&config.on("sharePlayers")
+            &&!config.is("players","Off")?received.frame().entries():List.<Distant>of();
+        Set<UUID> local=extra.isEmpty()?null:new HashSet<>();
         if(!config.is("players","Off"))for(var other:mc.level.players()){
-            if(hosted)local.add(other.getUUID());
+            if(local!=null)local.add(other.getUUID());
             if(config.is("players","Friends")&&!config.friend(other.getName().getString()))continue;
             if(!Dial.accept(config,other==me,other.isAlive(),other.isSpectator(),other.isInvisible(),
                     other.isShiftKeyDown(),me.isAlliedTo(other)))continue;
             points.add(new Dial.Point(true,other.getName().getString(),other.getX(),other.getY(),other.getZ(),
                 other.getTeam()==null?-1:other.getTeamColor()&0xffffff,other));
         }
-        if(hosted)for(var remote:far.entries()){
-            if(local.contains(remote.id())||config.is("players","Friends")&&!config.friend(remote.name()))continue;
+        for(var remote:extra){
+            if(remote.id().equals(me.getUUID())||!local.add(remote.id())||config.is("players","Friends")&&!config.friend(remote.name()))continue;
             if(!Dial.accept(config,false,remote.alive(),remote.spectator(),remote.invisible(),
                     remote.sneaking(),remote.team()))continue;
             var connection=mc.getConnection();
@@ -518,7 +547,7 @@ public final class Client implements Wayfinder.Bridge {
         private int listening=-1;
         private InputKey current(KeyMapping action){return InputApi.getKey(action.saveString());}
         private String display(InputKey key){
-            return key.equals(InputApi.UNKNOWN)?"Unbound":key.getDisplayName().getString();
+            return displayKey(key);
         }
         private void saveKeys(){
             boolean dirty=false;
@@ -551,6 +580,7 @@ public final class Client implements Wayfinder.Bridge {
             return "";
         }
         private void keyRows(int start){
+            keyLayout=KeyLabels.layout();
             int w=Math.min(block,390), x=left+(block-w)/2;
             for(int i=0;i<actions.length;i++){
                 int y=start+i*pitch;
@@ -648,13 +678,14 @@ public final class Client implements Wayfinder.Bridge {
                     "Discovery settings","Choose Ignore, Suggest or Auto-save for each source.",Settings.DISCOVERY,()->@show@(new Review(this)));
             }
             if(tab==Settings.PLAYERS&&(cols==2||part==1)){
-                int y=start+(cols==2?5:4)*pitch,w=cols==2?block/2-3:block;
+                int y=start+5*pitch,w=cols==2?block/2-3:block;
+                int friendX=cols==2?left+w+6:left;
                 String label="Edit friends ("+(edit.friendNames().isEmpty()?0:edit.friendNames().split(",").length)+")";
-                var value=button(left,y,w-42,bh,label,"Choose names and set Players to Friends.",()->{
+                var value=button(friendX,y,w-42,bh,label,"Choose names and set Players to Friends.",()->{
                     var mc=Minecraft.getInstance();@show@(new FindOptions(this,true));
                 });
                 if(!edit.friendNames().isEmpty())@gold@
-                var reset=button(left+w-40,y,40,bh,"Reset","Clear the list.",()->{edit.friends("");init();});
+                var reset=button(friendX+w-40,y,40,bh,"Reset","Clear the list.",()->{edit.friends("");init();});
                 reset.active=!edit.friendNames().isEmpty();
             }
             int footer=layout.footer();

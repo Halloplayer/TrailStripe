@@ -7,6 +7,7 @@ def gen(v):
  code=code.replace('@review@',Path('src/Review.java.in').read_text(encoding='utf8'))
  code=code.replace('@guideScreens@',Path('src/GuideScreens.java.in').read_text(encoding='utf8'))
  code=code.replace('@studio@',Path('src/Studio.java.in').read_text(encoding='utf8'))
+ code=code.replace('@markers@',Path('src/Markers.java.in').read_text(encoding='utf8'))
  if i<5:
   events="""@Override public boolean method_25404(int key,int scan,int mods){
             if(listening>=0)return assign(key==256?null:class_3675.method_15985(key,scan));
@@ -153,5 +154,21 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;''',
     loaded="getChunkNow",refs="getAllReferences",startFor="getStartForStructure",validStart="!start.getPieces().isEmpty()",
     box="getBoundingBox",inside="isInside",center="getCenter",
     structureId="world.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getKey(ref.getKey())")
+ if i<8:
+  attr.update(payload='class_8710',channel='class_8710.class_9154',identifier='class_2960.method_60655',
+   packetType='method_56479',codec='class_9139',c2s='playC2S',s2c='playS2C',serverWorld='class_3218',
+   serverTicks='world.method_8503().method_3780()',serverDimension='world.method_27983().method_29177().toString()')
+ else:
+  payload='net.minecraft.network.protocol.common.custom.CustomPacketPayload'
+  attr.update(payload=payload,channel=payload+'.Type',identifier='Identifier.fromNamespaceAndPath',
+   packetType='type',codec='net.minecraft.network.codec.StreamCodec',c2s='serverboundPlay',s2c='clientboundPlay',
+   serverWorld='net.minecraft.server.level.ServerLevel',serverTicks='world.getServer().getTickCount()',
+   serverDimension='world.dimension().identifier().toString()')
+ attr['bindingName']='binding.method_1441()' if i<8 else 'binding.getName()'
+ if i>=12:
+  # SDL changed the keyboard codes, including the unbound key.
+  for old,new in [('74','KEY_J'),('89','KEY_Y'),('78','KEY_N'),('-1','UNKNOWN.getValue()')]:
+   code=re.sub(r'(=key\("[a-z]+",)'+old+r'\);',r'\1com.mojang.blaze3d.platform.InputConstants.'+new+');',code)
+  code=code.replace('event.key()==256','event.key()==41').replace('event.key()==257||event.key()==335','event.key()==40||event.key()==88')
  for k,n in attr.items():code=code.replace('@'+k+'@',n.replace('Graphics gui','class_332 gui'))
  return code

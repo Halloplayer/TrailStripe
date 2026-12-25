@@ -17,6 +17,12 @@ Run these checks on **every version**, including hotfixes. Record the version, G
 4. Verify Tab, Enter, Escape, Back, Cancel and Save. Confirm changes from J apply on Save and changes from Y discovery settings save immediately. Reopen to check persistence.
 5. Check keybinds, HUD Studio, waypoint lists and editor, review, sharing and import. Exercise empty, crowded, long-name and error states. Check focused markers with boss bars visible. Update screenshots when layouts change.
 
+## 1.10.1 hosted markers and hotfixes
+
+Two local Minecraft 1.21.4 clients on Fabric Loader 0.20.1 passed the host and guest checks more than 3,600 blocks apart on loopback. The guest received the host marker while only its own player was loaded, then opted out and cleared the remote list. At 960 × 720, Players and Keybinds passed bounds checks at scales 2 and 3. The host cycled Priority, Nearest and Newest at scale 2. A separate Windows test checked English and Russian key translations. Other Minecraft versions were compiled but not played.
+
+For future tests, switch keyboard layouts with Keybinds open, review numbered portal and structure waypoints, and verify marker expiry, dimension changes, sneaking and the host relay toggle. Check that clients without TrailStripe can join normally.
+
 ## 1.10.0 discovery
 
 Local verification passed on 1.21.4 with Fabric Loader 0.20.1. At 960 × 720, GUI scales 2 and 3 passed widget bounds and overlap checks across five pages, village Auto-save, navigation and End City search. A separate generated plains village test at scale 2 verified the structure ID and center from a position inside its bounds. Remote servers, live resizing and the other structure types in-game remain untested. Core tests cover all 21 rules and their variants.

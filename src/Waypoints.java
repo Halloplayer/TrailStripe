@@ -129,7 +129,13 @@ public final class Waypoints {
         }
         public Mark target(){return target;}
         public boolean hasDeaths(){return deaths;}
-        public List<Integer> filtered(String query,String group,boolean nearest,double x,double y,double z){
+        public enum Order {
+            PRIORITY("Priority"), NEAREST("Nearest"), NEWEST("Newest");
+            public final String label;
+            Order(String label){this.label=label;}
+            public Order next(){return values()[(ordinal()+1)%values().length];}
+        }
+        public List<Integer> filtered(String query,String group,Order order,double x,double y,double z){
             String term=query.strip().toLowerCase(Locale.ROOT);
             var results=new ArrayList<Integer>();
             for(int i=0;i<entries.size();i++){
@@ -137,7 +143,12 @@ public final class Waypoints {
                 if(group!=null&&!group.equalsIgnoreCase(m.group))continue;
                 if((m.name+" "+m.group+" "+ICONS[m.icon]+" "+m.xyz()).toLowerCase(Locale.ROOT).contains(term))results.add(i);
             }
-            if(nearest)results.sort(Comparator.comparingDouble(i->entries.get(i).distance(x,y,z)));
+            // Stable sorting preserves newest-first order within each tier.
+            if(order==Order.PRIORITY)results.sort(Comparator.comparingInt(i->{
+                var mark=entries.get(i);
+                return mark.focused?0:mark.visible?1:2;
+            }));
+            else if(order==Order.NEAREST)results.sort(Comparator.comparingDouble(i->entries.get(i).distance(x,y,z)));
             return results;
         }
         public void showGroup(String group,boolean show)throws IOException{

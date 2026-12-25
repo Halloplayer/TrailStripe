@@ -25,7 +25,9 @@ with zipfile.ZipFile(jar) as archive:
     print("JAR resources and adapters verified", flush=True)
 
 with tempfile.TemporaryDirectory() as test:
-    cp = os.pathsep.join(map(str, (jar, gson, test)))
+    deps = json.loads((root / "dependencies.json").read_text())["versions"]["1.21.4"]["deps"]
+    netty = [cache / f for f in deps if f.startswith(("io/netty/netty-buffer/", "io/netty/netty-common/"))]
+    cp = os.pathsep.join(map(str, (jar, gson, test, *netty)))
     subprocess.run(["javac", "-proc:none", "-encoding", "UTF-8", "-cp", cp, "-d", test,
                     root / "tests/CoreTest.java"], check=True)
     subprocess.run(["java", "-ea", "-cp", cp, "wayfinder.CoreTest"], cwd=test, check=True)
