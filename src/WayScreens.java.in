@@ -189,7 +189,7 @@ public abstract static class WayScreen extends Screen {
                     });
                     btn(block-78,y,34,15,"Edit","Edit, move or delete "+entry.name(),()->@show@(new Editor(this,store,index)));
                 }
-                btn(block-42,y,42,15,"Share","Share "+entry.name()+"  /  "+entry.xyz()+"  "+entry.group(),()->@show@(new Exchange(this,store,entry)));
+                btn(block-42,y,42,15,local&&entry.equals(sending)?"Live":"Share","Share "+entry.name()+"  /  "+entry.xyz()+"  "+entry.group(),()->@show@(new Exchange(this,store,entry)));
             }
             if(page>0)btn(0,footer,68,19,"Previous","",()->{page--;init();});
             if(page<pages()-1)btn(block-68,footer,68,19,"Next","",()->{page++;init();});
@@ -281,6 +281,18 @@ public abstract static class WayScreen extends Screen {
                 try{
                     preview=new Navigation.Share(store.dimension,outgoing);
                     String text=preview.text();
+                    if(store==book&&(sending!=null||config.on("livePoints")&&config.on("sharePlayers")&&available(mc))){
+                        boolean stop=sending!=null;
+                        btn((block-128)/2,153,128,19,stop?"Stop live share":"Share live",
+                            stop?"Stop broadcasting "+sending.name():"Show this location to all opted-in players here until stopped or disconnected.",()->{
+                            if(store!=book||!stop&&(!available(mc)||!store.all().contains(outgoing))){error="Location unavailable.";return;}
+                            sending=stop?null:outgoing;
+                            heartbeat=0;
+                            syncLive(mc);
+                            status=stop?"Sharing stopped":"Live in this dimension";
+                            init();
+                        });
+                    }
                     btn(block-166,206,68,19,"Copy","Copy the waypoint to your clipboard.",()->{@copy@;status="Copied";});
                     btn(block-95,206,95,19,"Chat draft","Review in chat. Press Enter yourself to send.",()->{
                         if(manager.home!=book){error="World changed.";return;}
@@ -301,7 +313,7 @@ public abstract static class WayScreen extends Screen {
                 return;
             }
             location(g,preview.mark(),preview.dimension(),60);
-            middle(g,outgoing!=null?"Chat draft opens chat. Enter sends it.":"Only save locations you trust.",137,MUTED);
+            middle(g,outgoing!=null?(store!=book?"Live sharing needs this dimension.":sending!=null?"Sharing "+sending.name():config.on("livePoints")&&config.on("sharePlayers")&&available(Minecraft.getInstance())?"Live reaches opted-in players here.":"Chat draft opens chat. Enter sends it."):"Only save locations you trust.",137,MUTED);
             if(error.isEmpty())message(g,status,177,GOOD);
         }
     }

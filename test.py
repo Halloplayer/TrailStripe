@@ -22,6 +22,11 @@ with zipfile.ZipFile(jar) as archive:
     for game in meta["depends"]["minecraft"]:
         name = "wayfinder/v" + game.replace(".", "_") + "/Client.class"
         assert int.from_bytes(archive.read(name)[6:8], "big") == 65, name
+        relay = archive.read(name.replace("/Client.", "/Relay."))
+        assert b"net/minecraft/client/" not in relay and b"fabric/api/client/" not in relay
+        assert b"/Client;" not in relay
+    assert meta["entrypoints"]["server"] == ["wayfinder.Server"]
+    assert all(mixin["environment"] == "client" for mixin in meta["mixins"])
     print("JAR resources and adapters verified", flush=True)
 
 with tempfile.TemporaryDirectory() as test:

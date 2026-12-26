@@ -3,8 +3,8 @@ package wayfinder.VERSION;
 import java.util.*;
 import wayfinder.*;
 import wayfinder.PlayerSync.Distant;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import static wayfinder.VERSION.Relay.*;
+
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import static wayfinder.Wayfinder.config;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -54,12 +54,15 @@ public final class Client implements Wayfinder.Bridge {
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.@event@.register(world->{
             var active=host;
             if(active==null||active.server()!=@worldServer@)return;
-            relayPings(world,active);
-            broadcast(world,active);
+            relayPings(world,active.self());
+            broadcast(world,active.self());
             if(active.dimension()!=@serverDim@)return;
+            // Local entities update normally. Only refresh distant positions at 10 Hz.
+            if(@serverTicks@%2!=0)return;
             var members=world.players();
+            if(members.size()<2){snapshot=null;return;}
             var owner=members.stream().filter(p->active.self().equals(p.getUUID())).findFirst().orElse(null);
-            if(owner==null||members.size()<2){snapshot=null;return;}
+            if(owner==null){snapshot=null;return;}
             var list=new ArrayList<Distant>();
             for(var p:members){
                 if(p==owner)continue;
@@ -475,7 +478,8 @@ public final class Client implements Wayfinder.Bridge {
         if(opacity<=.01f)return;
         var points=new ArrayList<Dial.Point>();
         if(mc.level==waypointLevel&&book!=null){
-            pings.append(points,System.nanoTime());
+            pings.append(points,now);
+            if(listening&&config.on("marks"))livePoints.append(points,now);
             if(config.on("marks")){
                 guide.append(book,points);
                 if(!config.is("beacon","Off")||config.on("screenArrow")){
@@ -708,7 +712,7 @@ public final class Client implements Wayfinder.Bridge {
                 int first=Settings.OPT[tab].length-part*rows;
                 settingsGroup(left+(first%cols)*(w+6),start+first/cols*pitch,w,
                     "Navigation","Beacon, recovery and chat links.",Settings.GUIDE,()->@show@(new GuideOptions(this)));
-                settingsGroup(left,start+(first+1)/cols*pitch,w,
+                settingsGroup(left+((first+1)%cols)*(w+6),start+(first+1)/cols*pitch,w,
                     "Discovery settings","Choose Ignore, Suggest or Auto-save for each source.",Settings.DISCOVERY,()->@show@(new Review(this)));
             }
             if(tab==Settings.PLAYERS&&(cols==2||part==1)){

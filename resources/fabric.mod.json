@@ -2,11 +2,12 @@
   "schemaVersion": 1,
   "id": "trailstripe",
   "license": "CC-BY-NC-SA-4.0",
-  "version": "1.10.6",
+  "version": "1.11.0",
   "name": "TrailStripe",
   "description": "A customizable compass with saved waypoints, player portraits and inventory map markers. Press Y for waypoints and J for settings.",
-  "environment": "client",
+  "environment": "*",
   "entrypoints": {
+    "server": ["wayfinder.Server"],
     "client": [
       "wayfinder.Wayfinder"
     ],
@@ -15,7 +16,7 @@
     ]
   },
   "mixins": [
-    "wayfinder.compat.json"
+    {"config":"wayfinder.compat.json","environment":"client"}
   ],
   "depends": {
     "fabricloader": ">=0.16.9",

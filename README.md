@@ -1,6 +1,6 @@
-# TrailStripe 1.10.6
+# TrailStripe 1.11.0
 
-This standalone client mod supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
+TrailStripe supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
 [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Test guide](TESTING.md) · [Report an issue](https://github.com/Halloplayer/TrailStripe/issues/new)
 
@@ -12,7 +12,7 @@ This standalone client mod supports the 15 stable Fabric versions from 1.21.4 th
 
 [Misc settings preview](docs/misc.png)
 
-Open **J → Misc** to turn on biome, dimension, chunk coordinates or block coordinates (XZ or XYZ). Biome and dimension sit on the left of the compass header, with coordinates and chunk on the right. The heading stays centered. On narrow bars, details wrap above the ticks to leave room for markers below. New readouts start off and your previous coordinate choice carries over. The biome uses the player’s feet and refreshes four times a second. Chunk coordinates use the Minecraft chunk grid, including west and north of zero.
+Open **J → Misc** to turn on biome, dimension, chunk coordinates or block coordinates (XZ or XYZ). Biome and dimension sit on the left of the compass header, with coordinates and chunk on the right. Change **Info placement** to **Swapped** to reverse the two sides or **Own row** to keep the details above the heading. The heading stays centered. On narrow bars, details wrap above the ticks to leave room for markers below. New readouts start off and your previous coordinate choice carries over. The biome uses the player’s feet and refreshes four times a second. Chunk coordinates use the Minecraft chunk grid, including west and north of zero.
 
 Misc also contains Idle delay and the switches for hiding the HUD in chat, inventories and other menus.
 
@@ -121,7 +121,9 @@ Choose **Apply** to review your edits, then **Back to settings → Save & close*
 
 **Share markers** is on by default. When you host, TrailStripe sends the names, UUIDs, positions, team colors, team relationship and sneaking state of participating players to other participating guests in that dimension twice per second. Turn it off on the host to stop the relay for everyone. Turn it off as a guest to stop sending your participation flag and receiving distant markers. The host still knows the positions of all players. Ordinary nearby player tracking is unchanged.
 
-Install 1.10.1 or later on the host and each participating guest. Invisible players, spectators and dead players are excluded from broadcasts. Friends, Team, Range and Hide sneaking filter what you see locally. They do not control what other players receive. On a dedicated or unmodified server, only the usual tracked players are available.
+Install 1.10.1 or later on the host and each participating guest. Invisible players, spectators and dead players are excluded from broadcasts. Friends, Team, Range and Hide sneaking filter what you see locally. They do not control what other players receive. Without a compatible relay, only normally tracked players are available to remote clients.
+
+**Dedicated Fabric servers.** Install the same 1.11.0 JAR and matching Fabric API on the server to relay player positions, pings and live waypoints. Clients can join without TrailStripe. Installing the relay permits participants to see each other anywhere in the same dimension, including beyond normal tracking distance. Tell players before enabling it. Share markers defaults to On, including on compatible older clients. Leave the JAR off the server if this would interfere with your server rules. The compass and local waypoints work without it.
 
 **Hide sneaking** defaults to **Off**. Turn it on to hide crouching players. Saved preferences are preserved. Invisible players and spectators stay hidden. Team, Friends, crowding, off-screen behavior and Max players still apply.
 
@@ -134,6 +136,10 @@ Type a name, group, icon or coordinate and press Enter or click **Find**. Clear 
 The list adapts to your GUI scale. Scroll over the rows to change pages, or click **Previous** and **Next**. On narrow screens, hover over **Focus** or **Share** to read the full name, coordinates and group.
 
 ![Compact waypoint manager](docs/manager.png)
+
+**Share live.** On a 1.11.0 host or server, enable **J → Players → Share markers** and [**J → Waypoints → Live waypoints**](docs/live-waypoints.png) on each participating client. Live waypoints start off. Turning them on lets you receive markers. To send one, open **Y → Share → Share live** in the waypoint’s dimension. Everyone opted in there can see its name, coordinates, color and icon. A ↗ identifies the temporary marker. Nothing is posted to chat or added to the recipient’s saved list.
+
+Each player can broadcast one location at a time. Click **Live → Stop live share** to stop. Changing the waypoint, switching dimensions or leaving the world ends the share. The marker expires within eight seconds if updates stop. Recipients’ waypoint visibility and range settings still apply.
 
 **Share a location.** Choose **Share** and review the coordinates. **Copy** puts a readable message on the clipboard. **Chat draft** opens Minecraft chat. Only press Enter if everyone in that chat should see the coordinates. No group, world name or server address is included.
 
@@ -149,7 +155,7 @@ Example message
 
 ![A waypoint ready for review](docs/import.png)
 
-**Ping a block.** Assign Temporary ping in **J → Keybinds** and aim at a block. The key places a temporary star immediately. It never opens a menu or sends a chat message. In a hosted world, 1.10.6 sends the target block through the TrailStripe ping channel to other participating players in your dimension. The host and recipients need support for ping_v1 and **J → Players → Share markers** enabled. Turn off Share markers to keep pings local and stop sharing player positions. Shared pings are limited to two per second.
+**Ping a block.** Assign Temporary ping in **J → Keybinds** and aim at a block. The key places a temporary star immediately. It never opens a menu or sends a chat message. In hosted worlds and on compatible dedicated servers, 1.10.6 and 1.11.0 clients send the target block through the TrailStripe ping channel to other participating players in your dimension. The host and recipients need support for ping_v1 and **J → Players → Share markers** enabled. Turn off Share markers to keep pings local and stop sharing player positions. Shared pings are limited to two per second.
 
 Without a compatible relay, pings stay local. Players on 1.10.4 or 1.10.5 can still send public messages from their own clients until they update. The separate waypoint sharing screen still lets you draft a chat message manually.
 

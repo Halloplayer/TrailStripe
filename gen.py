@@ -1,13 +1,15 @@
 from pathlib import Path
 import re
 vs=['1.21.4', '1.21.5', '1.21.6', '1.21.7', '1.21.8', '1.21.9', '1.21.10', '1.21.11', '26.1', '26.1.1', '26.1.2', '26.2', '26.3', '26.4', '26.4.1']
-def gen(v):
+def gen(v,relay=False):
  i=vs.index(v)
  code=Path('src/Client.java.in').read_text(encoding='utf-8').replace('VERSION','v'+v.replace('.','_')).replace('@wayScreens@',Path('src/WayScreens.java.in').read_text(encoding='utf8'))
  code=code.replace('@review@',Path('src/Review.java.in').read_text(encoding='utf8'))
  code=code.replace('@guideScreens@',Path('src/GuideScreens.java.in').read_text(encoding='utf8'))
  code=code.replace('@studio@',Path('src/Studio.java.in').read_text(encoding='utf8'))
  code=code.replace('@markers@',Path('src/Markers.java.in').read_text(encoding='utf8'))
+ if relay:
+  code=Path('src/Relay.java.in').read_text(encoding='utf8').replace('VERSION','v'+v.replace('.','_')).replace('@commonImports@','import net.minecraft.*;' if i<8 else 'import net.minecraft.resources.Identifier;')
  if i<5:
   events="""@Override public boolean method_25404(int key,int scan,int mods){
             if(listening>=0)return assign(key==256?null:class_3675.method_15985(key,scan));

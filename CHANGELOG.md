@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.11.0
+
+- Install the same JAR on a dedicated Fabric server to relay distant players and silent pings. The compass still works without a server install. Share markers is on by default and shares positions across your dimension on compatible servers.
+- Exchange silent pings with 1.10.6 players using the existing ping channel. Unsupported hosts keep pings local.
+- Enable Live waypoints under Waypoints, then use Share live to broadcast one temporary location to opted-in players in the same dimension. Requires 1.11.0 on the relay and participating clients. No chat or automatic saves.
+- Choose Header, Swapped or Own row under Misc → Info placement.
+- Use actual icon sizes for collision spacing, group overlaps with the closest visible marker and reduce repeated work when drawing crowded compasses.
+
 ## 1.10.6
 
 - Attach biome and dimension to the left of the compass header and coordinates and chunk to the right. Narrow bars wrap details above the compass. Marker labels stay below.

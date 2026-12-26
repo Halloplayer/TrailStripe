@@ -1,5 +1,12 @@
 # Testing TrailStripe
 
+## 1.11.0
+
+- Test 1.10.6 and 1.11.0 together, alternating host versions. Ping in both directions. Check for one star, no chat and no menu.
+- On 1.11.0, check that Live waypoints defaults off. Enable on both clients. Share one location, stop, change dimension, edit and disconnect in separate runs. Check remote expiration within eight seconds, no file writes and no automatic restart. Verify that other dimensions only offer manual sharing.
+- Start a Fabric dedicated server with the same JAR, verify channel registration and no client class loading. On an authorized test world, check opt-out, spectators, invisible players, two distant players and vanilla joins.
+- Check Players, Waypoints and Misc in both column layouts. Verify that Edit friends, Live waypoints, Navigation and Discovery settings have distinct slots. Check each header layout with long names, narrow widths and bottom anchoring.
+
 ## 1.10.6
 
 Compare a single biome with all four readouts at widths 140 and 420. Check the center heading remains clear, the left and right edges align with the compass, and the marker count does not move the header. Check top and bottom alignment with and without a heading.

@@ -42,6 +42,9 @@ public final class Dial {
     static List<Pin> arrange(Settings s,List<Point> points,double x,double y,double z,double yaw){
         if(points.isEmpty())return List.of();
         List<Pin> pins=new ArrayList<>(points.size());
+        int markLimit=limit(s,"markRange","All"),hide=s.is("markArrival","Off")?0:s.n("markArrival");
+        double halfSpan=s.is("edge","Hide")?s.n("span")/2.0:180;
+        String priority=s.get("overlap");
         for(var p:points){
             boolean custom=p.icon instanceof Waypoints.Mark;
             double dx=p.x-x,dz=p.z-z,dy=p.player||custom&&((Waypoints.Mark)p.icon).y()!=null?p.y-y:0;
@@ -50,13 +53,13 @@ public final class Dial {
                 Math.sqrt(dx*dx+dz*dz+(p.player&&s.is("playerDist","3D")?dy*dy:0));
             if(!custom&&(p.player?(s.is("players","Off")||d>limit(s,"range","No Limit")):
                 (s.is("source","Off")||d>limit(s,"mapRange","All")||(!s.is("arrival","Off")&&d<s.n("arrival")))))continue;
-            if(custom&&!focused(p)&&(d>limit(s,"markRange","All")||(!s.is("markArrival","Off")&&d<s.n("markArrival"))))continue;
+            if(custom&&!focused(p)&&(d>markLimit||d<hide))continue;
             double a=bearing(dx,dz,yaw);
-            if(!Double.isFinite(a)||!Double.isFinite(d)||!focused(p)&&s.is("edge","Hide")&&Math.abs(a)>s.n("span")/2.0)continue;
+            if(!Double.isFinite(a)||!Double.isFinite(d)||!focused(p)&&Math.abs(a)>halfSpan)continue;
             pins.add(new Pin(p,d,a,(int)Math.round(dy)));
         }
-        if(pins.size()>1)pins.sort(Comparator.comparingInt((Pin p)->focused(p.point)?-1:s.is("overlap","Nearest")?0:
-                s.is("overlap",p.point.player?"Players":p.point.icon instanceof Waypoints.Mark?"Waypoints":"Maps")?0:1)
+        if(pins.size()>1)pins.sort(Comparator.comparingInt((Pin p)->focused(p.point)?-1:priority.equals("Nearest")?0:
+                priority.equals(p.point.player?"Players":p.point.icon instanceof Waypoints.Mark?"Waypoints":"Maps")?0:1)
             .thenComparingDouble(Pin::distance));
         return pins;
     }
@@ -169,9 +172,10 @@ public final class Dial {
         int base=s.n("size"), rows=preview?1:s.n("rows");
         if(s.n("rows")==0)rows=0;
         int startY=rail+19;
-        List<Integer> occupied=new ArrayList<>();
+        int capacity=Math.min(pins.size(),1+w/12);
+        int[] occupied=new int[capacity],counts=new int[capacity],radii=new int[capacity];
         List<Pin> visible=new ArrayList<>();
-        List<Integer> counts=new ArrayList<>();
+        boolean cluster=s.on("cluster");
         List<Label> labels=new ArrayList<>();
         int players=0,maps=0;
         boolean tracking=!pins.isEmpty()&&focused(pins.getFirst().point);
@@ -181,23 +185,29 @@ public final class Dial {
             if(tracking&&!selected&&s.is("focusMode","Solo"))continue;
             boolean custom=p.icon instanceof Waypoints.Mark;
             if(!custom&&(p.player?players>=s.n("playerLimit"):maps>=s.n("mapLimit")))continue;
-            int size=Math.max(base,9);
+            int size=Math.max(selected?base:diameter(s,pin.distance),9);
             int edge=w/2-size/2-7;
             int x=c+(int)Math.round(Math.clamp(pin.angle*(w-12)/span,-edge,edge));
             int clash=-1;
-            for(int j=0;j<occupied.size();j++)if(Math.abs(x-occupied.get(j))<size+3+(j==0&&tracking&&s.on("cluster")&&(occupied.get(j)<c?x>occupied.get(j):x<occupied.get(j))?16:0)){clash=j;break;}
+            int nearest=Integer.MAX_VALUE;
+            for(int j=0;j<visible.size();j++){
+                int gap=Math.abs(x-occupied[j]);
+                int badge=j==0&&tracking&&cluster&&(occupied[j]<c?x>occupied[j]:x<occupied[j])?16:0;
+                if(gap<radii[j]+(size+1)/2+3+badge&&gap<nearest){clash=j;nearest=gap;}
+            }
             if(clash>=0){
-                counts.set(clash,counts.get(clash)+1);
+                counts[clash]++;
                 continue;
             }
             if(p.player)players++;else if(!custom)maps++;
-            occupied.add(x);visible.add(pin);counts.add(1);
+            int index=visible.size();
+            occupied[index]=x;radii[index]=(size+1)/2;counts[index]=1;visible.add(pin);
         }
         for(int j=0;j<visible.size();j++){
             var pin=visible.get(j);
             var p=pin.point;
             boolean selected=focused(p),custom=p.icon instanceof Waypoints.Mark;
-            int color=color(p),x=occupied.get(j);
+            int color=color(p),x=occupied[j];
             int size=selected?base:diameter(s,pin.distance);
             int mid=startY+base/2,y=mid-size/2;
             if(Math.abs(pin.angle)>span/2.0 && (selected||s.is("edge","Arrows"))){
@@ -227,15 +237,15 @@ public final class Dial {
                 g.rect(x-size/2-1,mid-size/2-1,size+2,size+2,0x77101520);
                 color=(color&0xffffff)|0x99000000;
             }
-            if(!selected&&s.on("cluster")&&counts.get(j)>1){
-                String badge=counts.get(j)>99?"99":counts.get(j).toString();
+            if(!selected&&s.on("cluster")&&counts[j]>1){
+                String badge=counts[j]>99?"99":Integer.toString(counts[j]);
                 int bw=g.measure(badge),bx=x-bw/2;
                 g.rect(bx-1,mid-5,bw+2,10,0xee101520);
                 centerText(badge,x,mid-4,selected?accent:fg);
             }
             int limit=selected&&s.on("focusLabel")?Math.max(1,rows):rows;
-            if(selected&&s.on("cluster")&&counts.get(j)>1){
-                String badge=Integer.toString(Math.min(99,counts.get(j)));
+            if(selected&&s.on("cluster")&&counts[j]>1){
+                String badge=Integer.toString(Math.min(99,counts[j]));
                 int bw=g.measure(badge),gap=Math.max(9,size)/2+4;
                 int bx=x<c?x+gap:x-gap-bw;
                 g.rect(bx-1,mid-5,bw+2,10,0xee101520);
@@ -289,10 +299,13 @@ public final class Dial {
         String xyz=s.is("coords","Off")?"":x+(s.is("coords","XYZ")?", "+y:"")+", "+z;
         String chunk=s.on("chunkInfo")?"Chunk "+(x>>4)+", "+(z>>4):"";
         String a=join(biome,dim),b=join(xyz,chunk);
+        boolean swapped=s.is("infoLayout","Swapped");
+        if(swapped){String temp=a;a=b;b=temp;}
         // Reserve a stable center slot even while turning through single-digit bearings.
         int hw=h.isEmpty()?0:g.measure(h)/2+5;
         int side=w/2-Math.max(hw,27)-2;
         boolean inline=h.isEmpty()?tabWidth(a)+tabWidth(b)<=w:Math.max(tabWidth(a),tabWidth(b))<=side;
+        if(s.is("infoLayout","Own row")&&!h.isEmpty()&&(!a.isEmpty()||!b.isEmpty()))inline=false;
         boolean split=!inline&&tabWidth(a)+tabWidth(b)>w;
         List<String> lines=null;
         int leftRows=0;
@@ -316,7 +329,7 @@ public final class Dial {
         }else{
             for(int i=0;i<lines.size();i++){
                 String t=lines.get(i);
-                tab(t,top+i*11,i>=leftRows);
+                tab(t,top+i*11,(i>=leftRows)!=swapped);
             }
         }
     }

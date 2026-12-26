@@ -50,7 +50,9 @@ if __name__=="__main__":
             folders.append(classes/"core")
         adapter=folder/"Client.java"
         adapter.write_text(gen.gen(version),encoding="utf-8")
-        compile_java([adapter],cp+[classes/"core"],classes/version)
+        relay=folder/"Relay.java"
+        relay.write_text(gen.gen(version,True),encoding="utf-8")
+        compile_java([adapter,relay],cp+[classes/"core"],classes/version)
         folders.append(classes/version)
     version=json.loads((root/"resources/fabric.mod.json").read_text(encoding="utf-8"))["version"]
     jar=f"trailstripe-{version}-fabric.jar"

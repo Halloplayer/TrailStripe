@@ -1,59 +1,17 @@
-    record JoinMarkers(boolean enabled) implements @payload@ {
-        static final @channel@<JoinMarkers> ID=new @channel@<>(@identifier@("trailstripe","join_markers_v1"));
-        public @channel@<JoinMarkers> @packetType@(){return ID;}
-    }
-    record Markers(PlayerSync.Frame frame) implements @payload@ {
-        static final @channel@<Markers> ID=new @channel@<>(@identifier@("trailstripe","markers_v1"));
-        public @channel@<Markers> @packetType@(){return ID;}
-    }
-    // Accessed only from Fabric's server-thread callbacks. New players must join again after respawn.
-    static final Set<Object> subscribed=Collections.newSetFromMap(new WeakHashMap<>());
-    static volatile boolean relay;
     static PlayerSync.Received received;
     static Object joinedLevel;
     static boolean participating,requested;
     static int retry;
-    record PingPacket(PlayerSync.Target target) implements @payload@ {
-        static final @channel@<PingPacket> ID=new @channel@<>(@identifier@("trailstripe","ping_v1"));
-        public @channel@<PingPacket> @packetType@(){return ID;}
-    }
-    // Server thread only. Resolve the real sender and dimension at the next world tick.
-    static final Map<Object,PingPacket> incoming=new WeakHashMap<>();
-    static final Map<Object,Long> lastPing=new WeakHashMap<>();
     static void transmitPing(Minecraft mc,PlayerSync.Target target){
         if(!config.on("sharePlayers")||mc.getConnection()==null||!ClientPlayNetworking.canSend(PingPacket.ID))return;
         ClientPlayNetworking.send(new PingPacket(target));
     }
-    static void relayPings(@serverWorld@ world,Host active){
-        if(incoming.isEmpty())return;
-        if(!relay){incoming.clear();return;}
-        for(var sender:world.players()){
-            var packet=incoming.remove(sender);
-            if(packet==null||!sender.isAlive()||sender.isSpectator())continue;
-            if(!active.self().equals(sender.getUUID())&&!subscribed.contains(sender))continue;
-            var target=packet.target();
-            if(!target.dimension().equals(@serverDimension@)||!target.inReach(sender.getX(),sender.getY(),sender.getZ()))continue;
-            for(var viewer:world.players()){
-                if(viewer==sender||viewer.isSpectator())continue;
-                if(!active.self().equals(viewer.getUUID())&&!subscribed.contains(viewer))continue;
-                if(ServerPlayNetworking.canSend(viewer,PingPacket.ID))ServerPlayNetworking.send(viewer,packet);
-            }
-        }
-    }
     static void registerMarkers(){
-        var pingCodec=new @codec@<io.netty.buffer.ByteBuf,PingPacket>(){
-            public PingPacket decode(io.netty.buffer.ByteBuf b){return new PingPacket(PlayerSync.Target.read(b));}
-            public void encode(io.netty.buffer.ByteBuf b,PingPacket packet){packet.target().write(b);}
-        };
-        PayloadTypeRegistry.@c2s@().register(PingPacket.ID,pingCodec);
-        PayloadTypeRegistry.@s2c@().register(PingPacket.ID,pingCodec);
-        ServerPlayNetworking.registerGlobalReceiver(PingPacket.ID,(packet,ctx)->{
-            if(!relay)return;
-            long now=System.nanoTime();
-            var last=lastPing.get(ctx.player());
-            if(last!=null&&now-last<500_000_000L)return;
-            lastPing.put(ctx.player(),now);
-            incoming.put(ctx.player(),packet);
+        Relay.registerPackets();
+        ClientPlayNetworking.registerGlobalReceiver(Live.ID,(packet,ctx)->{
+            var mc=ctx.client();
+            if(mc.level!=null&&mc.level==joinedLevel&&listening&&config.on("livePoints")&&config.on("sharePlayers"))
+                livePoints.update(packet.source(),packet.text(),@dimension@,System.nanoTime());
         });
         ClientPlayNetworking.registerGlobalReceiver(PingPacket.ID,(packet,ctx)->{
             var mc=ctx.client();
@@ -61,18 +19,6 @@
             if(!config.on("sharePlayers")||mc.level==null||mc.level!=waypointLevel||!target.valid()
                 ||!target.dimension().equals(@dimension@))return;
             pings.put(target.bx(),target.by(),target.bz(),config.n("pingTime"),System.nanoTime());
-        });
-        PayloadTypeRegistry.@c2s@().register(JoinMarkers.ID,new @codec@<io.netty.buffer.ByteBuf,JoinMarkers>(){
-            public JoinMarkers decode(io.netty.buffer.ByteBuf b){return new JoinMarkers(b.readBoolean());}
-            public void encode(io.netty.buffer.ByteBuf b,JoinMarkers packet){b.writeBoolean(packet.enabled());}
-        });
-        PayloadTypeRegistry.@s2c@().register(Markers.ID,new @codec@<io.netty.buffer.ByteBuf,Markers>(){
-            public Markers decode(io.netty.buffer.ByteBuf b){return new Markers(PlayerSync.Frame.read(b));}
-            public void encode(io.netty.buffer.ByteBuf b,Markers packet){packet.frame().write(b);}
-        });
-        ServerPlayNetworking.registerGlobalReceiver(JoinMarkers.ID,(packet,ctx)->{
-            if(packet.enabled())subscribed.add(ctx.player());
-            else subscribed.remove(ctx.player());
         });
         ClientPlayNetworking.registerGlobalReceiver(Markers.ID,(packet,ctx)->{
             var mc=ctx.client();
@@ -84,8 +30,9 @@
     static void syncMarkers(Minecraft mc){
         relay=mc.getSingleplayerServer()!=null&&config.on("sharePlayers");
         if(mc.level!=joinedLevel||mc.player==null){
-            joinedLevel=mc.level;received=null;participating=false;retry=0;
+            joinedLevel=mc.level;livePoints.clear();sending=null;checkedMarks=null;listening=false;heartbeat=0;received=null;participating=false;retry=0;
         }
+        syncLive(mc);
         if(mc.level==null||mc.player==null||mc.getSingleplayerServer()!=null||mc.getConnection()==null)return;
         boolean want=config.on("sharePlayers");
         if(!want)received=null;
@@ -96,22 +43,28 @@
         ClientPlayNetworking.send(new JoinMarkers(want));
         participating=want;retry=40;
     }
-    static void broadcast(@serverWorld@ world,Host active){
-        if(!relay||@serverTicks@%10!=0||subscribed.isEmpty())return;
-        var members=world.players();
-        for(var viewer:members){
-            if(viewer.isSpectator()||!subscribed.contains(viewer)||!ServerPlayNetworking.canSend(viewer,Markers.ID))continue;
-            var list=new ArrayList<Distant>();
-            for(var p:members){
-                if(viewer==p||!p.isAlive()||p.isInvisible()||p.isSpectator())continue;
-                if(!active.self().equals(p.getUUID())&&!subscribed.contains(p))continue;
-                String name=p.getName().getString();
-                if(name.length()>32)continue;
-                list.add(new Distant(p.getUUID(),name,p.getX(),p.getY(),p.getZ(),
-                    p.getTeam()==null?-1:p.getTeamColor()&0xffffff,true,false,false,
-                    p.isShiftKeyDown(),viewer.isAlliedTo(p)));
-                if(list.size()==PlayerSync.LIMIT)break;
-            }
-            ServerPlayNetworking.send(viewer,new Markers(new PlayerSync.Frame(@serverDimension@,list)));
+
+    static final PlayerSync.LivePoints livePoints=new PlayerSync.LivePoints();
+    static Waypoints.Mark sending;
+    static List<Waypoints.Mark> checkedMarks;
+    static boolean listening;
+    static int heartbeat;
+    static boolean available(Minecraft mc){
+        return mc.getConnection()!=null&&ClientPlayNetworking.canSend(Live.ID);
+    }
+    static void syncLive(Minecraft mc){
+        if(mc.level==null||mc.player==null||mc.getConnection()==null)return;
+        boolean want=config.on("sharePlayers")&&config.on("livePoints");
+        if(!want&&listening)livePoints.clear();
+        // The book replaces its immutable list after every edit.
+        if(sending!=null&&(!want||book==null||checkedMarks!=book.all()&&!book.all().contains(sending))){
+            sending=null;heartbeat=0;
         }
+        checkedMarks=sending==null||book==null?null:book.all();
+        if((!want&&!listening)||(want==listening&&--heartbeat>0))return;
+        heartbeat=60;
+        if(!available(mc)){listening=false;sending=null;return;}
+        listening=want;
+        String text=sending==null?"":new Navigation.Share(book.dimension,sending).text();
+        ClientPlayNetworking.send(new Live(mc.player.getUUID(),want,text));
     }

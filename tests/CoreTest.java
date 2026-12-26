@@ -4,6 +4,7 @@ import java.util.*;
 
 public class CoreTest implements Dial.Canvas {
     int w,h,n;
+    Map<String,int[]> positions=new HashMap<>();
     List<String> texts=new ArrayList<>();
     public int width(){return w;}
     public int height(){return h;}
@@ -11,7 +12,7 @@ public class CoreTest implements Dial.Canvas {
         if(x<0||y<0||x+width>w||y+height>h)throw new AssertionError("Offscreen "+x+" "+y+" "+width+" "+height);
         n++;
     }
-    public void text(String t,int x,int y,int c,boolean shadow){texts.add(t);rect(x,y,measure(t),8,c);}
+    public void text(String t,int x,int y,int c,boolean shadow){positions.put(t,new int[]{x,y});texts.add(t);rect(x,y,measure(t),8,c);}
     public int measure(String t){return t.length()*6;}
     public void icon(Object icon,boolean player,int x,int y,int size){rect(x,y,size,size,0);}
     public static void main(String[] args)throws Exception{
@@ -71,7 +72,7 @@ public class CoreTest implements Dial.Canvas {
         var controls=new HashSet<String>();
         for(var sections:List.of(Settings.OPT,Settings.STUDIO,new Settings.Opt[][]{Settings.DISCOVERY,Settings.GUIDE}))
             for(var section:sections)for(var opt:section)assert controls.add(opt.key()):opt.key();
-        assert controls.size()==118;
+        assert controls.size()==120;
         assert controls.equals(Settings.FIELDS.keySet());
         var tabs=new Settings();
         tabs.set("discover","On");tabs.set("beds","Ignore");tabs.set("beacon","Beam");
@@ -90,6 +91,12 @@ public class CoreTest implements Dial.Canvas {
         assert previous.is("theme","Orchid")&&previous.is("text","#ABCDEF")&&previous.n("scale")==125;
         assert previous.n("opacity")==55&&previous.n("offset")==-17&&previous.is("background","Subtitle black");
         var restored=new Settings().applyStyle(previous.style());
+        var oldStyle=com.google.gson.JsonParser.parseString(previous.style().substring(11)).getAsJsonObject();
+        for(String key:List.of("infoLayout","biome","chunkInfo","dimInfo"))oldStyle.remove(key);
+        var upgraded=new Settings();
+        upgraded.set("infoLayout","Swapped");upgraded.set("biome","On");
+        var presetUpgrade=upgraded.applyStyle("TS-STYLE-1 "+oldStyle);
+        assert presetUpgrade.is("infoLayout","Swapped")&&presetUpgrade.on("biome")&&presetUpgrade.is("theme","Orchid");
         for(var section:Settings.STUDIO)for(var opt:section)
             assert restored.is(opt.key(),previous.get(opt.key()));
         previous.reset(0);
@@ -199,6 +206,23 @@ public class CoreTest implements Dial.Canvas {
         var sharing=new Waypoints.Book(path,"share","minecraft:overworld");
         var tower=Waypoints.create("Keep | West","-252","","19","#ffee00",5,true);
         var shared=new Navigation.Share(sharing.dimension,tower);
+        assert !new Settings().on("livePoints");
+        assert Settings.OPT[Settings.PLAYERS].length+1<=2*UiLayout.PAGE_ROWS;
+        assert Settings.OPT[Settings.WAYPOINTS].length+2<=2*UiLayout.PAGE_ROWS;
+        var layer=new PlayerSync.LivePoints();
+        var sender=UUID.randomUUID();
+        var temporary=new ArrayList<Dial.Point>();
+        layer.update(sender,shared.text(),"minecraft:the_end",1);
+        layer.update(sender,"junk"+shared.text(),sharing.dimension,2);
+        layer.append(temporary,3);assert temporary.isEmpty();
+        layer.update(sender,shared.text(),sharing.dimension,4);
+        layer.update(sender,shared.text(),sharing.dimension,5);
+        layer.append(temporary,8_000_000_004L);
+        assert temporary.size()==1&&temporary.getFirst().name().contains(tower.name());
+        temporary.clear();layer.append(temporary,8_000_000_005L);assert temporary.isEmpty();
+        layer.update(sender,shared.text(),sharing.dimension,9);
+        layer.update(sender,"",sharing.dimension,10);
+        layer.append(temporary,11);assert temporary.isEmpty();
         assert Navigation.Share.parseText("<Alex> "+shared.text()).equals(shared);
         assert Navigation.Share.parseText(new Navigation.Share(sharing.dimension,marker).text()).mark().equals(marker);
         for(var bad:List.of("","/op Alex",shared.text()+"\n/invalid",shared.text().replace("-252","30000001"),
@@ -455,6 +479,14 @@ public class CoreTest implements Dial.Canvas {
         misc.set("width","420");c.w=560;c.h=240;c.texts.clear();
         Dial.render(misc,c,2791,64,4509,0,List.of(),-1);
         assert c.texts.containsAll(List.of("Plains  ·  Overworld","2791, 64, 4509  ·  Chunk 174, 281")):c.texts;
+        String region="Plains  ·  Overworld";
+        assert c.positions.get(region)[0]<c.w/2;
+        misc.set("infoLayout","Swapped");
+        Dial.render(misc,c,2791,64,4509,0,List.of(),-1);
+        assert c.positions.get(region)[0]>c.w/2;
+        misc.set("infoLayout","Own row");misc.set("heading","Direction");
+        Dial.render(misc,c,2791,64,4509,0,List.of(),-1);
+        assert c.positions.get(region)[1]<c.positions.get("S")[1];
         misc.reset(Arrays.asList(Settings.PAGES).indexOf("Misc"));
         assert misc.is("coords","Off")&&!misc.on("biome");
         try{WaypointFiles.read("  ",places.dimension);throw new AssertionError();}catch(java.io.IOException expected){}

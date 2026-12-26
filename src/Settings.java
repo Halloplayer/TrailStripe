@@ -131,7 +131,7 @@ public final class Settings {
             o("playerLimit","Max players","Prioritize the closest players up to this limit.","12|16|24|32|48|64|1|2|4|6|8"),
             o("hideSneaking","Hide sneaking","Hide crouching players. Invisible and spectator players are always excluded.","Off|On"),
             o("playerDist","Measure","Use horizontal distance or include changes in elevation.","3D|Flat"),
-            on("sharePlayers","Share markers","In hosted worlds, share temporary pings and distant player positions with other participating TrailStripe players in your dimension. Hosts can turn off the relay.")
+            on("sharePlayers","Share markers","Share pings and distant positions with participants in your dimension on compatible hosts and servers.")
         },{
             o("source","Map source","Inventory checks the 36 main slots and offhand. Hotbar also includes offhand. Held checks both hands.","Inventory|Hotbar|Held|Off"),
             o("mapLabel","Labels","Display the destination type, distance, both, coordinates or no text.","Both|Type|Distance|XZ|Off"),
@@ -161,14 +161,16 @@ public final class Settings {
             o("markRange","Max distance","Limit ordinary waypoints. Focused destinations remain visible.","All|128|256|512|1000|5000|10000"),
             o("markArrival","Hide within","Hide waypoints closer than this distance. Focused waypoints stay visible.",HIDE_WITHIN),
             o("markIcon","Default icon","Used for newly created and quick waypoints.","Flag|Home|Star|Pickaxe|Gem|Portal|Chest|Skull|Tree|Heart"),
+            o("livePoints","Live waypoints","Receive temporary waypoints and enable Share live. Requires Share markers. Sending always requires a separate click.","Off|On"),
             o("pingTime","Ping lifetime","Pings disappear after this many seconds or on leaving the dimension.","15|5|10|30|60|120"),
             o("pingRange","Ping reach","Target the first solid block in sight within this distance.","128|32|64|256"),
             on("eta","Travel ETA","Show estimated time to a focused waypoint while approaching it."),
             o("cluster","Group markers","Show a count when several markers overlap.","Off|On")
         },{
-            o("coords","Coordinates","Show your block position on the right of the compass header.","Off|XZ|XYZ"),
-            o("biome","Biome","Show the biome at your feet on the left of the compass header.","Off|On"),
-            o("dimInfo","Dimension","Show your current dimension on the left of the compass header.","Off|On"),
+            o("infoLayout","Info placement","Swap the sides of the header or give details their own row above the heading.","Header|Swapped|Own row"),
+            o("coords","Coordinates","Show your block position in the compass header.","Off|XZ|XYZ"),
+            o("biome","Biome","Show the biome at your feet in the compass header.","Off|On"),
+            o("dimInfo","Dimension","Show your current dimension in the compass header.","Off|On"),
             o("chunkInfo","Chunk","Show the X and Z chunk containing your position.","Off|On"),
             o("fade","Idle delay","Seconds before a stationary HUD fades.","Off|2|5|10|20"),
             o("hideChat","Hide in chat","Hide the HUD when typing.","Off|On"),
@@ -310,7 +312,7 @@ public final class Settings {
     }
     private static final Set<String> VISUAL=Set.of(
         "scale","anchor","align","offset","margin","width","rows","size","edge","overlap","cluster","bossGap",
-        "span","directions","ticks","heading","bearing","pointer","north","coords","orientation","line","smooth","fade",
+        "span","directions","ticks","heading","bearing","pointer","north","coords","infoLayout","biome","chunkInfo","dimInfo","orientation","line","smooth","fade",
         "playerIcon","playerLabel","playerTint","vertical","mapLabel","mapIcon","minSize","shrink",
         "theme","background","opacity","panel","text","red","accent","person","destination","shadow","labelBack","idle",
         "focusMode","focusLabel","markLabel","markIcon");
@@ -324,6 +326,9 @@ public final class Settings {
         var obj=JsonParser.parseString(text.substring(11)).getAsJsonObject();
         // Styles exported by 1.5.0 inherit the receiver's current gap.
         if(!obj.has("bossGap"))obj.addProperty("bossGap",get("bossGap"));
+        // Earlier presets had no placement or biome, chunk and dimension switches.
+        for(String key:List.of("infoLayout","biome","chunkInfo","dimInfo"))
+            if(!obj.has(key))obj.addProperty(key,get(key));
         if(!obj.keySet().equals(VISUAL))throw new IllegalArgumentException();
         var draft=copy();
         for(String k:VISUAL){

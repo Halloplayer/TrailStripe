@@ -4,7 +4,7 @@ import java.util.*;
 import io.netty.buffer.ByteBuf;
 import java.nio.charset.StandardCharsets;
 
-/** The integrated server is the sole source of coordinates. Clients send only a participation flag. */
+/** The server supplies player positions. Explicit block targets and live waypoints travel separately. */
 public final class PlayerSync {
     private PlayerSync(){}
     public static final int LIMIT=256;
@@ -40,12 +40,12 @@ public final class PlayerSync {
             return new Frame(dim,list);
         }
     }
-    private static void put(ByteBuf buf,String s,int max){
+    public static void put(ByteBuf buf,String s,int max){
         byte[] bytes=s.getBytes(StandardCharsets.UTF_8);
         if(bytes.length>max)throw new IllegalArgumentException("Marker text too long");
         buf.writeShort(bytes.length).writeBytes(bytes);
     }
-    private static String get(ByteBuf buf,int max){
+    public static String get(ByteBuf buf,int max){
         int n=buf.readUnsignedShort();
         if(n>max)throw new IllegalArgumentException("Marker text too long");
         return buf.readCharSequence(n,StandardCharsets.UTF_8).toString();
@@ -65,6 +65,29 @@ public final class PlayerSync {
         }
         public static Target read(ByteBuf buf){
             return new Target(get(buf,512),buf.readInt(),buf.readInt(),buf.readInt());
+        }
+    }
+    public static Navigation.Share parseLive(String text,String dimension){
+        try{
+            var share=Navigation.Share.parseText(text);
+            return dimension.equals(share.dimension())&&text.equals(share.text())?share:null;
+        }catch(IllegalArgumentException ex){return null;}
+    }
+    public static final class LivePoints {
+        private record Entry(Dial.Point point,long when){}
+        private final Map<UUID,Entry> marks=new LinkedHashMap<>();
+        public void clear(){marks.clear();}
+        public void update(UUID sender,String text,String dimension,long now){
+            if(text.isEmpty()){marks.remove(sender);return;}
+            var share=parseLive(text,dimension);
+            if(share==null||marks.size()>=LIMIT&&!marks.containsKey(sender))return;
+            var point=share.mark().point();
+            marks.put(sender,new Entry(new Dial.Point(false,"↗ "+point.name(),point.x(),point.y(),point.z(),-1,point.icon()),now));
+        }
+        public void append(List<Dial.Point> out,long now){
+            if(marks.isEmpty())return;
+            marks.values().removeIf(entry->now-entry.when()>=8_000_000_000L);
+            for(var entry:marks.values())out.add(entry.point());
         }
     }
     public record Received(Object level,Frame frame,long when){
