@@ -4,7 +4,7 @@ TrailStripe keeps directions, players and destinations in a narrow compass bar. 
 
 ## Next task — verify approved downloads
 
-Both platforms received the verified [1.10.6 release](https://github.com/Halloplayer/TrailStripe/releases/tag/v1.10.6). Public download checks are pending moderation.
+Both platforms received the verified [1.11.0 release](https://github.com/Halloplayer/TrailStripe/releases/tag/v1.11.0). Public download checks are pending moderation.
 
 - [x] Confirm the distribution license and project ownership for both listings.
 - [x] Prepare the description, [icon](resources/assets/trailstripe/icon.png), [screenshots](docs), installation steps and links to the source and issue tracker.
@@ -13,7 +13,11 @@ Both platforms received the verified [1.10.6 release](https://github.com/Hallopl
 - [ ] Verify both public downloads against the GitHub release checksums and test installation in a clean Fabric profile.
 - [ ] Add both verified listing links to the README.
 
-From 1.11.0 use the same Fabric JAR for both platforms and identify the optional server relay. List Fabric API as required and Mod Menu as optional. Match the Minecraft versions to the [release metadata](https://github.com/Halloplayer/TrailStripe/blob/main/resources/fabric.mod.json).
+From 1.11.0 use the same Fabric JAR for both platforms and identify the optional server relay. List Fabric API as required and Mod Menu as optional. Match the Minecraft versions to the [release metadata](https://github.com/Halloplayer/TrailStripe/blob/v1.11.0/resources/fabric.mod.json).
+
+## Next feature release
+
+1.12.0 focuses on customization. Add local pixel editing for marker icons, more palettes, precise HUD positioning, localized controls and optional shortcuts. Preserve existing waypoint IDs and keyboard bindings.
 
 ## Release plan
 
