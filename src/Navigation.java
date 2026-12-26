@@ -31,7 +31,16 @@ public final class Navigation {
                     xyz[2],fields[2],Arrays.asList(ICONS).indexOf(fields[3]),true));
         }
     }
+    public static Share pingShare(String dim,int x,int y,int z){
+        return new Share(dim,new Mark("Ping",x,y,z,0x56e7b8,2,true));
+    }
     public static final class Pings {
+        public boolean receive(Share share,String dim,int seconds,long now){
+            var m=share.mark();
+            if(!share.dimension().equals(dim)||m.y()==null||!m.name().equals("Ping")||m.icon()!=2||m.rgb()!=0x56e7b8)return false;
+            put(m.x(),m.y(),m.z(),seconds,now);
+            return true;
+        }
         private record Ping(Dial.Point point,long end){}
         private final List<Ping> active=new ArrayList<>();
         public void put(int x,int y,int z,int seconds,long now){

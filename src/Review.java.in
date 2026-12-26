@@ -1,5 +1,7 @@
     public static final class Review extends WayScreen {
-        final Journey.Discoveries inbox=finds;
+        record Suggestion(Journey.Discoveries source,Waypoints.Book destination,Waypoints.Mark mark){}
+        final List<Suggestion> queue=new ArrayList<>();
+        Waypoints.Book destination(){return files?store:queue.get(cursor).destination();}
         boolean files,controls;
         String status="";
         Panel panel;
@@ -14,11 +16,22 @@
         String path="";
         WaypointFiles.Preview preview;
         java.util.concurrent.CompletableFuture<WaypointFiles.Preview> task;
-        Review(Screen previous,Waypoints.Book data){super(previous,data,"Review");}
-        int count(){return files?(preview==null?0:preview.rows().size()):inbox.pending.size();}
+        Review(Screen previous,Waypoints.Book data){super(previous,data,"Review");
+            // Keep the current dimension first so the review shortcut retains its index.
+            collectSuggestions(finds,data);
+            inboxes.forEach((dim,source)->{
+                if(source!=finds&&!source.pending.isEmpty())
+                    collectSuggestions(source,new Waypoints.Book(Wayfinder.POINTS,worldScope,dim));
+            });
+        }
+        void collectSuggestions(Journey.Discoveries source,Waypoints.Book dest){
+            source.prune(dest,config.n("near"));
+            for(var mark:source.pending)queue.add(new Suggestion(source,dest,mark));
+        }
+        int count(){return files?(preview==null?0:preview.rows().size()):queue.size();}
         WaypointFiles.Row current(){
             if(cursor>=count())return null;
-            return files?preview.rows().get(cursor):new WaypointFiles.Row(inbox.pending.get(cursor),store.dimension,"");
+            return files?preview.rows().get(cursor):new WaypointFiles.Row(queue.get(cursor).mark(),destination().dimension,"");
         }
         void advance(boolean save,boolean hide){
             var row=current();
@@ -26,14 +39,17 @@
             if(files&&!input.getValue().equals(path)){error="Preview the new path first";return;}
             error="";
             if(save){
-                if(!row.dim().equals(store.dimension)||store.duplicate(row.mark()))return;
+                if(!row.dim().equals(destination().dimension)||destination().duplicate(row.mark()))return;
                 try{
                     if(files)store.importOne(row.mark());
-                    else store.change(-1,row.mark().forReview(hide));
+                    else destination().change(-1,row.mark().forReview(hide));
                 }catch(java.io.IOException ex){error="Cannot save waypoint or backup";return;}
             }
             status=(save?(files?"Imported ":hide?"Saved and hidden ":"Saved "):files?"Skipped ":"Dismissed ")+row.mark().name();
-            if(files)cursor=(cursor+1)%count();else inbox.pending.remove(cursor);
+            if(files)cursor=(cursor+1)%count();else {
+                var item=queue.remove(cursor);
+                item.source().pending.remove(item.mark());
+            }
             init();
         }
         @Override boolean submitField(){
@@ -83,7 +99,7 @@
             }
             if(count()==0)return;
             var row=current();
-            boolean canSave=!store.duplicate(row.mark())&&row.dim().equals(store.dimension);
+            boolean canSave=!destination().duplicate(row.mark())&&row.dim().equals(destination().dimension);
             if(files){
                 if(canSave)btn(0,145,count()==1?block:half,19,"Import one","Back up this list and add one waypoint.",()->advance(true,false));
                 if(count()>1)btn(half+4,145,half,19,"Skip","",()->advance(false,false));
@@ -140,9 +156,15 @@
                 return;
             }
             var m=row.mark();
-            String note=!row.dim().equals(store.dimension)?"Visit the matching dimension":store.duplicate(m)?"Already saved":row.warning();
-            location(g,m,row.dim(),files?62:44);
-            String hint=files?"Preview  /  "+preview.invalid()+" invalid":"Save to keep this location after leaving";
+            String note=!row.dim().equals(destination().dimension)?"Visit the matching dimension":destination().duplicate(m)?"Already saved":row.warning();
+            String label=switch(row.dim()){
+                case "minecraft:overworld"->"Overworld";
+                case "minecraft:the_nether"->"Nether";
+                case "minecraft:the_end"->"End";
+                default->row.dim();
+            };
+            location(g,m,files?row.dim():"Dimension: "+label,files?62:44);
+            String hint=files?"Preview  /  "+preview.invalid()+" invalid":"Saved in the dimension shown above";
             if(!files&&!note.isEmpty())middle(g,note,111,GOLD);
             middle(g,files&&!note.isEmpty()?note:hint,130,note.isEmpty()?MUTED:GOLD);
             middle(g,(cursor+1)+" / "+count(),173,0xffffffff);

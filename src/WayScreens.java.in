@@ -86,6 +86,27 @@ public abstract static class WayScreen extends Screen {
             if(!error.isEmpty())drawError(canvas);
         }
     }
+    static final class PingChoice extends WayScreen {
+        final Navigation.Share shared;
+        PingChoice(Navigation.Share s){super(null,book,"Share pings?");shared=s;}
+        @Override public void init(){
+            layout();
+            btn(0,142,block,20,"Share in chat this session","Send this ping and subsequent pings until disconnect.",()->{
+                if(store!=book)return;
+                publicPings=true;
+                pings.receive(shared,store.dimension,config.n("pingTime"),System.nanoTime());
+                sendPing(Minecraft.getInstance(),shared);onClose();
+            });
+            btn(0,166,block,20,"Keep local this session","Only you will see your pings.",()->{publicPings=false;onClose();});
+            back("Cancel");
+        }
+        @Override void drawPanel(Surface g){
+            heading(g,"SHARE PINGS?");
+            location(g,shared.mark(),shared.dimension(),28);
+            middle(g,"Everyone in chat can see your coordinates.",100,GOLD);
+            middle(g,"Applies to all pings until you disconnect.",116,MUTED);
+        }
+    }
     static List<String> groups(Waypoints.Book data){
         var names=new TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
         names.addAll(Navigation.GROUPS);
@@ -146,7 +167,7 @@ public abstract static class WayScreen extends Screen {
             page=Math.clamp(page,0,pages()-1);
             if(local){
                 btn(0,0,45,19,"+ New","Create a waypoint.",()->@show@(new Editor(this,store,-1)));
-                btn(102,0,69,19,finds.pending.isEmpty()?"Review":"Review ("+finds.pending.size()+")","Discoveries and file imports.",()->@show@(new Review(this,store)));
+                btn(102,0,69,19,reviewCount()==0?"Review":"Review ("+reviewCount()+")","Review discoveries from every dimension or import a file.",()->@show@(new Review(this,store)));
                 btn(48,0,51,19,"Import","Paste a shared waypoint for review.",()->@show@(new Exchange(this,store,null)));
             }
             btn(block-42,0,42,19,previous==null?"Done":"Back","Return to the previous screen.",this::onClose);

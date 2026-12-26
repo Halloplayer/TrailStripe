@@ -28,7 +28,7 @@ public final class Settings {
         o("screenArrow","Screen arrows","Point to the focused destination outside the camera view.","Off|On"),
         o("deathGuide","Death compass","Guide you after a recorded death. Enable Death history in Travel first.","Off|On"),
         o("recoveryRadius","Recovery radius","Finish death guidance within this distance.","5|8|12|16|2|3"),
-        o("chatLinks","Chat links","Open shared waypoints from chat for review. Nothing is saved automatically.","On|Off")
+        o("chatLinks","Chat links","Show temporary chat pings and links to shared waypoints. Nothing is saved automatically.","On|Off")
     };
     public record Site(String key,String name,int icon,int color,String... ids){}
     static final List<Site> SITES=List.of(
@@ -166,7 +166,7 @@ public final class Settings {
             o("markRange","Max distance","Limit ordinary waypoints. Focused destinations remain visible.","All|128|256|512|1000|5000|10000"),
             o("markArrival","Hide within","Hide waypoints closer than this distance. Focused waypoints stay visible.",HIDE_WITHIN),
             o("markIcon","Default icon","Used for newly created and quick waypoints.","Flag|Home|Star|Pickaxe|Gem|Portal|Chest|Skull|Tree|Heart"),
-            o("pingTime","Ping lifetime","Local pings disappear after this many seconds or on leaving the dimension.","15|5|10|30|60|120"),
+            o("pingTime","Ping lifetime","Pings disappear after this many seconds or on leaving the dimension.","15|5|10|30|60|120"),
             o("pingRange","Ping reach","Target the first solid block in sight within this distance.","128|32|64|256"),
             on("eta","Travel ETA","Show estimated time to a focused waypoint while approaching it."),
             o("cluster","Group markers","Show a count when several markers overlap.","Off|On")

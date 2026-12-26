@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.4
+
+- Choose public chat or local pings on the first multiplayer ping of a session. Updated clients show temporary stars in the same dimension. Older clients with chat links can open the shared target. Pre-1.10.4 ping keys remain local.
+- Review pending discoveries across dimensions without leaving your current world. Save, Save & Hide and Dismiss act on the displayed dimension. Main waypoint browsing and file imports are unchanged.
+
 ## 1.10.3
 
 - Detect visits inside individual generated structure pieces. Walking through the empty space between rooms or buildings no longer counts.

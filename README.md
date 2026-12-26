@@ -1,4 +1,4 @@
-# TrailStripe 1.10.3
+# TrailStripe 1.10.4
 
 This standalone client mod supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
@@ -34,7 +34,7 @@ Press **Y → Review → Discovery settings**. Discovery starts off. Turn it on 
 
 ![Discovery controls](docs/discovery.png)
 
-**Merge within** defaults to 5 blocks along each axis and ranges from 0 to 32. A saved waypoint within that distance blocks portal and structure suggestions and automatic saves even when renamed or hidden. An omitted Y matches any height. Death markers do not count. Up to 64 suggestions and the last 256 observations are kept in memory for the current dimension visit. Changing dimensions or disconnecting clears these and any dismissals. Saved waypoints remain.
+**Merge within** defaults to 5 blocks along each axis and ranges from 0 to 32. A saved waypoint within that distance blocks portal and structure suggestions and automatic saves even when renamed or hidden. An omitted Y matches any height. Death markers do not count. Up to 64 suggestions and the last 256 observations are kept in memory per dimension until you disconnect. Changing dimensions retains pending discoveries and dismissals. Saved waypoints remain.
 
 Beds are suggested or saved only after you sleep in one or Minecraft confirms that using it set your spawn. Servers that suppress the standard spawn confirmation may require sleeping. Aim at a bell, lodestone, portal or spawner to mark it. A bell gets its own waypoint because players can place one anywhere.
 
@@ -55,7 +55,7 @@ Beds are suggested or saved only after you sleep in one or Minecraft confirms th
 
 When a suggestion appears in the upper left, press **N** within eight seconds to review that location. The shortcut follows the newest suggestion. If the prompt disappears, open **Y → Review** for the queue. Rebind or clear **Review suggestion** under **J → Keybinds**.
 
-The Review button shows the number of pending locations. Each preview displays the waypoint icon, color, name and coordinates. Choosing Save waypoint or Dismiss advances the queue. A confirmation beneath the preview names the location you just handled.
+The Review button counts pending locations across all dimensions of the current world. Each card identifies its dimension. Save and Save & Hide write to that dimension even while you are elsewhere. The main waypoint list still browses one dimension at a time. Each preview displays the waypoint icon, color, name and coordinates. Choosing Save waypoint or Dismiss advances the queue. A confirmation beneath the preview names the location you just handled.
 
 ![Waypoint review](docs/review.png)
 
@@ -139,7 +139,11 @@ Example message
 
 ![A waypoint ready for review](docs/import.png)
 
-**Ping a block.** Assign Temporary ping in **J → Keybinds** and aim at a block. Up to eight local stars can be active. A repeated ping refreshes its timer. They expire after 15 seconds by default and clear on dimension change or disconnect. Change lifetime (5–120 seconds) and reach (32–256 blocks) under **J → Waypoints**. This tab also controls saved marker visibility, labels, range, arrival hiding and the default icon. Arrival hiding preserves the saved location.
+**Ping a block.** Assign Temporary ping in **J → Keybinds** and aim at a block. On the first multiplayer ping, choose whether to share this and subsequent pings in public chat or keep them local until disconnect. Everyone who can read the message can see the target coordinates. Sharing is limited to one ping per second. Chat restrictions and server filters still apply.
+
+TrailStripe 1.10.4 shows incoming pings as temporary stars in the same dimension with Chat links enabled. Other dimensions get a review link. Older releases with chat links can open the location, but their own ping key stays local. Use 1.10.4 or newer for automatic stars in both directions. No waypoint is saved automatically.
+
+Up to eight stars can be active. A repeated ping refreshes its timer. They expire after 15 seconds by default and clear on dimension change or disconnect. Change lifetime (5–120 seconds) and reach (32–256 blocks) under **J → Waypoints**. This tab also controls saved marker visibility, labels, range, arrival hiding and the default icon. Arrival hiding preserves the saved location.
 
 **Choose friends.** Open **J → Players → Edit friends**. On a narrow window use page two. Enter comma-separated Minecraft usernames, click Apply, set Players to Friends and choose Save & close. The list is local to your profile and matches names without regard to case. Visibility, range and sneaking rules still apply. Reset tab on Players clears the list when saved.
 

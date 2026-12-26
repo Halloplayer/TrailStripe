@@ -217,6 +217,13 @@ public class CoreTest implements Dial.Canvas {
         assert reload.all().get(1).group().equals("Bases")&&reload.points().size()==2;
         String before=Files.readString(sharing.file);
         var pings=new Navigation.Pings();
+        var wire=Navigation.pingShare("minecraft:overworld",43,62,-99).text();
+        assert wire.equals("[TS1] minecraft:overworld | 43, 62, -99 | #56E7B8 | Star | Ping");
+        var pingReceived=Navigation.Share.parseText("<Alex> "+wire);
+        assert !pings.receive(pingReceived,"minecraft:the_nether",5,0);
+        assert !pings.receive(shared,shared.dimension(),5,0);
+        assert pings.receive(pingReceived,"minecraft:overworld",5,0);
+        pings.clear();
         pings.put(1,2,3,5,0);pings.put(1,2,3,5,1);
         var live=new ArrayList<Dial.Point>();pings.append(live,5_000_000_000L);assert live.size()==1;
         live.clear();pings.append(live,5_000_000_001L);assert live.isEmpty();

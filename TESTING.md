@@ -1,5 +1,11 @@
 # Testing TrailStripe
 
+## 1.10.4
+
+- With two clients, try both session choices. Check the target in chat, same-dimension temporary star, expiry, disabled chat links and a legacy client opening the TS1 link. Confirm no automatic waypoint save and no cross-dimension star.
+- Queue suggestions in the Overworld and Nether. Press N on a fresh suggestion, cycle through both dimensions, save one hidden and dismiss the other. Check the destination files and ordinary list separately, then disconnect and check the queue is empty.
+
+
 From the repository root, use Python 3.11 or later with JDK 25 and curl on PATH.
 
     python rebuild.py

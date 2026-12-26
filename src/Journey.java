@@ -111,6 +111,9 @@ public final class Journey {
             sleeping=true;
             attemptedBed=null;
         }
+        public void leave(){
+            clearPrompt();attemptedBed=null;confirmedBed=null;sleeping=false;checked=null;
+        }
         public void awake(){sleeping=false;}
         public void checkBed(Settings s,Book book){
             if(confirmedBed!=null&&s.on("discover"))offer(s.get("beds"),book,confirmedBed);

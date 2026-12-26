@@ -124,7 +124,14 @@ public final class Client implements Wayfinder.Bridge {
     static final Deque<Navigation.Share> pendingLinks=new ArrayDeque<>();
     static void offerLink(String message){
         if(!config.on("chatLinks")||!message.contains("[TS1] ")||pendingLinks.size()>=16)return;
-        try{pendingLinks.addLast(Navigation.Share.parseText(message));}
+        try{
+            var link=Navigation.Share.parseText(message);
+            if(book!=null&&message.endsWith(link.text())&&pings.receive(link,book.dimension,config.n("pingTime"),System.nanoTime())){
+                notifyUser("Ping  /  "+link.mark().xyz());
+                return;
+            }
+            pendingLinks.addLast(link);
+        }
         catch(IllegalArgumentException ignored){}
     }
     public boolean click(Object style){
@@ -140,6 +147,11 @@ public final class Client implements Wayfinder.Bridge {
         return false;
     }
     static Journey route=new Journey();
+    static final Map<String,Journey.Discoveries> inboxes=new LinkedHashMap<>();
+    static int reviewCount(){return inboxes.values().stream().mapToInt(d->d.pending.size()).sum();}
+    static void resetSession(){
+        inboxes.clear();publicPings=null;lastSent=0;pendingLinks.clear();links.clear();
+    }
     static Journey.Discoveries finds=new Journey.Discoveries();
     record Visit(String id,int bx,int by,int bz){}
     static java.util.concurrent.CompletableFuture<List<Visit>> visits;
@@ -252,7 +264,7 @@ public final class Client implements Wayfinder.Bridge {
     private static void notifyUser(String message){notice=message;noticeTicks=60;}
     static void updateBook(Minecraft mc){
         if(mc.level!=waypointLevel||mc.player==null)visits=null;
-        if(mc.level==null||mc.player==null){if(worldScope!=null){selectProfile(null);guide=new Guide();pendingLinks.clear();links.clear();finds=new Journey.Discoveries();route=new Journey();}pings.clear();waypointLevel=null;book=null;projection=null;wasDead=false;noticeTicks=0;return;}
+        if(mc.level==null||mc.player==null){if(worldScope!=null){selectProfile(null);guide=new Guide();resetSession();finds=new Journey.Discoveries();route=new Journey();}pings.clear();waypointLevel=null;book=null;projection=null;wasDead=false;noticeTicks=0;return;}
         if(waypointLevel==mc.level)return;
         pings.clear();book=null;
         var local=mc.getSingleplayerServer();
@@ -262,8 +274,11 @@ public final class Client implements Wayfinder.Bridge {
         else if(remote!=null&&@address@!=null&&!@address@.isBlank())scope="server/"+@address@.strip().toLowerCase(Locale.ROOT);
         else if(mc.getConnection()!=null)scope="direct/"+@remote@;
         else return;
-        selectProfile(scope);guide=new Guide();expiryCheck=0;motion=new Motion();route=new Journey();finds=new Journey.Discoveries();
+        if(!Objects.equals(worldScope,scope))resetSession();
+        finds.leave();
+        selectProfile(scope);guide=new Guide();expiryCheck=0;motion=new Motion();route=new Journey();
         book=new Waypoints.Book(Wayfinder.POINTS,scope,@dimension@);
+        finds=inboxes.computeIfAbsent(book.dimension,k->new Journey.Discoveries());
         if(config.on("deathGuide")&&!config.is("deathLimit","Off")&&book.latestDeath()!=null)guideForDeath(book.latestDeath());
         projection=null;
         String other=switch(book.dimension){
@@ -336,6 +351,17 @@ public final class Client implements Wayfinder.Bridge {
             System.err.println("[TrailStripe] "+ex);
         }
     }
+    static Boolean publicPings;
+    static long lastSent;
+    static void sendPing(Minecraft mc,Navigation.Share shared){
+        long now=System.nanoTime();
+        if(mc.getConnection()==null||now-lastSent<1_000_000_000L&&lastSent!=0){
+            notifyUser("Local ping  /  wait a second to share");return;
+        }
+        lastSent=now;
+        mc.getConnection().sendChat(shared.text());
+        notifyUser("Ping sent to chat");
+    }
     static void ping(Minecraft mc){
         var me=mc.player;
         if(me==null||book==null||@screen@!=null||me.isDeadOrDying()||me.isSpectator())return;
@@ -343,7 +369,12 @@ public final class Client implements Wayfinder.Bridge {
         if(@blockHit@){
             var pos=@pos@;
             pings.put(@xyz@,config.n("pingTime"),System.nanoTime());
-            notifyUser("Ping  /  "+config.n("pingTime")+"s");
+            notifyUser("Local ping  /  "+config.n("pingTime")+"s");
+            if(mc.getConnection()==null||Boolean.FALSE.equals(publicPings))return;
+            if(mc.getSingleplayerServer()!=null&&mc.getConnection().getOnlinePlayers().size()<2)return;
+            var shared=Navigation.pingShare(book.dimension,@xyz@);
+            if(publicPings==null)@show@(new PingChoice(shared));
+            else sendPing(mc,shared);
         }else notifyUser("No block in sight");
     }
     static void tick(Minecraft mc){
