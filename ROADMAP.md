@@ -2,13 +2,13 @@
 
 TrailStripe keeps directions, players and destinations in a narrow compass bar. The design goal is to let players navigate without opening a map or keeping a minimap on screen.
 
-## Next task — publish on CurseForge and Modrinth
+## Next task — verify approved downloads
 
-**Priority 1.** Use the [1.10.5 release](https://github.com/Halloplayer/TrailStripe/releases/tag/v1.10.5) after verifying the checksums.
+Both platforms received the verified [1.10.5 release](https://github.com/Halloplayer/TrailStripe/releases/tag/v1.10.5). Public download checks are pending moderation.
 
 - [x] Confirm the distribution license and project ownership for both listings.
 - [x] Prepare the description, [icon](resources/assets/trailstripe/icon.png), [screenshots](docs), installation steps and links to the source and issue tracker.
-- [ ] Submit TrailStripe to CurseForge.
+- [x] Submit TrailStripe to CurseForge.
 - [x] Submit TrailStripe to Modrinth.
 - [ ] Verify both public downloads against the GitHub release checksums and test installation in a clean Fabric profile.
 - [ ] Add both verified listing links to the README.
