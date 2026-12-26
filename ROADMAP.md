@@ -4,7 +4,7 @@ TrailStripe keeps directions, players and destinations in a narrow compass bar. 
 
 ## Next task — verify approved downloads
 
-Both platforms received the verified [1.10.5 release](https://github.com/Halloplayer/TrailStripe/releases/tag/v1.10.5). Public download checks are pending moderation.
+Both platforms received the verified [1.10.6 release](https://github.com/Halloplayer/TrailStripe/releases/tag/v1.10.6). Public download checks are pending moderation.
 
 - [x] Confirm the distribution license and project ownership for both listings.
 - [x] Prepare the description, [icon](resources/assets/trailstripe/icon.png), [screenshots](docs), installation steps and links to the source and issue tracker.
