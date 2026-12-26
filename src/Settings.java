@@ -8,7 +8,7 @@ import static java.nio.file.StandardCopyOption.*;
 
 public final class Settings {
     private static final String HIDE_WITHIN = "Off|2|4|5|8|10|16|32|64";
-    public static final String[] PAGES={"General","Compass","Players","Maps","Travel","Waypoints"};
+    public static final String[] PAGES={"General","Compass","Players","Maps","Travel","Waypoints","Misc"};
     public static final String[] SWATCHES={"Theme","White","Gold","Coral","Rose","Violet","Sky","Mint","Lime","Orange","Cyan","Black"};
     static final int[] RGB={0,0xFFFFFF,0xFFD676,0xFF706A,0xFF85BC,0xBA9BFF,0x74C9FF,0x63F2CD,0xBAEF63,0xFF9C44,0x58F3FF,0x10131C};
     static final int[][] THEMES={
@@ -117,11 +117,9 @@ public final class Settings {
             o("bearing","Degrees","Compass bearings start at north. Minecraft yaw starts at south.","North 0|Game yaw"),
             o("pointer","Pointer","Choose the center sight shape.","Wedge|Line|Cross|Off"),
             on("north","Mark north","Use the north accent on the north label and tick."),
-            o("coords","Coordinates","Show your block position underneath the compass.","Off|XZ|XYZ"),
             o("orientation","Rotation","Follow camera rotation, player yaw or lock north in the middle.","Camera|Player|North"),
             on("line","Baseline","Draw a thin rail under the degree ticks."),
-            o("smooth","Smoothing","Compass response time in milliseconds.","Off|50|100|180|300"),
-            o("fade","Idle delay","Seconds before a stationary HUD fades.","Off|2|5|10|20")
+            o("smooth","Smoothing","Compass response time in milliseconds.","Off|50|100|180|300")
         },{
             o("players","Players","Track visible, living players in this dimension. Team uses the scoreboard team.","All|Team|Others|Friends|Off"),
             o("range","Range","No Limit tracks players across your hosted dimension. Remote servers control which positions they send.","No Limit|16|32|48|64|96|128|192|256|512"),
@@ -156,10 +154,7 @@ public final class Settings {
             o("focusQuick","Focus quick marks","Switch focus to a newly saved quick waypoint.","Off|On"),
             o("alert","On arrival","Signal when entering the focused waypoint radius.","Off|Flash|Sound|Both"),
             o("radius","Arrival radius","Arrival distance in blocks.","5|2|8|16|32"),
-            o("delay","Alert cooldown","Seconds between arrival alerts.","10|30|60|2|5"),
-            o("hideChat","Hide in chat","Hide the HUD when typing.","Off|On"),
-            o("hideInv","Hide in inventory","Hide in inventories and containers.","Off|On"),
-            o("hideMenus","Hide in menus","Hide on all other screens.","Off|On")
+            o("delay","Alert cooldown","Seconds between arrival alerts.","10|30|60|2|5")
         },{
             on("marks","Show waypoints","Show saved waypoints, including death and portal markers."),
             o("markLabel","Labels","Choose what appears beneath saved markers.","Both|Name|Distance|Off"),
@@ -170,6 +165,15 @@ public final class Settings {
             o("pingRange","Ping reach","Target the first solid block in sight within this distance.","128|32|64|256"),
             on("eta","Travel ETA","Show estimated time to a focused waypoint while approaching it."),
             o("cluster","Group markers","Show a count when several markers overlap.","Off|On")
+        },{
+            o("coords","Coordinates","Show your block position underneath the compass.","Off|XZ|XYZ"),
+            o("biome","Biome","Show the biome at your feet under the compass.","Off|On"),
+            o("dimInfo","Dimension","Show your current dimension under the compass.","Off|On"),
+            o("chunkInfo","Chunk","Show the X and Z chunk containing your position.","Off|On"),
+            o("fade","Idle delay","Seconds before a stationary HUD fades.","Off|2|5|10|20"),
+            o("hideChat","Hide in chat","Hide the HUD when typing.","Off|On"),
+            o("hideInv","Hide in inventory","Hide in inventories and containers.","Off|On"),
+            o("hideMenus","Hide in menus","Hide on all other screens.","Off|On")
         }
     };
     static final Map<String,Opt> FIELDS=new LinkedHashMap<>();

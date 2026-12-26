@@ -4,7 +4,7 @@ TrailStripe keeps directions, players and destinations in a narrow compass bar. 
 
 ## Next task — publish on CurseForge and Modrinth
 
-**Priority 1.** Use the [1.10.4 release](https://github.com/Halloplayer/TrailStripe/releases/tag/v1.10.4) after verifying the checksums.
+**Priority 1.** Use the [1.10.5 release](https://github.com/Halloplayer/TrailStripe/releases/tag/v1.10.5) after verifying the checksums.
 
 - [x] Confirm the distribution license and project ownership for both listings.
 - [x] Prepare the description, [icon](resources/assets/trailstripe/icon.png), [screenshots](docs), installation steps and links to the source and issue tracker.
@@ -13,7 +13,7 @@ TrailStripe keeps directions, players and destinations in a narrow compass bar. 
 - [ ] Verify both public downloads against the GitHub release checksums and test installation in a clean Fabric profile.
 - [ ] Add both verified listing links to the README.
 
-Use the same tested client-side Fabric JAR for both platforms. List Fabric API as required and Mod Menu as optional. Match the Minecraft versions to the [release metadata](https://github.com/Halloplayer/TrailStripe/blob/v1.10.4/resources/fabric.mod.json).
+Use the same tested client-side Fabric JAR for both platforms. List Fabric API as required and Mod Menu as optional. Match the Minecraft versions to the [release metadata](https://github.com/Halloplayer/TrailStripe/blob/v1.10.5/resources/fabric.mod.json).
 
 ## Release plan
 
@@ -31,6 +31,7 @@ Use the same tested client-side Fabric JAR for both platforms. List Fabric API a
 | 1.7.1 | Implemented | Expand the waypoint list, scroll through pages and review suggestions with N. Only discover used beds |
 | 1.7.2 | Implemented | Step backward and forward through settings or pick a value directly |
 | 1.8.0 | Implemented | Use consistent controls and previews across the interface and safely cancel HUD adjustments |
+| 1.10.5 | Implemented | Misc tab with biome, dimension, coordinates and chunk readouts |
 | 1.10.4 | Implemented | Share temporary pings in chat and review discoveries across dimensions |
 | 1.10.3 | Implemented | Discover structures inside individual pieces and opt into map suggestions |
 | 1.10.2 | Implemented | Save a suggested waypoint without displaying it on the compass |

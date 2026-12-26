@@ -1,10 +1,18 @@
-# TrailStripe 1.10.4
+# TrailStripe 1.10.5
 
 This standalone client mod supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
 [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Test guide](TESTING.md) · [Report an issue](https://github.com/Halloplayer/TrailStripe/issues/new)
 
 ![A focused village on the compass](docs/focus.png)
+
+## Misc
+
+[Misc settings preview](docs/misc.png)
+
+Open **J → Misc** to turn on biome, dimension, chunk coordinates or block coordinates (XZ or XYZ). Each has its own row below the compass. New readouts start off and your previous coordinate choice carries over. The biome uses the player’s feet and refreshes four times a second. Chunk coordinates use the Minecraft chunk grid, including west and north of zero.
+
+Misc also contains Idle delay and the switches for hiding the HUD in chat, inventories and other menus.
 
 ## Using the menus
 
@@ -96,12 +104,12 @@ Choose **Apply** to review your edits, then **Back to settings → Save & close*
 
 | Where | What to adjust |
 | --- | --- |
-| Compass | Smoothing follows the shortest turn across north. Idle delay starts a half-second fade when you stop moving and turning. Both start off. |
+| Compass | Smoothing follows the shortest turn across north. Idle delay in Misc starts a half-second fade when you stop moving and turning. Both start off. |
 | Appearance | Idle opacity sets the remaining visibility. During a fade, simple colored symbols replace skin and map textures. |
 | General | Icon size sets the upper size. Boss bar gap keeps the compass clear of raid bars. |
 | Waypoints | Group markers shows the number sharing a bearing. The focused label and outline take priority. |
 | Maps | Shrink by sets the distance at which markers reach Far size. This affects all ordinary markers. Waypoint pixel art keeps at least nine pixels. |
-| Travel | Hide the bar in chat, containers or other menus. Choose Flash, Sound or Both on entering the focused waypoint radius. Leave and re-enter after the cooldown to trigger again. |
+| Travel | Choose Flash, Sound or Both on entering the focused waypoint radius. Leave and re-enter after the cooldown to trigger again. |
 
 **Resource packs** can replace each waypoint symbol with a 9 by 9 monochrome design. Put nine rows of nine characters in a file such as `assets/trailstripe/icons/flag.txt`. A # draws a colored pixel and a dot leaves it empty. Use lowercase names home, flag, star, pickaxe, gem, portal, chest, skull, tree or heart. Open Studio after a pack reload to refresh the previews. Missing or invalid symbols use built-in art.
 

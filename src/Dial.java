@@ -5,6 +5,8 @@ import java.util.*;
 public final class Dial {
     public interface Canvas {
         default int bossTop(Frame box){return box.top();}
+        default String biome(){return "Plains";}
+        default String dimensionName(){return "Overworld";}
         default String eta(){return "";}
         default int subtitleBlack(){return 0xcc000000;}
         int width();
@@ -68,7 +70,7 @@ public final class Dial {
         int anchor=switch(s.get("align")){case "Left"->w/2+6;case "Right"->width-w/2-6;default->width/2;};
         int c=Math.clamp(anchor+s.n("offset"),w/2+6,width-w/2-6);
 
-        int h=33+Math.max(9,s.n("size"))+Math.max(s.on("focusLabel")?1:0,s.n("rows"))*12+(s.is("coords","Off")?0:12);
+        int h=33+Math.max(9,s.n("size"))+Math.max(s.on("focusLabel")?1:0,s.n("rows"))*12+infoHeight(s);
         int top=Math.clamp(s.is("anchor","Top")?s.n("margin"):height-62-s.n("margin")-h,1,Math.max(1,height-h));
         return new Frame(w,c,top,h);
     }
@@ -266,11 +268,28 @@ public final class Dial {
         coordinates(startY+Math.max(base,9)+3+(maxRow+1)*12,px,py,pz);
     }
     void coordinates(int cy,double px,double py,double pz){
-        if(s.is("coords","Off"))return;
+        if(infoHeight(s)==0)return;
         int x=(int)Math.floor(px),y=(int)Math.floor(py),z=(int)Math.floor(pz);
+        if(!s.is("coords","Off")){
         boolean xyz=s.is("coords","XYZ");
         String t="X "+x+(xyz?"  Y "+y:"")+"  Z "+z;
         if(g.measure(t)>g.width()-6)t=x+(xyz?" "+y:"")+" "+z;
+        infoLine(t,cy);cy+=12;
+        }
+        if(s.on("biome")){infoLine(preview?"Plains":g.biome(),cy);cy+=12;}
+        if(s.on("dimInfo")){infoLine(preview?"Overworld":g.dimensionName(),cy);cy+=12;}
+        if(s.on("chunkInfo"))infoLine("Chunk "+(x>>4)+", "+(z>>4),cy);
+    }
+    public static int infoHeight(Settings s){
+        return 12*((s.is("coords","Off")?0:1)+(s.on("biome")?1:0)+(s.on("dimInfo")?1:0)+(s.on("chunkInfo")?1:0));
+    }
+    void infoLine(String t,int cy){
+        if(t.isEmpty()||cy+9>g.height())return;
+        if(g.measure(t)>g.width()-6){
+            int end=t.length();
+            while(end>0&&g.measure(t.substring(0,end)+"…")>g.width()-6)end--;
+            t=t.substring(0,end)+"…";
+        }
         int width=g.measure(t);
         if(width>g.width()-6)return;
         int cx=Math.clamp(c,width/2+3,g.width()-(width+1)/2-3);

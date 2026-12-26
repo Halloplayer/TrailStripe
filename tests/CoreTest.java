@@ -71,7 +71,7 @@ public class CoreTest implements Dial.Canvas {
         var controls=new HashSet<String>();
         for(var sections:List.of(Settings.OPT,Settings.STUDIO,new Settings.Opt[][]{Settings.DISCOVERY,Settings.GUIDE}))
             for(var section:sections)for(var opt:section)assert controls.add(opt.key()):opt.key();
-        assert controls.size()==115;
+        assert controls.size()==118;
         assert controls.equals(Settings.FIELDS.keySet());
         var tabs=new Settings();
         tabs.set("discover","On");tabs.set("beds","Ignore");tabs.set("beacon","Beam");
@@ -439,6 +439,16 @@ public class CoreTest implements Dial.Canvas {
         c.w=160;c.h=120;
         Dial.render(polish,c,-29999999,320,-29999999,0,List.of(),-1);
         assert c.texts.contains("-29999999 320 -29999999");
+        var misc=new Settings();
+        assert Dial.infoHeight(misc)==0;
+        misc.set("coords","XYZ");
+        for(String k:List.of("biome","dimInfo","chunkInfo"))misc.set(k,"On");
+        assert Dial.infoHeight(misc)==48;
+        c.texts.clear();
+        Dial.render(misc,c,-0.2,70,-16.1,0,List.of(),-1);
+        assert c.texts.containsAll(List.of("Plains","Overworld","Chunk -1, -2","X -1  Y 70  Z -17"));
+        misc.reset(Arrays.asList(Settings.PAGES).indexOf("Misc"));
+        assert Dial.infoHeight(misc)==0;
         try{WaypointFiles.read("  ",places.dimension);throw new AssertionError();}catch(java.io.IOException expected){}
         var guide=new Guide();
         var trip=new Waypoints.Book(path,"guide-test","minecraft:overworld");

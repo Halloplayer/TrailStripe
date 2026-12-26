@@ -1,5 +1,9 @@
 # Testing TrailStripe
 
+## 1.10.5
+
+Check J → Misc on narrow and wide layouts, including the second page on narrow screens. Toggle each readout, check negative chunk boundaries, save and reset. Confirm that existing coordinates survive an upgrade. Test top and bottom alignment with label rows and boss bars.
+
 ## 1.10.4
 
 - With two clients, try both session choices. Check the target in chat, same-dimension temporary star, expiry, disabled chat links and a legacy client opening the TS1 link. Confirm no automatic waypoint save and no cross-dimension star.

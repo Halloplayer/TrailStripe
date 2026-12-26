@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.10.5
+
+- Add optional biome, dimension and chunk readouts under the compass. Open J → Misc to choose what appears.
+- Move block coordinates, idle delay and HUD visibility in menus to Misc. Existing preferences carry over.
+
 ## 1.10.4
 
 - Choose public chat or local pings on the first multiplayer ping of a session. Updated clients show temporary stars in the same dimension. Older clients with chat links can open the shared target. Pre-1.10.4 ping keys remain local.

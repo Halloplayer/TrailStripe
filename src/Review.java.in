@@ -164,7 +164,7 @@
                 default->row.dim();
             };
             location(g,m,files?row.dim():"Dimension: "+label,files?62:44);
-            String hint=files?"Preview  /  "+preview.invalid()+" invalid":"Saved in the dimension shown above";
+            String hint=files?"Preview  /  "+preview.invalid()+" invalid":"Save to the dimension shown above";
             if(!files&&!note.isEmpty())middle(g,note,111,GOLD);
             middle(g,files&&!note.isEmpty()?note:hint,130,note.isEmpty()?MUTED:GOLD);
             middle(g,(cursor+1)+" / "+count(),173,0xffffffff);

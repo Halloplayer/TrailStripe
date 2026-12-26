@@ -278,6 +278,8 @@ public final class Client implements Wayfinder.Bridge {
         finds.leave();
         selectProfile(scope);guide=new Guide();expiryCheck=0;motion=new Motion();route=new Journey();
         book=new Waypoints.Book(Wayfinder.POINTS,scope,@dimension@);
+        dimensionName=Dial.title(book.dimension);
+        biomeName="";infoTick=0;
         finds=inboxes.computeIfAbsent(book.dimension,k->new Journey.Discoveries());
         if(config.on("deathGuide")&&!config.is("deathLimit","Off")&&book.latestDeath()!=null)guideForDeath(book.latestDeath());
         projection=null;
@@ -377,8 +379,14 @@ public final class Client implements Wayfinder.Bridge {
             else sendPing(mc,shared);
         }else notifyUser("No block in sight");
     }
+    static String biomeName="",dimensionName="";
+    static int infoTick;
     static void tick(Minecraft mc){
         updateBook(mc);
+        if(book!=null&&config.on("enabled")&&config.on("biome")&&infoTick++%5==0){
+            var biome=@currentBiome@;
+            biomeName=biome.map(key->Dial.title(@biomeId@)).orElse("Unknown biome");
+        }
         if(book!=null&&!finds.pending.isEmpty())finds.prune(book,config.n("near"));
         var screen=@screen@;
         if(screen instanceof Panel panel&&panel.tab==Panel.KEYS){
@@ -532,6 +540,8 @@ public final class Client implements Wayfinder.Bridge {
         public int width(){return (int)(g.guiWidth()/factor);}
         public int height(){return (int)(g.guiHeight()/factor);}
         public String eta(){return route.eta;}
+        public String biome(){return biomeName;}
+        public String dimensionName(){return dimensionName;}
         public int bossTop(Dial.Frame box){
             return BossBars.place(config,box,height(),factor,BossBars.consume(g));
         }
@@ -674,7 +684,8 @@ public final class Client implements Wayfinder.Bridge {
             sectionHint=(local?"Local":"Global")+" profile   /   "+(tab==KEYS?"Keybinds":Settings.PAGES[tab])+"   /   "+
                 (changed==0?"Defaults":changed+" customized");
             String[] headers=Arrays.copyOf(Settings.PAGES,TABS);
-            headers[KEYS]=block<357?"Keys":"Keybinds";
+            headers[KEYS]=block<390?"Keys":"Keybinds";
+            if(block<355){headers[0]="Main";headers[Settings.WAYPOINTS]="Points";}
 
             var font=Minecraft.getInstance().font;
             int extra=block;
@@ -685,7 +696,7 @@ public final class Client implements Wayfinder.Bridge {
                 int a=cursor;
                 cursor+=font.width(headers[i])+extra*(i+1)/TABS-extra*i/TABS;
                 int b=cursor;
-                var tabButton=button(left+a,tabY,b-a-1,18,headers[i],"",()->{tab=page;part=0;found="";init();});
+                var tabButton=button(left+a,tabY,b-a-1,18,headers[i],i==KEYS?"Keybinds":Settings.PAGES[i],()->{tab=page;part=0;found="";init();});
                 tabButton.active=i!=tab;
                 if(i==tab){underline=a;lineWidth=b-a-1;}
             }
@@ -763,7 +774,7 @@ public final class Client implements Wayfinder.Bridge {
             double a=Math.toRadians(angle-offset),b=Math.toRadians(angle+offset);
             preview.add(new Dial.Point(true,"Alex",Math.sin(a)*14,72,-Math.cos(a)*14,0x77ddff,mc.player));
             preview.add(new Dial.Point(false,"Treasure",Math.sin(b)*96,0,-Math.cos(b)*96,-1,null));
-            int previewHeight=(edit.is("heading","Off")?19:30)+Math.max(9,edit.n("size"))+3+(edit.n("rows")==0?0:12)+(edit.is("coords","Off")?0:12);
+            int previewHeight=(edit.is("heading","Off")?19:30)+Math.max(9,edit.n("size"))+3+(edit.n("rows")==0?0:12)+Dial.infoHeight(edit);
             float scale=Math.min(edit.n("scale")/100f,(tabY-top-37f)/previewHeight);
             if(!failed)drawScaled(gui,mc,edit,0,64,0,angle-180,preview,top+18,scale,1);
             String help=tab==KEYS?(listening<0?"Select a key. * Shared shortcut.":"Press a key or mouse button. Esc cancels."):sectionHint;
