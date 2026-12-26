@@ -1,3 +1,47 @@
+    static final java.nio.file.Path ICON_DIR=Wayfinder.FILE.resolveSibling("trailstripe-icons");
+    static final class PixelEditor extends WayScreen {
+        final int index;
+        final Deque<int[]> undo=new ArrayDeque<>();
+        int[] pixels;
+        PixelEditor(Screen source,int i){
+            super(source,null,"Edit icon");index=i;pixels=Waypoints.pixels(i,false);
+        }
+        void remember(){
+            if(undo.size()==64)undo.removeFirst();
+            undo.addLast(pixels.clone());error="";
+        }
+        void save(){
+            if(Arrays.stream(pixels).allMatch(v->v==0)){error="Draw at least one pixel.";return;}
+            if(Waypoints.savePixels(ICON_DIR,index,pixels))onClose();
+            else error="Could not save this icon.";
+        }
+        @Override public void init(){
+            layout();
+            for(int row=0;row<9;row++)for(int col=0;col<9;col++){
+                int y=row,bit=256>>col;
+                btn(col*16,29+row*16,16,16,"","",()->{remember();pixels[y]^=bit;});
+            }
+            int x=154,w=block-x;
+            btn(x,107,w,19,"Undo","Undo one edit.",()->{if(!undo.isEmpty())pixels=undo.removeLast();error="";});
+            btn(x,130,w,19,"Clear","Start with an empty grid.",()->{remember();pixels=new int[9];});
+            btn(x,153,w,19,"Reset","Restore the resource pack or built-in symbol.",()->{remember();pixels=Waypoints.pixels(index,true);});
+            int half=(block-4)/2;
+            btn(0,206,half,19,"Cancel","Discard icon changes.",this::onClose);
+            btn(half+4,206,half,19,"Save icon","Apply to every use of this symbol locally.",this::save);
+        }
+        @Override void drawPanel(Surface g){
+            heading(g,"EDIT ICON  /  "+Waypoints.ICONS[index]);
+            for(int y=0;y<9;y++)for(int x=0;x<9;x++)
+                g.rect(left+2+x*16,top+31+y*16,12,12,(pixels[y]&(256>>x))!=0?GOLD:0xff15202d);
+            int center=left+(block+154)/2;
+            g.rect(left+154,top+29,block-154,73,0xde101722);
+            Waypoints.paintPixels(g,center-22,top+33,45,pixels,GOLD);
+            Waypoints.paintPixels(g,center-27,top+85,11,pixels,0x74edcd);
+            Waypoints.paintPixels(g,center-5,top+85,11,pixels,0xffffff);
+            Waypoints.paintPixels(g,center+17,top+85,11,pixels,0xff9666);
+            middle(g,"Changes every "+Waypoints.ICONS[index]+" icon on this device.",179,MUTED);
+        }
+    }
     static Motion motion=new Motion();
     static java.nio.file.Path activeFile=Wayfinder.FILE,profileFile;
     static void selectProfile(String scope){
@@ -245,6 +289,26 @@
                 btn(0,0,66,19,"Reset","Center at the top.",()->{
                     for(int i=2;i<options.length;i++)draft.reset(options[i]);init();
                 });
+                int start=(block-288)/2+66;
+                String[] arrows={"←","↑","↓","→"};
+                for(int i=0;i<4;i++){
+                    int axis=i;
+                    btn(start+i*21,0,20,19,arrows[i],"Move one HUD pixel.",()->{
+                        var f=frame();
+                        int sw=(int)(this.WIDTH/scale()),sh=(int)(this.HEIGHT/scale());
+                        if(axis==0||axis==3){
+                            int x=Math.clamp(f.center()+(axis==0?-1:1),f.width()/2+6,sw-f.width()/2-6);
+                            draft.set("align","Center");draft.set("offset",Integer.toString(x-sw/2));
+                        }else{
+                            int y=Math.clamp(f.top()+(axis==1?-1:1),1,Math.max(1,sh-f.height()));
+                            boolean bottom=draft.is("anchor","Bottom");
+                            int margin=bottom?sh-62-f.height()-y:y;
+                            if(margin<0){draft.set("anchor","Top");margin=y;}
+                            draft.set("margin",Integer.toString(margin));
+                        }
+                        init();
+                    });
+                }
                 btn(block-138,0,66,19,"Cancel","Discard this move.",this::onClose);
                 btn(block-68,0,68,19,"Apply","Return to Position & size.",this::applyDraft);
             }else{
@@ -306,7 +370,7 @@
                     g.rect(this.WIDTH/2,0,1,this.HEIGHT,0x668ceedd);
                     g.rect(0,this.HEIGHT/2,this.WIDTH,1,0x668ceedd);
                 }
-                write(g,"Drag the compass",72,5,GOLD);
+
             }else{
                 heading(g,appearance?"APPEARANCE":"POSITION & SIZE");
                 for(int i=0;i<options.length;i++)if(slider(i)){

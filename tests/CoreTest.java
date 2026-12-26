@@ -85,6 +85,27 @@ public class CoreTest implements Dial.Canvas {
         var marker=Waypoints.create("Camp","-13","78","-80","#ffaa00",1,true);
         var data=List.of(new Dial.Point(true,"Alex",9,85,-10,0x5577aa,"skin"),new Dial.Point(false,"Trial Chambers",-20,0,-12,-1,"sprite"),marker.point());
         var path=Files.createTempDirectory("wayfinder-test");
+        var icons=path.resolve("icons");
+        int[] originalArt=Waypoints.pixels(1,true);
+        int[] art=originalArt.clone();art[0]^=1;
+        assert !Waypoints.savePixels(icons,1,new int[9]);
+        assert Waypoints.savePixels(icons,1,art);
+        art[1]=0;
+        assert Waypoints.pixels(1,false)[1]==originalArt[1];
+        Waypoints.loadLocal(icons);
+        assert Waypoints.edited(1)&&Waypoints.pixels(1,false)[0]==(originalArt[0]^1);
+        assert Waypoints.savePixels(icons,1,originalArt);
+        Waypoints.loadLocal(icons);
+        assert !Waypoints.edited(1)&&Arrays.equals(originalArt,Waypoints.pixels(1,false));
+        Files.writeString(icons.resolve("flag.txt"),"bad data");
+        Waypoints.loadLocal(icons);assert !Waypoints.edited(1);
+        var paletteTest=new Settings();
+        assert Settings.THEMES.length==Settings.APPEARANCE[0].values().length;
+        for(String theme:Settings.APPEARANCE[0].values()){
+            paletteTest.set("theme",theme);
+            for(int i=0;i<6;i++)assert (paletteTest.rgb(Settings.COLORS[i].key(),i)>>>24)==255;
+            assert new Settings().applyStyle(paletteTest.style()).is("theme",theme);
+        }
         var oldConfig=path.resolve("previous.json");
         Files.writeString(oldConfig,"{\"theme\":\"Orchid\",\"background\":\"Subtitle black\",\"opacity\":\"55\",\"scale\":\"125\",\"text\":\"#ABCDEF\",\"offset\":\"-17\"}");
         var previous=Settings.read(oldConfig);

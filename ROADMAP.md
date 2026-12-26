@@ -15,10 +15,6 @@ Both platforms received the verified [1.11.0 release](https://github.com/Hallopl
 
 From 1.11.0 use the same Fabric JAR for both platforms and identify the optional server relay. List Fabric API as required and Mod Menu as optional. Match the Minecraft versions to the [release metadata](https://github.com/Halloplayer/TrailStripe/blob/v1.11.0/resources/fabric.mod.json).
 
-## Next feature release
-
-1.12.0 focuses on customization. Add local pixel editing for marker icons, more palettes, precise HUD positioning, localized controls and optional shortcuts. Preserve existing waypoint IDs and keyboard bindings.
-
 ## Release plan
 
 | Version | Status | What players will be able to do |
@@ -35,6 +31,7 @@ From 1.11.0 use the same Fabric JAR for both platforms and identify the optional
 | 1.7.1 | Implemented | Expand the waypoint list, scroll through pages and review suggestions with N. Only discover used beds |
 | 1.7.2 | Implemented | Step backward and forward through settings or pick a value directly |
 | 1.8.0 | Implemented | Use consistent controls and previews across the interface and safely cancel HUD adjustments |
+| 1.12.0 | Preview | Draw local icons, choose three more themes, nudge the HUD and bind three new actions. Use localized settings and key names |
 | 1.11.0 | Implemented | Opt into live waypoint sharing, run an optional dedicated relay and choose readout placement |
 | 1.10.6 | Implemented | Compass header readouts and silent hosted pings with local fallback |
 | 1.10.5 | Implemented | Misc tab with biome, dimension, coordinates and chunk readouts |

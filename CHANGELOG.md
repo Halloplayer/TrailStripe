@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.12.0
+
+- Redraw any of the ten waypoint symbols on a local 9×9 grid. Preview, undo, clear and restore the original art. Existing saved and shared waypoint identifiers stay compatible.
+- Add TrailStripe, Evergreen and Sunset palettes and one-pixel controls in Move HUD.
+- Add unbound shortcuts for HUD Studio, biome display and coordinate mode on the second Keybinds page.
+- Translate setting names, common values, tabs and shortcut labels into German and Simplified Chinese. Some dialogs and help text remain in English.
+
 ## 1.11.0
 
 - Install the same JAR on a dedicated Fabric server to relay distant players and silent pings. The compass still works without a server install. Share markers is on by default and shares positions across your dimension on compatible servers.

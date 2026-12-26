@@ -1,5 +1,12 @@
 # Testing TrailStripe
 
+## 1.12.0
+
+1. Open a new waypoint, enter a name and edit the selected icon. Test empty art, undo, toggling a pixel, cancel and save. Check the original waypoint draft survives. Restart with and without a resource pack and verify Reset returns to the current fallback. Ensure local artwork never appears in share text.
+2. Check both Keybinds pages at GUI scales 2 and 3. Assign three free shortcuts on page two and test each after saving. Check conflict warnings, Find navigation, reset and cancellation. Keep N assigned to Review suggestion.
+3. In Appearance select each new theme. In Move HUD click each direction, confirm one pixel of movement away from the bounds, and check Cancel and Apply. Test the smallest width, full width, a bottom anchor and GUI scaling.
+4. Switch Minecraft between English, German and Simplified Chinese. Verify tab widths, labels, controls, search and settings values. Check that changing the Windows input layout still updates key labels.
+
 ## 1.11.0
 
 - Test 1.10.6 and 1.11.0 together, alternating host versions. Ping in both directions. Check for one star, no chat and no menu.

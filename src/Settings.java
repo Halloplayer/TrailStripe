@@ -17,7 +17,10 @@ public final class Settings {
         {0x21162F,0xFFF0F5,0xFF7FA4,0xD6ADFF,0x86F8F3,0xFFD0A1},
         {0x201C16,0xFFF6D6,0xFF7550,0xF5C779,0xBCE292,0x91DEFF},
         {0x050505,0xFFFFFF,0xFFFFFF,0xFFFFFF,0xFFFFFF,0xFFFFFF},
-        {0x05050D,0xFCFCFF,0xFF5252,0xFFFF00,0x00FFFF,0xFFAE00}
+        {0x05050D,0xFCFCFF,0xFF5252,0xFFFF00,0x00FFFF,0xFFAE00},
+        {0x17130F,0xFFF7E5,0xFF794F,0xFFC20A,0x92DFFF,0xFFDB66},
+        {0x09251D,0xECFFE8,0xFF846A,0xCEFF79,0x78F5C7,0xFFE9A3},
+        {0x26192D,0xFFF3FA,0xFF846B,0xFFB88C,0xD6B0FF,0xFF95BA}
     };
     public record Opt(String key,String label,String help,String[] values) {}
     static Opt o(String k,String l,String hint,String options){return new Opt(k,l,hint,options.split("\\|"));}
@@ -80,7 +83,7 @@ public final class Settings {
     }
     public static final int PLAYERS=2, WAYPOINTS=5;
     public static final Opt[] APPEARANCE={
-            o("theme","Bar theme","Choose a palette. Individual swatches override each theme.","Midnight|Lagoon|Orchid|Parchment|Mono|Contrast"),
+            o("theme","Bar theme","Choose a palette. Individual swatches override each theme.","Midnight|Lagoon|Orchid|Parchment|Mono|Contrast|TrailStripe|Evergreen|Sunset"),
             o("background","Background","Subtitle black follows Minecraft's subtitle background opacity. Theme uses the panel color and opacity below.","Theme|Subtitle black|Off"),
             o("opacity","Panel opacity","Opacity for the Theme background. Subtitle black uses Minecraft's own setting.","65|75|85|95|100|0|15|25|35|45|55"),
             on("shadow","Text shadow","Add a drop shadow to improve contrast."),

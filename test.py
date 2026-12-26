@@ -27,7 +27,15 @@ with zipfile.ZipFile(jar) as archive:
         assert b"/Client;" not in relay
     assert meta["entrypoints"]["server"] == ["wayfinder.Server"]
     assert all(mixin["environment"] == "client" for mixin in meta["mixins"])
-    print("JAR resources and adapters verified", flush=True)
+    for locale in ("en_us", "de_de", "zh_cn"):
+        data = json.loads(archive.read("assets/trailstripe/lang/" + locale + ".json"))
+        keys = {k for k in data if k.startswith(("key.wayfinder.", "trailstripe."))}
+        if locale == "en_us":
+            expected = keys
+        assert keys == expected and all(data[k].strip() for k in keys)
+        assert sum(k.startswith("trailstripe.option.") for k in keys) == 120
+        assert sum(k.startswith("key.wayfinder.") for k in keys) == 10
+    print("JAR resources, locales and adapters verified", flush=True)
 
 with tempfile.TemporaryDirectory() as test:
     deps = json.loads((root / "dependencies.json").read_text())["versions"]["1.21.4"]["deps"]

@@ -1,10 +1,21 @@
-# TrailStripe 1.11.0
+# TrailStripe 1.12.0 preview
 
 TrailStripe supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
 [Download 1.11.0](https://github.com/Halloplayer/TrailStripe/releases/tag/v1.11.0) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Test guide](TESTING.md) · [Report an issue](https://github.com/Halloplayer/TrailStripe/issues/new)
 
 ![A focused village on the compass](docs/focus.png)
+
+## New in 1.12.0
+
+- **Draw a waypoint icon.** Open **Y → Edit** or **+ New**, select a symbol, then choose **Edit icon**. Click squares to change pixels. Preview the design at different sizes and colors. Undo keeps the previous 64 edits. **Save icon** immediately updates all uses of that symbol in this Minecraft instance, even if you later cancel the waypoint. **Reset → Save icon** returns to the resource pack or built-in drawing.
+- **Fine-tune the HUD.** In **J → HUD Studio → Position & size → Move HUD**, drag the compass into place and use the four arrows to move one HUD pixel at a time. Apply the move, apply the position settings, then choose **Save & close**. Try TrailStripe, Evergreen or Sunset under Appearance.
+- **Choose three optional shortcuts.** Page two of **J → Keybinds** opens HUD Studio, toggles biome display or cycles coordinates through Off, XZ and XYZ. All three are unbound until assigned.
+- **Use localized controls.** Minecraft’s German and Simplified Chinese settings translate tab names, setting names, common values and shortcut labels. Some dialogs and tooltips still use English. Printable key names continue to follow the Windows keyboard layout.
+
+![Local icon editor with a flag and three color previews](docs/icon-editor.png)
+
+Icon designs live in `config/trailstripe-icons`. They override resource packs locally. Only the original symbol name travels with a shared waypoint, so friends see their own drawing. Existing waypoint files need no conversion.
 
 ## Misc
 
@@ -123,7 +134,7 @@ Choose **Apply** to review your edits, then **Back to settings → Save & close*
 
 Install 1.10.1 or later on the host and each participating guest. Invisible players, spectators and dead players are excluded from broadcasts. Friends, Team, Range and Hide sneaking filter what you see locally. They do not control what other players receive. Without a compatible relay, only normally tracked players are available to remote clients.
 
-**Dedicated Fabric servers.** Install the same 1.11.0 JAR and matching Fabric API on the server to relay player positions, pings and live waypoints. Clients can join without TrailStripe. Installing the relay permits participants to see each other anywhere in the same dimension, including beyond normal tracking distance. Tell players before enabling it. Share markers defaults to On, including on compatible older clients. Leave the JAR off the server if this would interfere with your server rules. The compass and local waypoints work without it.
+**Dedicated Fabric servers.** Install the matching TrailStripe JAR (1.11.0 or later) and matching Fabric API on the server to relay player positions, pings and live waypoints. Clients can join without TrailStripe. Installing the relay permits participants to see each other anywhere in the same dimension, including beyond normal tracking distance. Tell players before enabling it. Share markers defaults to On, including on compatible older clients. Leave the JAR off the server if this would interfere with your server rules. The compass and local waypoints work without it.
 
 **Hide sneaking** defaults to **Off**. Turn it on to hide crouching players. Saved preferences are preserved. Invisible players and spectators stay hidden. Team, Friends, crowding, off-screen behavior and Max players still apply.
 
@@ -137,7 +148,7 @@ The list adapts to your GUI scale. Scroll over the rows to change pages, or clic
 
 ![Compact waypoint manager](docs/manager.png)
 
-**Share live.** On a 1.11.0 host or server, enable **J → Players → Share markers** and [**J → Waypoints → Live waypoints**](docs/live-waypoints.png) on each participating client. Live waypoints start off. Turning them on lets you receive markers. To send one, open **Y → Share → Share live** in the waypoint’s dimension. Everyone opted in there can see its name, coordinates, color and icon. A ↗ identifies the temporary marker. Nothing is posted to chat or added to the recipient’s saved list.
+**Share live.** On a host or server running 1.11.0 or later, enable **J → Players → Share markers** and [**J → Waypoints → Live waypoints**](docs/live-waypoints.png) on each participating client. Live waypoints start off. Turning them on lets you receive markers. To send one, open **Y → Share → Share live** in the waypoint’s dimension. Everyone opted in there can see its name, coordinates, color and icon. A ↗ identifies the temporary marker. Nothing is posted to chat or added to the recipient’s saved list.
 
 Each player can broadcast one location at a time. Click **Live → Stop live share** to stop. Changing the waypoint, switching dimensions or leaving the world ends the share. The marker expires within eight seconds if updates stop. Recipients’ waypoint visibility and range settings still apply.
 
@@ -155,7 +166,7 @@ Example message
 
 ![A waypoint ready for review](docs/import.png)
 
-**Ping a block.** Assign Temporary ping in **J → Keybinds** and aim at a block. The key places a temporary star immediately. It never opens a menu or sends a chat message. In hosted worlds and on compatible dedicated servers, 1.10.6 and 1.11.0 clients send the target block through the TrailStripe ping channel to other participating players in your dimension. The host and recipients need support for ping_v1 and **J → Players → Share markers** enabled. Turn off Share markers to keep pings local and stop sharing player positions. Shared pings are limited to two per second.
+**Ping a block.** Assign Temporary ping in **J → Keybinds** and aim at a block. The key places a temporary star immediately. It never opens a menu or sends a chat message. In hosted worlds and on compatible dedicated servers, clients running 1.10.6 or later send the target block through the TrailStripe ping channel to other participating players in your dimension. The host and recipients need support for ping_v1 and **J → Players → Share markers** enabled. Turn off Share markers to keep pings local and stop sharing player positions. Shared pings are limited to two per second.
 
 Without a compatible relay, pings stay local. Players on 1.10.4 or 1.10.5 can still send public messages from their own clients until they update. The separate waypoint sharing screen still lets you draft a chat message manually.
 
@@ -186,7 +197,7 @@ Waypoints are local to the profile in config/trailstripe-waypoints. Each singlep
 
 ## Controls and display
 
-Press J for settings. Toggle HUD, New waypoint, Quick waypoint and Temporary ping are unbound by default. Open Keybinds to change all seven shortcuts. Select an action and press a key or mouse button. Esc cancels capture, and Clear unbinds the action. An asterisk warns of shared shortcuts. Save & close applies the changes to Minecraft Controls. Use the left and right arrows to cycle through choices. Hover over an arrow to preview its value. Click the middle label to choose directly from a list showing the current and default values. Reset restores the default. Save & close writes config/trailstripe.json. Escape discards the current edits.
+Press J for settings. Toggle HUD, New waypoint, Quick waypoint and Temporary ping are unbound by default. Open Keybinds to change all ten shortcuts. Select an action and press a key or mouse button. Esc cancels capture, and Clear unbinds the action. An asterisk warns of shared shortcuts. Save & close applies the changes to Minecraft Controls. Use the left and right arrows to cycle through choices. Hover over an arrow to preview its value. Click the middle label to choose directly from a list showing the current and default values. Reset restores the default. Save & close writes config/trailstripe.json. Escape discards the current edits.
 
 ![General settings](docs/layout.png)
 

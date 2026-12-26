@@ -31,20 +31,51 @@ public final class Waypoints {
         return Integer.parseInt(s,16);
     }
     private static final int[][] custom=new int[ICONS.length][];
+    private static final int[][] local=new int[ICONS.length][];
+    public static boolean edited(int i){return local[i]!=null;}
+    public static int[] pixels(int i,boolean original){
+        return (!original&&edited(i)?local[i]:packed(i)?custom[i]:SHAPES[i]).clone();
+    }
+    private static Path iconFile(Path dir,int i){return dir.resolve(ICONS[i].toLowerCase(Locale.ROOT)+".txt");}
+    public static void loadLocal(Path dir){
+        for(int i=0;i<local.length;i++){
+            Path f=iconFile(dir,i);
+            local[i]=null;
+            try{
+                if(Files.isRegularFile(f)&&Files.size(f)<=256)local[i]=parseArt(Files.readString(f));
+            }catch(IOException ex){System.err.println("[TrailStripe] Unreadable icon "+ICONS[i]);}
+        }
+    }
+    public static boolean savePixels(Path dir,int i,int[] rows){
+        if(rows.length!=9||Arrays.stream(rows).anyMatch(n->n<0||n>511)||Arrays.stream(rows).allMatch(n->n==0))return false;
+        boolean reset=Arrays.equals(rows,pixels(i,true));
+        StringBuilder text=new StringBuilder();
+        if(!reset)for(int row:rows){
+            for(int bit=256;bit!=0;bit>>=1)text.append((row&bit)==0?'.':'#');
+            text.append('\n');
+        }
+        if(!Settings.write(iconFile(dir,i),text.toString()))return false;
+        local[i]=reset?null:rows.clone();
+        return true;
+    }
     public static boolean packed(int i){return custom[i]!=null;}
     public static void pattern(int i,String art){
-        custom[i]=null;
+        custom[i]=parseArt(art);
+    }
+    private static int[] parseArt(String art){
         var rows=art.lines().toList();
-        if(rows.size()!=9||!art.contains("#"))return;
+        if(rows.size()!=9||!art.contains("#"))return null;
         int[] bits=new int[9];
         for(int y=0;y<9;y++){
-            if(!rows.get(y).matches("[.#]{9}"))return;
+            if(!rows.get(y).matches("[.#]{9}"))return null;
             for(int x=0;x<9;x++)if(rows.get(y).charAt(x)=='#')bits[y]|=256>>x;
         }
-        custom[i]=bits;
+        return bits;
     }
     public static void paint(Dial.Canvas g,int x,int y,int size,int icon,int rgb){
-        int[] bits=packed(icon)?custom[icon]:SHAPES[icon];
+        paintPixels(g,x,y,size,edited(icon)?local[icon]:packed(icon)?custom[icon]:SHAPES[icon],rgb);
+    }
+    public static void paintPixels(Dial.Canvas g,int x,int y,int size,int[] bits,int rgb){
         int ink=0xff000000|rgb;
         for(int row=0;row<size;row++){
             int pattern=bits[(row*8+(size-1)/2)/(size-1)];

@@ -1,3 +1,20 @@
+    static String tr(String id,String fallback){
+        return Component.translatableWithFallback("trailstripe."+id,fallback).getString();
+    }
+    static String optionName(Settings.Opt opt){
+        return opt.key().equals("menu")?opt.label():tr("option."+opt.key().toLowerCase(Locale.ROOT),opt.label());
+    }
+    static String valueText(Settings.Opt opt,String raw){
+        String display=Settings.display(opt,raw);
+        if(opt.key().equals("menu")||display.isEmpty()||Character.isDigit(display.charAt(0))&&!display.endsWith(" points"))return display;
+        return tr("value."+translationId(display),display);
+    }
+    static String translationId(String text){
+        return text.toLowerCase(Locale.ROOT).replace(' ','_').replace("+","plus").replace("°","deg").replace("&","and").replace("*","star");
+    }
+    static String ui(String label){
+        return tr("ui."+translationId(label),label);
+    }
     interface RowButton {
         Button add(int x,int y,int w,int h,String label,String hint,Runnable action);
     }
@@ -5,23 +22,23 @@
             int x,int y,int w,int h,boolean found,java.util.function.Consumer<String> apply){
         String before=settings.adjacent(opt,-1),after=settings.adjacent(opt,1);
         String original=opt.values()[0];
-        String full=(found?"> ":"")+settings.label(opt);
+        String full=(found?"> ":"")+optionName(opt)+": "+valueText(opt,settings.get(opt.key()));
         String label=full;
         var mc=Minecraft.getInstance();
         int center=w-82;
         if(mc.font.width(label)>center-6){
-            String suffix="...: "+Settings.display(opt,settings.get(opt.key()));
-            String name=opt.label();
+            String suffix="...: "+valueText(opt,settings.get(opt.key()));
+            String name=optionName(opt);
             while(!name.isEmpty()&&mc.font.width(name+suffix)>center-6)name=name.substring(0,name.length()-1);
             label=name+suffix;
         }
-        buttons.add(x,y,18,h,"<","Previous: "+Settings.display(opt,before),()->apply.accept(before));
-        var value=buttons.add(x+20,y,center,h,label,full+"\nChoose a value. "+opt.help()+"\nDefault: "+Settings.display(opt,original),()->{
+        buttons.add(x,y,18,h,"<",ui("Previous")+": "+valueText(opt,before),()->apply.accept(before));
+        var value=buttons.add(x+20,y,center,h,label,full+"\n"+ui("Choose a value.")+" "+opt.help()+"\n"+ui("Default")+": "+valueText(opt,original),()->{
             @show@(new ValuePicker(parent,opt,settings.get(opt.key()),apply));
         });
         if(settings.changed(opt))@gold@
-        buttons.add(x+w-60,y,18,h,">","Next: "+Settings.display(opt,after),()->apply.accept(after));
-        var reset=buttons.add(x+w-40,y,40,h,"Reset","Restore "+opt.label()+" to "+Settings.display(opt,original)+".",()->apply.accept(original));
+        buttons.add(x+w-60,y,18,h,">",ui("Next")+": "+valueText(opt,after),()->apply.accept(after));
+        var reset=buttons.add(x+w-40,y,40,h,ui("Reset"),"Restore "+optionName(opt)+" to "+valueText(opt,original)+".",()->apply.accept(original));
         reset.active=settings.changed(opt);
     }
     static Settings.Opt menu(String name,String... choices){
@@ -32,7 +49,7 @@
         final String selected;
         final java.util.function.Consumer<String> apply;
         ValuePicker(Screen source,Settings.Opt opt,String current,java.util.function.Consumer<String> select){
-            super(source,null,opt.label());option=opt;selected=current;apply=select;
+            super(source,null,optionName(opt));option=opt;selected=current;apply=select;
         }
         @Override public void init(){
             layout();
@@ -41,20 +58,20 @@
             int width=(block+3)/cols;
             for(int i=0;i<options.size();i++){
                 String choice=options.get(i);
-                String label=Settings.display(option,choice);
+                String label=valueText(option,choice);
                 if(choice.equals(selected))label="> "+label+" <";
                 var value=btn(i%cols*width,44+i/cols*22,width-3,20,label,
-                    choice.equals(option.values()[0])?"Default value":option.label(),()->{
+                    choice.equals(option.values()[0])?"Default value":optionName(option),()->{
                         onClose();
                         if(!choice.equals(selected))apply.accept(choice);
                     });
                 if(choice.equals(selected))@gold@
             }
-            btn(0,206,block,19,"Cancel","Return without changing this setting.",this::onClose);
+            btn(0,206,block,19,ui("Cancel"),"Return without changing this setting.",this::onClose);
         }
         @Override void drawPanel(Surface g){
-            heading(g,option.label());
-            middle(g,"Current: "+Settings.display(option,selected)+(option.key().equals("menu")?"":"   /   Default: "+Settings.display(option,option.values()[0])),23,MUTED);
+            heading(g,optionName(option));
+            middle(g,ui("Current")+": "+valueText(option,selected)+(option.key().equals("menu")?"":"   /   "+ui("Default")+": "+valueText(option,option.values()[0])),23,MUTED);
         }
     }
     public static final class GuideOptions extends WayScreen {

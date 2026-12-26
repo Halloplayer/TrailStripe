@@ -12,7 +12,7 @@ import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 @imports@
 
 public final class Client implements Wayfinder.Bridge {
-    private static KeyMapping settingsKey, toggleKey, listKey, newKey, quickKey, pingKey, reviewKey;
+    private static KeyMapping settingsKey, toggleKey, listKey, newKey, quickKey, pingKey, reviewKey, studioKey, biomeKey, coordsKey;
     private static Object waypointLevel;
     static Waypoints.Book book;
     static List<Dial.Point> maps=List.of();
@@ -27,7 +27,11 @@ public final class Client implements Wayfinder.Bridge {
         quickKey=key("quick",-1);
         pingKey=key("ping",-1);
         reviewKey=key("review",78);
+        studioKey=key("studio",-1);
+        biomeKey=key("biome",-1);
+        coordsKey=key("coords",-1);
         ClientTickEvents.END_CLIENT_TICK.register(Client::tick);
+        Waypoints.loadLocal(ICON_DIR);
         registerMarkers();
         registerEvents();
     }
@@ -256,7 +260,7 @@ public final class Client implements Wayfinder.Bridge {
         prompt=finds.pending.get(index).name()+"  •  "+action;
     }
     private static String displayKey(InputKey binding){
-        return binding.equals(InputApi.UNKNOWN)?"Unbound":
+        return binding.equals(InputApi.UNKNOWN)?ui("Unbound"):
             KeyLabels.label(@bindingName@,binding.getDisplayName().getString(),keyLayout);
     }
     private static String worldScope;
@@ -369,6 +373,14 @@ public final class Client implements Wayfinder.Bridge {
     }
     static String biomeName="",dimensionName="";
     static int infoTick;
+    static void cycleInfo(String key,String next){
+        String before=config.get(key);
+        config.set(key,next);
+        if(!config.save(activeFile)){
+            config.set(key,before);
+            notifyUser("Could not save this setting");
+        }
+    }
     static void tick(Minecraft mc){
         updateBook(mc);
         if(book!=null&&config.on("enabled")&&config.on("biome")&&infoTick++%5==0){
@@ -424,6 +436,11 @@ public final class Client implements Wayfinder.Bridge {
         boolean open=false;
         while(settingsKey.consumeClick())open=true;
         if(open&&@screen@==null)@show@(new Panel(null));
+        while(studioKey.consumeClick())if(@screen@==null)@show@(new Studio(new Panel(null)));
+        while(biomeKey.consumeClick())if(@screen@==null)cycleInfo("biome",config.on("biome")?"Off":"On");
+        while(coordsKey.consumeClick())if(@screen@==null)cycleInfo("coords",switch(config.get("coords")){
+            case "Off"->"XZ";case "XZ"->"XYZ";default->"Off";
+        });
         while(toggleKey.consumeClick()){
             if(@screen@==null){
                 config.set("enabled",config.on("enabled")?"Off":"On");
@@ -578,8 +595,9 @@ public final class Client implements Wayfinder.Bridge {
         private String sectionHint;
         Settings localDraft,globalDraft;
         private static final int KEYS=Settings.PAGES.length, TABS=KEYS+1;
-        private final KeyMapping[] actions={settingsKey,toggleKey,listKey,newKey,quickKey,pingKey,reviewKey};
-        private final String[] names={"Open settings","Toggle HUD","Manage waypoints","New waypoint","Quick waypoint","Temporary ping","Review suggestion"};
+        private final KeyMapping[] actions={settingsKey,toggleKey,listKey,newKey,quickKey,pingKey,reviewKey,studioKey,biomeKey,coordsKey};
+        private static final int KEY_ROWS=7;
+        private final String[] names=Arrays.stream(actions).map(action->Component.translatableWithFallback(action.getName(),action.getName()).getString()).toArray(String[]::new);
         private final InputKey[] pending=new InputKey[actions.length];
         private int listening=-1;
         private InputKey current(KeyMapping action){return InputApi.getKey(action.saveString());}
@@ -619,28 +637,29 @@ public final class Client implements Wayfinder.Bridge {
         private void keyRows(int start){
             keyLayout=KeyLabels.layout();
             int w=Math.min(block,390), x=left+(block-w)/2;
-            for(int i=0;i<actions.length;i++){
-                int y=start+i*pitch;
+            int from=part*KEY_ROWS;
+            for(int i=from;i<Math.min(actions.length,from+KEY_ROWS);i++){
+                int y=start+(i-from)*pitch;
                 final int n=i;
                 var original=actions[i].getDefaultKey();
                 boolean modified=!pending[i].equals(original);
                 String other=conflict(i);
                 String hint="Click to rebind. Default: "+display(original)+".";
                 if(!other.isEmpty())hint+=" Also bound to "+other+".";
-                String label=names[i]+": "+(listening==i?"> Press a key <":display(pending[i])+(other.isEmpty()?"":" *"));
+                String label=names[i]+": "+(listening==i?"> "+ui("Press a key")+" <":display(pending[i])+(other.isEmpty()?"":" *"));
                 var value=button(x,y,w-86,bh,label,hint,()->{listening=n;init();});
                 if(modified||listening==i)@gold@
-                var clear=button(x+w-84,y,42,bh,"Clear","Remove this shortcut.",()->{pending[n]=InputApi.UNKNOWN;init();});
+                var clear=button(x+w-84,y,42,bh,ui("Clear"),"Remove this shortcut.",()->{pending[n]=InputApi.UNKNOWN;init();});
                 clear.active=!pending[i].equals(InputApi.UNKNOWN);
-                var reset=button(x+w-40,y,40,bh,"Reset","Restore "+display(original)+".",()->{pending[n]=original;init();});
+                var reset=button(x+w-40,y,40,bh,ui("Reset"),"Restore "+display(original)+".",()->{pending[n]=original;init();});
                 reset.active=modified;
             }
         }
         private void settingsGroup(int x,int y,int w,String label,String hint,Settings.Opt[] options,Runnable open){
-            var value=button(x,y,w-42,bh,label,hint,open);
+            var value=button(x,y,w-42,bh,ui(label),hint,open);
             boolean changed=Arrays.stream(options).anyMatch(edit::changed);
             if(changed)@gold@
-            var reset=button(x+w-40,y,40,bh,"Reset","Restore all defaults in "+label+".",()->{
+            var reset=button(x+w-40,y,40,bh,ui("Reset"),"Restore all defaults in "+label+".",()->{
                 for(var opt:options)edit.reset(opt);
                 init();
             });
@@ -660,7 +679,7 @@ public final class Client implements Wayfinder.Bridge {
 @Override public void init(){
             clearWidgets();
             int sw=this.WIDTH, sh=this.HEIGHT;
-            int rows=tab==KEYS?actions.length:UiLayout.PAGE_ROWS;
+            int rows=tab==KEYS?KEY_ROWS:UiLayout.PAGE_ROWS;
             var layout=UiLayout.panel(sw,sh,rows);
             int cols=layout.columns();
             block=layout.width();left=(sw-block)/2;
@@ -670,12 +689,14 @@ public final class Client implements Wayfinder.Bridge {
             if(tab==KEYS){
                 for(int i=0;i<actions.length;i++)if(!pending[i].equals(actions[i].getDefaultKey()))changed++;
             }else changed=edit.changedCount(tab);
-            sectionHint=(local?"Local":"Global")+" profile   /   "+(tab==KEYS?"Keybinds":Settings.PAGES[tab])+"   /   "+
-                (changed==0?"Defaults":changed+" customized");
+
             String[] headers=Arrays.copyOf(Settings.PAGES,TABS);
             headers[KEYS]=block<390?"Keys":"Keybinds";
             if(block<355){headers[0]="Main";headers[Settings.WAYPOINTS]="Points";}
+            for(int i=0;i<TABS;i++)headers[i]=tr("tab."+headers[i].toLowerCase(Locale.ROOT),headers[i]);
 
+            sectionHint=ui(local?"Local profile":"Global profile")+"   /   "+headers[tab]+"   /   "+
+                (changed==0?ui("Defaults"):changed+" "+ui("customized"));
             var font=Minecraft.getInstance().font;
             int extra=block;
             for(String title:headers)extra-=font.width(title);
@@ -690,7 +711,7 @@ public final class Client implements Wayfinder.Bridge {
                 if(i==tab){underline=a;lineWidth=b-a-1;}
             }
             int start=tabY+21;
-            if(cols==2||tab==0)part=0;
+            if((cols==2&&tab!=KEYS)||tab==0)part=0;
             if(tab==KEYS)keyRows(start);
             else {
             var options=Settings.OPT[tab];
@@ -718,30 +739,30 @@ public final class Client implements Wayfinder.Bridge {
             if(tab==Settings.PLAYERS&&(cols==2||part==1)){
                 int y=start+5*pitch,w=cols==2?block/2-3:block;
                 int friendX=cols==2?left+w+6:left;
-                String label="Edit friends ("+(edit.friendNames().isEmpty()?0:edit.friendNames().split(",").length)+")";
+                String label=ui("Edit friends")+" ("+(edit.friendNames().isEmpty()?0:edit.friendNames().split(",").length)+")";
                 var value=button(friendX,y,w-42,bh,label,"Choose names and set Players to Friends.",()->{
                     var mc=Minecraft.getInstance();@show@(new FindOptions(this,true));
                 });
                 if(!edit.friendNames().isEmpty())@gold@
-                var reset=button(friendX+w-40,y,40,bh,"Reset","Clear the list.",()->{edit.friends("");init();});
+                var reset=button(friendX+w-40,y,40,bh,ui("Reset"),"Clear the list.",()->{edit.friends("");init();});
                 reset.active=!edit.friendNames().isEmpty();
             }
             int footer=layout.footer();
             int k=(block-8)/3;
-            var reset=button(left,footer,k,19,"Reset tab","Restore the defaults for this tab.",this::resetPage);
+            var reset=button(left,footer,k,19,ui("Reset tab"),"Restore the defaults for this tab.",this::resetPage);
             reset.active=changed>0;
-            button(left+k+4,footer,k,19,"Cancel","Discard all unsaved changes.",this::onClose);
-            button(left+2*k+8,footer,block-2*k-8,19,failed?"Retry save":"Save & close",failed?"Save failed. Check the profile and file permissions.":"Apply and save your changes.",()->{
+            button(left+k+4,footer,k,19,ui("Cancel"),"Discard all unsaved changes.",this::onClose);
+            button(left+2*k+8,footer,block-2*k-8,19,failed?"Retry save":ui("Save & close"),failed?"Save failed. Check the profile and file permissions.":"Apply and save your changes.",()->{
                 if(commit()){if(config.on("deathGuide")&&!edit.on("deathGuide"))guide.recover(null);saveKeys();config=edit;cooldown=0;onClose();}else {failed=true;init();}
             });
-            if(cols==1&&tab!=KEYS&&Settings.OPT[tab].length>rows)button(left,top,45,16,part==0?"1/2 >":"< 2/2","Switch pages of this tab.",()->{part=1-part;init();});
-            button(left+(cols==1&&tab!=KEYS&&Settings.OPT[tab].length>rows?47:0),top,45,16,"Find","Search all settings.",()->{
+            if(tab==KEYS||cols==1&&Settings.OPT[tab].length>rows)button(left,top,45,16,part==0?"1/2 >":"< 2/2","Switch pages of this tab.",()->{part=1-part;init();});
+            button(left+(tab==KEYS||cols==1&&Settings.OPT[tab].length>rows?47:0),top,45,16,ui("Find"),"Search all settings.",()->{
                 var mc=Minecraft.getInstance();@show@(new FindOptions(this,false));
             });
             button(left+block/2-50,top,100,16,"HUD Studio","Appearance, colors, position, size, presets and profile.",()->{
                 var mc=Minecraft.getInstance();@show@(new Studio(this));
             });
-            if(book!=null)button(left+block-73,top,73,16,"Manage","Open your saved waypoints.",()->{
+            if(book!=null)button(left+block-73,top,73,16,ui("Manage"),"Open your saved waypoints.",()->{
                 var mc=Minecraft.getInstance();if(book!=null)@show@(new Manager(this,book));
             });
         }
@@ -766,7 +787,7 @@ public final class Client implements Wayfinder.Bridge {
             int previewHeight=(edit.is("heading","Off")?19:30)+Math.max(9,edit.n("size"))+3+(edit.n("rows")==0?0:12)+(!edit.is("coords","Off")||edit.on("chunkInfo")||edit.on("biome")||edit.on("dimInfo")?22:0);
             float scale=Math.min(edit.n("scale")/100f,(tabY-top-37f)/previewHeight);
             if(!failed)drawScaled(gui,mc,edit,0,64,0,angle-180,preview,top+18,scale,1);
-            String help=tab==KEYS?(listening<0?"Select a key. * Shared shortcut.":"Press a key or mouse button. Esc cancels."):sectionHint;
+            String help=tab==KEYS?ui(listening<0?"Select a key. * Shared shortcut.":"Press a key or mouse button. Esc cancels."):sectionHint;
             int center=this.WIDTH/2, textWidth=canvas.measure(help);
             int wing=(block-textWidth)/2-8;
             if(wing>0){

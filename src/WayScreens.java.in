@@ -353,8 +353,8 @@ public abstract static class WayScreen extends Screen {
             for(int i=0;i<Settings.OPT.length;i++){
                 for(int j=0;j<Settings.OPT[i].length;j++){
                     var option=Settings.OPT[i][j];
-                    String label=Settings.PAGES[i]+" / "+option.label();
-                    if((label+" "+option.help()).toLowerCase(Locale.ROOT).contains(needle)){
+                    String label=Settings.PAGES[i]+" / "+optionName(option);
+                    if((label+" "+option.label()+" "+option.help()).toLowerCase(Locale.ROOT).contains(needle)){
                         final int section=i,part=j/UiLayout.PAGE_ROWS;
                         int pos=results.size()%6;
                         results.add(()->btn(0,51+pos*23,block,20,label,option.help(),()->{
@@ -369,7 +369,7 @@ public abstract static class WayScreen extends Screen {
                 for(int j=0;j<options.length;j++){
                     final int item=j;
                     var opt=options[j];
-                    String label=Settings.SECTIONS[group]+" / "+opt.label();
+                    String label=Settings.SECTIONS[group]+" / "+optionName(opt);
                     if(("hud studio style "+label+" "+opt.help()).toLowerCase(Locale.ROOT).contains(needle)){
                         int pos=results.size()%6;
                         results.add(()->btn(0,51+pos*23,block,20,label,opt.help(),()->new Studio(panel).open(group,item)));
@@ -382,7 +382,7 @@ public abstract static class WayScreen extends Screen {
             }
             for(int i=0;i<Settings.DISCOVERY.length;i++){
                 var opt=Settings.DISCOVERY[i];
-                String label=i==0?"Discovery / Enable":("Discovery / "+opt.label());
+                String label=i==0?"Discovery / Enable":("Discovery / "+optionName(opt));
                 if((label+" "+opt.help()).toLowerCase(Locale.ROOT).contains(needle)){
                     int pos=results.size()%6;
                     int rule=i;
@@ -390,7 +390,7 @@ public abstract static class WayScreen extends Screen {
                 }
             }
             for(var opt:Settings.GUIDE){
-                String label="Navigation / "+opt.label();
+                String label="Navigation / "+optionName(opt);
                 if((label+" "+opt.help()).toLowerCase(Locale.ROOT).contains(needle)){
                     int pos=results.size()%6;
                     results.add(()->btn(0,51+pos*23,block,20,label,opt.help(),()->@show@(new GuideOptions(panel))));
@@ -402,11 +402,13 @@ public abstract static class WayScreen extends Screen {
                     panel.tab=Settings.PLAYERS;panel.part=1;@show@(new FindOptions(panel,true));
                 }));
             }
-            for(String name:panel.names){
+            for(int k=0;k<panel.names.length;k++){
+                String name=panel.names[k];
+                int keyPage=k/Panel.KEY_ROWS;
                 if(("keybinds "+name).toLowerCase(Locale.ROOT).contains(needle)){
                     int pos=results.size()%6;
                     results.add(()->btn(0,51+pos*23,block,20,"Keybinds / "+name,"",()->{
-                        panel.tab=Panel.KEYS;panel.part=0;onClose();
+                        panel.tab=Panel.KEYS;panel.part=keyPage;onClose();
                     }));
                 }
             }
@@ -514,8 +516,12 @@ public abstract static class WayScreen extends Screen {
             }
             for(int i=0;i<10;i++){
                 int j=i;
-                btn(i*block/10,143,(i+1)*block/10-i*block/10-1,22,"",Waypoints.ICONS[i]+(Waypoints.packed(i)?" (resource pack)":" (built-in)"),()->icon=j);
+                btn(i*block/10,143,(i+1)*block/10-i*block/10-1,22,"",Waypoints.ICONS[i]+(Waypoints.edited(i)?" (custom)":Waypoints.packed(i)?" (resource pack)":" (built-in)"),()->icon=j);
             }
+            btn(block-86,126,86,16,"Edit icon","Change this symbol everywhere on this device.",()->{
+                var mc=Minecraft.getInstance();
+                @show@(new PixelEditor(this,icon));
+            });
             btn(block-166,169,62,20,visible?"Visible":"Hidden","Show this marker on your compass.",()->{visible=!visible;init();});
             if(index>=0)btn(block-101,169,101,20,confirm?"Confirm delete":"Delete","Remove this waypoint permanently.",()->{
                 if(!confirm){confirm=true;error="Click Confirm delete to remove this waypoint.";init();}
