@@ -31,10 +31,8 @@ public final class Navigation {
                     xyz[2],fields[2],Arrays.asList(ICONS).indexOf(fields[3]),true));
         }
     }
-    public static Share pingShare(String dim,int x,int y,int z){
-        return new Share(dim,new Mark("Ping",x,y,z,0x56e7b8,2,true));
-    }
     public static final class Pings {
+        // Receive legacy 1.10.4/5 links only. New pings never use chat.
         public boolean receive(Share share,String dim,int seconds,long now){
             var m=share.mark();
             if(!share.dimension().equals(dim)||m.y()==null||!m.name().equals("Ping")||m.icon()!=2||m.rgb()!=0x56e7b8)return false;

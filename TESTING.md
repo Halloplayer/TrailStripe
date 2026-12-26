@@ -1,5 +1,11 @@
 # Testing TrailStripe
 
+## 1.10.6
+
+Compare a single biome with all four readouts at widths 140 and 420. Check the center heading remains clear, the left and right edges align with the compass, and the marker count does not move the header. Check top and bottom alignment with and without a heading.
+
+Test both directions on two clients with Chat links disabled. Aim at a block and ping once. Assert that no screen opens, no TS1 chat line appears, and one temporary star arrives on the peer. Check that disabled Share markers, another dimension, an unsupported host and a missing receiver channel never cause chat fallback. Test manual waypoint sharing separately.
+
 ## 1.10.5
 
 Check J → Misc on narrow and wide layouts, including the second page on narrow screens. Toggle each readout, check negative chunk boundaries, save and reset. Confirm that existing coordinates survive an upgrade. Test top and bottom alignment with label rows and boss bars.

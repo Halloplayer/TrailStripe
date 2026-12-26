@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.6
+
+- Attach biome and dimension to the left of the compass header and coordinates and chunk to the right. Narrow bars wrap details above the compass. Marker labels stay below.
+
+- Remove the first-ping menu and all outgoing chat from Temporary ping. The shortcut places a star immediately.
+- Send pings silently to participating players in the same dimension through a compatible host with Share markers enabled. Without a compatible host, pings stay local. Use 1.10.6 on the host and participating clients.
+
 ## 1.10.5
 
 - Add optional biome, dimension and chunk readouts under the compass. Open J → Misc to choose what appears.

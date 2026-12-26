@@ -54,6 +54,7 @@ public final class Client implements Wayfinder.Bridge {
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.@event@.register(world->{
             var active=host;
             if(active==null||active.server()!=@worldServer@)return;
+            relayPings(world,active);
             broadcast(world,active);
             if(active.dimension()!=@serverDim@)return;
             var members=world.players();
@@ -150,7 +151,7 @@ public final class Client implements Wayfinder.Bridge {
     static final Map<String,Journey.Discoveries> inboxes=new LinkedHashMap<>();
     static int reviewCount(){return inboxes.values().stream().mapToInt(d->d.pending.size()).sum();}
     static void resetSession(){
-        inboxes.clear();publicPings=null;lastSent=0;pendingLinks.clear();links.clear();
+        inboxes.clear();pendingLinks.clear();links.clear();
     }
     static Journey.Discoveries finds=new Journey.Discoveries();
     record Visit(String id,int bx,int by,int bz){}
@@ -353,17 +354,6 @@ public final class Client implements Wayfinder.Bridge {
             System.err.println("[TrailStripe] "+ex);
         }
     }
-    static Boolean publicPings;
-    static long lastSent;
-    static void sendPing(Minecraft mc,Navigation.Share shared){
-        long now=System.nanoTime();
-        if(mc.getConnection()==null||now-lastSent<1_000_000_000L&&lastSent!=0){
-            notifyUser("Local ping  /  wait a second to share");return;
-        }
-        lastSent=now;
-        mc.getConnection().sendChat(shared.text());
-        notifyUser("Ping sent to chat");
-    }
     static void ping(Minecraft mc){
         var me=mc.player;
         if(me==null||book==null||@screen@!=null||me.isDeadOrDying()||me.isSpectator())return;
@@ -371,12 +361,7 @@ public final class Client implements Wayfinder.Bridge {
         if(@blockHit@){
             var pos=@pos@;
             pings.put(@xyz@,config.n("pingTime"),System.nanoTime());
-            notifyUser("Local ping  /  "+config.n("pingTime")+"s");
-            if(mc.getConnection()==null||Boolean.FALSE.equals(publicPings))return;
-            if(mc.getSingleplayerServer()!=null&&mc.getConnection().getOnlinePlayers().size()<2)return;
-            var shared=Navigation.pingShare(book.dimension,@xyz@);
-            if(publicPings==null)@show@(new PingChoice(shared));
-            else sendPing(mc,shared);
+            transmitPing(mc,new PlayerSync.Target(book.dimension,@xyz@));
         }else notifyUser("No block in sight");
     }
     static String biomeName="",dimensionName="";
@@ -774,7 +759,7 @@ public final class Client implements Wayfinder.Bridge {
             double a=Math.toRadians(angle-offset),b=Math.toRadians(angle+offset);
             preview.add(new Dial.Point(true,"Alex",Math.sin(a)*14,72,-Math.cos(a)*14,0x77ddff,mc.player));
             preview.add(new Dial.Point(false,"Treasure",Math.sin(b)*96,0,-Math.cos(b)*96,-1,null));
-            int previewHeight=(edit.is("heading","Off")?19:30)+Math.max(9,edit.n("size"))+3+(edit.n("rows")==0?0:12)+Dial.infoHeight(edit);
+            int previewHeight=(edit.is("heading","Off")?19:30)+Math.max(9,edit.n("size"))+3+(edit.n("rows")==0?0:12)+(!edit.is("coords","Off")||edit.on("chunkInfo")||edit.on("biome")||edit.on("dimInfo")?22:0);
             float scale=Math.min(edit.n("scale")/100f,(tabY-top-37f)/previewHeight);
             if(!failed)drawScaled(gui,mc,edit,0,64,0,angle-180,preview,top+18,scale,1);
             String help=tab==KEYS?(listening<0?"Select a key. * Shared shortcut.":"Press a key or mouse button. Esc cancels."):sectionHint;

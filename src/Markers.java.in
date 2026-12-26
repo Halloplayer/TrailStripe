@@ -13,7 +13,55 @@
     static Object joinedLevel;
     static boolean participating,requested;
     static int retry;
+    record PingPacket(PlayerSync.Target target) implements @payload@ {
+        static final @channel@<PingPacket> ID=new @channel@<>(@identifier@("trailstripe","ping_v1"));
+        public @channel@<PingPacket> @packetType@(){return ID;}
+    }
+    // Server thread only. Resolve the real sender and dimension at the next world tick.
+    static final Map<Object,PingPacket> incoming=new WeakHashMap<>();
+    static final Map<Object,Long> lastPing=new WeakHashMap<>();
+    static void transmitPing(Minecraft mc,PlayerSync.Target target){
+        if(!config.on("sharePlayers")||mc.getConnection()==null||!ClientPlayNetworking.canSend(PingPacket.ID))return;
+        ClientPlayNetworking.send(new PingPacket(target));
+    }
+    static void relayPings(@serverWorld@ world,Host active){
+        if(incoming.isEmpty())return;
+        if(!relay){incoming.clear();return;}
+        for(var sender:world.players()){
+            var packet=incoming.remove(sender);
+            if(packet==null||!sender.isAlive()||sender.isSpectator())continue;
+            if(!active.self().equals(sender.getUUID())&&!subscribed.contains(sender))continue;
+            var target=packet.target();
+            if(!target.dimension().equals(@serverDimension@)||!target.inReach(sender.getX(),sender.getY(),sender.getZ()))continue;
+            for(var viewer:world.players()){
+                if(viewer==sender||viewer.isSpectator())continue;
+                if(!active.self().equals(viewer.getUUID())&&!subscribed.contains(viewer))continue;
+                if(ServerPlayNetworking.canSend(viewer,PingPacket.ID))ServerPlayNetworking.send(viewer,packet);
+            }
+        }
+    }
     static void registerMarkers(){
+        var pingCodec=new @codec@<io.netty.buffer.ByteBuf,PingPacket>(){
+            public PingPacket decode(io.netty.buffer.ByteBuf b){return new PingPacket(PlayerSync.Target.read(b));}
+            public void encode(io.netty.buffer.ByteBuf b,PingPacket packet){packet.target().write(b);}
+        };
+        PayloadTypeRegistry.@c2s@().register(PingPacket.ID,pingCodec);
+        PayloadTypeRegistry.@s2c@().register(PingPacket.ID,pingCodec);
+        ServerPlayNetworking.registerGlobalReceiver(PingPacket.ID,(packet,ctx)->{
+            if(!relay)return;
+            long now=System.nanoTime();
+            var last=lastPing.get(ctx.player());
+            if(last!=null&&now-last<500_000_000L)return;
+            lastPing.put(ctx.player(),now);
+            incoming.put(ctx.player(),packet);
+        });
+        ClientPlayNetworking.registerGlobalReceiver(PingPacket.ID,(packet,ctx)->{
+            var mc=ctx.client();
+            var target=packet.target();
+            if(!config.on("sharePlayers")||mc.level==null||mc.level!=waypointLevel||!target.valid()
+                ||!target.dimension().equals(@dimension@))return;
+            pings.put(target.bx(),target.by(),target.bz(),config.n("pingTime"),System.nanoTime());
+        });
         PayloadTypeRegistry.@c2s@().register(JoinMarkers.ID,new @codec@<io.netty.buffer.ByteBuf,JoinMarkers>(){
             public JoinMarkers decode(io.netty.buffer.ByteBuf b){return new JoinMarkers(b.readBoolean());}
             public void encode(io.netty.buffer.ByteBuf b,JoinMarkers packet){b.writeBoolean(packet.enabled());}

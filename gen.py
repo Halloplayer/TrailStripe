@@ -61,7 +61,7 @@ def gen(v):
       translatableWithFallback=48322,literal=43470,clearWidgets=37067,addRenderableWidget=37063,init=25426,onClose=25419,isPauseScreen=25421,builder=46430,bounds=46434,build=46431,setTooltip=47400)
   fields=dict(WIDTH=22789,HEIGHT=22790,MAP_ID=49646,MAP_DECORATIONS=49647)
   methods.update(isFocused=25370,mouseScrolled=25401,getUUID=5667,isDeadOrDying=29504,saveString=1428,getDisplayName=27445,getDefaultKey=1429,setKey=1422,resetMapping=1426,EditBox='class_342',setMaxLength=1880,setHint=47404,setValue=1852,getValue=1882,setInitialFocus=48265,
-    getSingleplayerServer=1576,getCurrentServer=1558,getWorldPath=27050,getConnection=1562,sendChat=45729,getOnlinePlayers=2880)
+    getSingleplayerServer=1576,getCurrentServer=1558,getWorldPath=27050,getConnection=1562)
   attr.update(rootpath='class_5218.field_24188',address='remote.field_3761',remote='mc.method_1562().method_48296().method_10755()',dimension='mc.field_1687.method_27983().method_29177().toString()')
   code=code.replace('getInstance().player','getInstance().field_1724')
   code=code.replace('stack.get(','stack.method_57824(').replace('mc.font.width(','mc.font.method_1727(').replace('font.width(','font.method_1727(').replace('g.text(','g.method_51433(').replace('Tooltip.create(','Tooltip.method_47407(').replace('Component.translatableWithFallback("wayfinder.target.', 'class_2561.method_48321("wayfinder.target.')

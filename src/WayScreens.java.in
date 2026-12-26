@@ -86,27 +86,6 @@ public abstract static class WayScreen extends Screen {
             if(!error.isEmpty())drawError(canvas);
         }
     }
-    static final class PingChoice extends WayScreen {
-        final Navigation.Share shared;
-        PingChoice(Navigation.Share s){super(null,book,"Share pings?");shared=s;}
-        @Override public void init(){
-            layout();
-            btn(0,142,block,20,"Share in chat this session","Send this ping and subsequent pings until disconnect.",()->{
-                if(store!=book)return;
-                publicPings=true;
-                pings.receive(shared,store.dimension,config.n("pingTime"),System.nanoTime());
-                sendPing(Minecraft.getInstance(),shared);onClose();
-            });
-            btn(0,166,block,20,"Keep local this session","Only you will see your pings.",()->{publicPings=false;onClose();});
-            back("Cancel");
-        }
-        @Override void drawPanel(Surface g){
-            heading(g,"SHARE PINGS?");
-            location(g,shared.mark(),shared.dimension(),28);
-            middle(g,"Everyone in chat can see your coordinates.",100,GOLD);
-            middle(g,"Applies to all pings until you disconnect.",116,MUTED);
-        }
-    }
     static List<String> groups(Waypoints.Book data){
         var names=new TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
         names.addAll(Navigation.GROUPS);

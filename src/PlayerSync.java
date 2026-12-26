@@ -50,6 +50,23 @@ public final class PlayerSync {
         if(n>max)throw new IllegalArgumentException("Marker text too long");
         return buf.readCharSequence(n,StandardCharsets.UTF_8).toString();
     }
+    /** A transient block target, independent of chat and saved waypoints. */
+    public record Target(String dimension,int bx,int by,int bz){
+        public boolean valid(){
+            return Math.abs((long)bx)<=30000000&&Math.abs((long)bz)<=30000000&&Math.abs((long)by)<=30000000;
+        }
+        public boolean inReach(double x,double y,double z){
+            double dx=bx+.5-x,dy=by+.5-y,dz=bz+.5-z;
+            return valid()&&dx*dx+dy*dy+dz*dz<=264*264;
+        }
+        public void write(ByteBuf buf){
+            put(buf,dimension,512);
+            buf.writeInt(bx).writeInt(by).writeInt(bz);
+        }
+        public static Target read(ByteBuf buf){
+            return new Target(get(buf,512),buf.readInt(),buf.readInt(),buf.readInt());
+        }
+    }
     public record Received(Object level,Frame frame,long when){
         public boolean current(Object world,long now){return level==world&&now-when<3_000_000_000L;}
     }

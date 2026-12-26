@@ -28,7 +28,7 @@ public final class Settings {
         o("screenArrow","Screen arrows","Point to the focused destination outside the camera view.","Off|On"),
         o("deathGuide","Death compass","Guide you after a recorded death. Enable Death history in Travel first.","Off|On"),
         o("recoveryRadius","Recovery radius","Finish death guidance within this distance.","5|8|12|16|2|3"),
-        o("chatLinks","Chat links","Show temporary chat pings and links to shared waypoints. Nothing is saved automatically.","On|Off")
+        o("chatLinks","Chat links","Open shared waypoints and recognize legacy ping links. Nothing is saved automatically.","On|Off")
     };
     public record Site(String key,String name,int icon,int color,String... ids){}
     static final List<Site> SITES=List.of(
@@ -131,7 +131,7 @@ public final class Settings {
             o("playerLimit","Max players","Prioritize the closest players up to this limit.","12|16|24|32|48|64|1|2|4|6|8"),
             o("hideSneaking","Hide sneaking","Hide crouching players. Invisible and spectator players are always excluded.","Off|On"),
             o("playerDist","Measure","Use horizontal distance or include changes in elevation.","3D|Flat"),
-            on("sharePlayers","Share markers","In hosted worlds, share distant player positions with other participating TrailStripe players in your dimension. Hosts can turn off the relay.")
+            on("sharePlayers","Share markers","In hosted worlds, share temporary pings and distant player positions with other participating TrailStripe players in your dimension. Hosts can turn off the relay.")
         },{
             o("source","Map source","Inventory checks the 36 main slots and offhand. Hotbar also includes offhand. Held checks both hands.","Inventory|Hotbar|Held|Off"),
             o("mapLabel","Labels","Display the destination type, distance, both, coordinates or no text.","Both|Type|Distance|XZ|Off"),
@@ -166,9 +166,9 @@ public final class Settings {
             on("eta","Travel ETA","Show estimated time to a focused waypoint while approaching it."),
             o("cluster","Group markers","Show a count when several markers overlap.","Off|On")
         },{
-            o("coords","Coordinates","Show your block position underneath the compass.","Off|XZ|XYZ"),
-            o("biome","Biome","Show the biome at your feet under the compass.","Off|On"),
-            o("dimInfo","Dimension","Show your current dimension under the compass.","Off|On"),
+            o("coords","Coordinates","Show your block position on the right of the compass header.","Off|XZ|XYZ"),
+            o("biome","Biome","Show the biome at your feet on the left of the compass header.","Off|On"),
+            o("dimInfo","Dimension","Show your current dimension on the left of the compass header.","Off|On"),
             o("chunkInfo","Chunk","Show the X and Z chunk containing your position.","Off|On"),
             o("fade","Idle delay","Seconds before a stationary HUD fades.","Off|2|5|10|20"),
             o("hideChat","Hide in chat","Hide the HUD when typing.","Off|On"),

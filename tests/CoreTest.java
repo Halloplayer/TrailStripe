@@ -217,8 +217,15 @@ public class CoreTest implements Dial.Canvas {
         assert reload.all().get(1).group().equals("Bases")&&reload.points().size()==2;
         String before=Files.readString(sharing.file);
         var pings=new Navigation.Pings();
-        var wire=Navigation.pingShare("minecraft:overworld",43,62,-99).text();
-        assert wire.equals("[TS1] minecraft:overworld | 43, 62, -99 | #56E7B8 | Star | Ping");
+        var targetPing=new PlayerSync.Target("minecraft:overworld",43,62,-99);
+        var encodedPing=io.netty.buffer.Unpooled.buffer();
+        try{
+            targetPing.write(encodedPing);
+            assert PlayerSync.Target.read(encodedPing).equals(targetPing)&&!encodedPing.isReadable();
+        }finally{encodedPing.release();}
+        assert targetPing.inReach(43,62,155)&&!targetPing.inReach(43,62,200);
+        assert !new PlayerSync.Target("test",Integer.MIN_VALUE,1,1).valid();
+        var wire="[TS1] minecraft:overworld | 43, 62, -99 | #56E7B8 | Star | Ping";
         var pingReceived=Navigation.Share.parseText("<Alex> "+wire);
         assert !pings.receive(pingReceived,"minecraft:the_nether",5,0);
         assert !pings.receive(shared,shared.dimension(),5,0);
@@ -440,15 +447,16 @@ public class CoreTest implements Dial.Canvas {
         Dial.render(polish,c,-29999999,320,-29999999,0,List.of(),-1);
         assert c.texts.contains("-29999999 320 -29999999");
         var misc=new Settings();
-        assert Dial.infoHeight(misc)==0;
         misc.set("coords","XYZ");
         for(String k:List.of("biome","dimInfo","chunkInfo"))misc.set(k,"On");
-        assert Dial.infoHeight(misc)==48;
         c.texts.clear();
         Dial.render(misc,c,-0.2,70,-16.1,0,List.of(),-1);
-        assert c.texts.containsAll(List.of("Plains","Overworld","Chunk -1, -2","X -1  Y 70  Z -17"));
+        assert c.texts.containsAll(List.of("Plains  ·  Overworld","Chunk -1, -2","-1, 70, -17")):c.texts;
+        misc.set("width","420");c.w=560;c.h=240;c.texts.clear();
+        Dial.render(misc,c,2791,64,4509,0,List.of(),-1);
+        assert c.texts.containsAll(List.of("Plains  ·  Overworld","2791, 64, 4509  ·  Chunk 174, 281")):c.texts;
         misc.reset(Arrays.asList(Settings.PAGES).indexOf("Misc"));
-        assert Dial.infoHeight(misc)==0;
+        assert misc.is("coords","Off")&&!misc.on("biome");
         try{WaypointFiles.read("  ",places.dimension);throw new AssertionError();}catch(java.io.IOException expected){}
         var guide=new Guide();
         var trip=new Waypoints.Book(path,"guide-test","minecraft:overworld");

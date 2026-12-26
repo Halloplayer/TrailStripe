@@ -62,15 +62,19 @@ public final class Dial {
     }
     private final Settings s;
     private final Canvas g;
-    private final int w,c,left,top,fg,north,accent,back,span;
+    private final int w,c,left,fg,north,accent,back,span;
     private final boolean preview;
+    private int top,rail;
     public record Frame(int width,int center,int top,int height){}
     public static Frame frame(Settings s,int width,int height){
         int w=Math.min(width-12,s.is("width","Full")?width-12:s.n("width"))/2*2;
         int anchor=switch(s.get("align")){case "Left"->w/2+6;case "Right"->width-w/2-6;default->width/2;};
         int c=Math.clamp(anchor+s.n("offset"),w/2+6,width-w/2-6);
 
-        int h=33+Math.max(9,s.n("size"))+Math.max(s.on("focusLabel")?1:0,s.n("rows"))*12+infoHeight(s);
+        return frame(s,height,w,c,0);
+    }
+    private static Frame frame(Settings s,int height,int w,int c,int extra){
+        int h=33+Math.max(9,s.n("size"))+Math.max(s.on("focusLabel")?1:0,s.n("rows"))*12+extra;
         int top=Math.clamp(s.is("anchor","Top")?s.n("margin"):height-62-s.n("margin")-h,1,Math.max(1,height-h));
         return new Frame(w,c,top,h);
     }
@@ -82,7 +86,7 @@ public final class Dial {
         this.s=s;this.g=g;this.preview=previewY>=0;
         var frame=frame(s,g.width(),g.height());
         w=frame.width;c=frame.center;left=c-w/2;
-        top=preview?previewY:g.bossTop(frame);
+        top=previewY;
         fg=s.rgb("text",1);north=s.on("north")?s.rgb("red",2):fg;accent=s.rgb("accent",3);
         back=switch(s.get("background")){
             case "Subtitle black"->g.subtitleBlack();
@@ -95,20 +99,19 @@ public final class Dial {
         if(canvas.width()<80)return;
         Dial d=new Dial(s,canvas,previewY);
         if(s.is("orientation","North"))yaw=-180;
-        d.compass(yaw);
-        d.pins(arrange(s,points,x,y,z,yaw),x,y,z);
+        d.compass(yaw,(int)Math.floor(x),(int)Math.floor(y),(int)Math.floor(z));
+        d.pins(arrange(s,points,x,y,z,yaw));
     }
     void box(int x,int y,int width,int height){if((back>>>24)!=0)g.rect(x,y,width,height,back);}
     void centerText(String t,int x,int y,int color){g.text(t,x-g.measure(t)/2,y,color,s.on("shadow"));}
-    void compass(double yaw){
+    void compass(double yaw,int x,int y,int z){
         double head=(yaw%360+540)%360;
         String face=DIR[(int)Math.round(head/45)%8];
         int deg=(int)Math.round(s.is("bearing","Game yaw")?wrap(yaw):head)%360;
         String value=deg+"°";
         String h=switch(s.get("heading")){case "Both"->face+" "+value;case "Degrees"->value;case "Direction"->face;default->"";};
-        int rail=top+(h.isEmpty()?0:11);
+        header(h,x,y,z);
         box(left,rail,w,17);
-        if(!h.isEmpty()){int hw=g.measure(h)/2+5;box(c-hw,top,2*hw,11);centerText(h,c,top+2,accent);}
         int step=s.is("ticks","Off")?0:s.n("ticks");
         int labels=s.is("directions","4 points")?90:45;
         if(w*labels/span<25)labels=90;
@@ -161,19 +164,16 @@ public final class Dial {
         if(s.is("playerTint","Team")&&p.teamColor>=0)return 0xff000000|p.teamColor;
         return s.rgb("person",4);
     }
-    void pins(List<Pin> pins,double px,double py,double pz){
+    void pins(List<Pin> pins){
+        if(pins.isEmpty())return;
         int base=s.n("size"), rows=preview?1:s.n("rows");
         if(s.n("rows")==0)rows=0;
-        int startY=top+(s.is("heading","Off")?19:30);
-        if(pins.isEmpty()){
-            coordinates(startY+1,px,py,pz);
-            return;
-        }
+        int startY=rail+19;
         List<Integer> occupied=new ArrayList<>();
         List<Pin> visible=new ArrayList<>();
         List<Integer> counts=new ArrayList<>();
         List<Label> labels=new ArrayList<>();
-        int players=0,maps=0,maxRow=-1;
+        int players=0,maps=0;
         boolean tracking=!pins.isEmpty()&&focused(pins.getFirst().point);
         for(Pin pin:pins){
             var p=pin.point;
@@ -257,7 +257,7 @@ public final class Dial {
             for(int row=0;row<limit;row++){
                 boolean clear=true;
                 for(Label l:labels)if(l.row==row&&lx<l.x+l.width+7&&lx+width+7>l.x){clear=false;break;}
-                if(clear){labels.add(new Label(t,lx,row,width,color));maxRow=Math.max(maxRow,row);break;}
+                if(clear){labels.add(new Label(t,lx,row,width,color));break;}
             }
         }
         for(Label l:labels){
@@ -265,35 +265,68 @@ public final class Dial {
             if(s.on("labelBack"))box(l.x-2,ty-1,l.width+4,11);
             g.text(l.text,l.x,ty,l.color,s.on("shadow"));
         }
-        coordinates(startY+Math.max(base,9)+3+(maxRow+1)*12,px,py,pz);
     }
-    void coordinates(int cy,double px,double py,double pz){
-        if(infoHeight(s)==0)return;
-        int x=(int)Math.floor(px),y=(int)Math.floor(py),z=(int)Math.floor(pz);
-        if(!s.is("coords","Off")){
-        boolean xyz=s.is("coords","XYZ");
-        String t="X "+x+(xyz?"  Y "+y:"")+"  Z "+z;
-        if(g.measure(t)>g.width()-6)t=x+(xyz?" "+y:"")+" "+z;
-        infoLine(t,cy);cy+=12;
+    private static String join(String a,String b){
+        return a.isEmpty()?b:b.isEmpty()?a:a+"  ·  "+b;
+    }
+    private int tabWidth(String text){return text.isEmpty()?0:g.measure(text)+10;}
+    private void tab(String text,int y,boolean right){
+        if(text.isEmpty())return;
+        int end=text.length();
+        while(end>0&&g.measure(text)+2>w){
+            end=text.offsetByCodePoints(end,-1);
+            text=text.substring(0,end)+"…";
         }
-        if(s.on("biome")){infoLine(preview?"Plains":g.biome(),cy);cy+=12;}
-        if(s.on("dimInfo")){infoLine(preview?"Overworld":g.dimensionName(),cy);cy+=12;}
-        if(s.on("chunkInfo"))infoLine("Chunk "+(x>>4)+", "+(z>>4),cy);
+        int width=Math.min(w,tabWidth(text));
+        if(g.measure(text)>width)return;
+        int x=right?left+w-width:left;
+        box(x,y,width,11);
+        g.text(text,x+(width-g.measure(text))/2,y+2,fg,s.on("shadow"));
     }
-    public static int infoHeight(Settings s){
-        return 12*((s.is("coords","Off")?0:1)+(s.on("biome")?1:0)+(s.on("dimInfo")?1:0)+(s.on("chunkInfo")?1:0));
-    }
-    void infoLine(String t,int cy){
-        if(t.isEmpty()||cy+9>g.height())return;
-        if(g.measure(t)>g.width()-6){
-            int end=t.length();
-            while(end>0&&g.measure(t.substring(0,end)+"…")>g.width()-6)end--;
-            t=t.substring(0,end)+"…";
+    private void header(String h,int x,int y,int z){
+        String biome=s.on("biome")?(preview?"Plains":g.biome()):"";
+        String dim=s.on("dimInfo")?(preview?"Overworld":g.dimensionName()):"";
+        String xyz=s.is("coords","Off")?"":x+(s.is("coords","XYZ")?", "+y:"")+", "+z;
+        String chunk=s.on("chunkInfo")?"Chunk "+(x>>4)+", "+(z>>4):"";
+        String a=join(biome,dim),b=join(xyz,chunk);
+        // Reserve a stable center slot even while turning through single-digit bearings.
+        int hw=h.isEmpty()?0:g.measure(h)/2+5;
+        int side=w/2-Math.max(hw,27)-2;
+        boolean inline=h.isEmpty()?tabWidth(a)+tabWidth(b)<=w:Math.max(tabWidth(a),tabWidth(b))<=side;
+        boolean split=!inline&&tabWidth(a)+tabWidth(b)>w;
+        List<String> lines=null;
+        int leftRows=0;
+        int rows=h.isEmpty()?0:1;
+        if(split){
+            lines=new ArrayList<>(4);
+            addRows(lines,biome,dim);
+            leftRows=lines.size();
+            if(tabWidth(xyz)>w)xyz=xyz.replace(", "," ");
+            addRows(lines,xyz,chunk);
+            rows+=lines.size();
+        }else if(!inline||h.isEmpty()&&(!a.isEmpty()||!b.isEmpty()))rows++;
+        if(!preview)top=g.bossTop(frame(s,g.height(),w,c,Math.max(0,rows-1)*11));
+        rail=top+rows*11;
+        if(!h.isEmpty()){
+            box(c-hw,rail-11,2*hw,11);
+            centerText(h,c,rail-9,accent);
         }
-        int width=g.measure(t);
-        if(width>g.width()-6)return;
-        int cx=Math.clamp(c,width/2+3,g.width()-(width+1)/2-3);
-        if(s.on("labelBack"))box(cx-width/2-3,cy-1,width+6,11);
-        centerText(t,cx,cy,fg);
+        if(!split){
+            tab(a,top,false);tab(b,top,true);
+        }else{
+            for(int i=0;i<lines.size();i++){
+                String t=lines.get(i);
+                tab(t,top+i*11,i>=leftRows);
+            }
+        }
+    }
+    private void addRows(List<String> lines,String first,String second){
+        String both=join(first,second);
+        if(both.isEmpty())return;
+        if(tabWidth(both)<=w)lines.add(both);
+        else{
+            if(!first.isEmpty())lines.add(first);
+            if(!second.isEmpty())lines.add(second);
+        }
     }
 }
