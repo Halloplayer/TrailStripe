@@ -21,17 +21,19 @@ TrailStripe keeps directions, players and destinations in a narrow compass bar. 
 
 ## Next task — verify approved downloads
 
-[CurseForge](https://www.curseforge.com/minecraft/mc-mods/trailstripe/files/10641272) and [Modrinth](https://modrinth.com/mod/trailstripe/version/1.14.0) received the verified [1.14.0 release](https://github.com/Halloplayer/TrailStripe/releases/tag/v1.14.0). Both storefronts accepted the upload. Public download checks are pending processing and moderation.
+[GitHub release 1.15.0](https://github.com/Halloplayer/TrailStripe/releases/tag/v1.15.0) is public. [CurseForge file 10657239](https://www.curseforge.com/minecraft/mc-mods/trailstripe/files/10657239) and [Modrinth version 1.15.0](https://modrinth.com/mod/trailstripe/version/1.15.0) were submitted for review. Both descriptions now show the waypoint inbox, player directory and cross-dimension manager.
+
+The Modrinth CDN download matched the GitHub JAR checksum `42930c70ff8cec9357a6c37298b2e3f6794a6ed7ff7e2be027a2d467950b66d3`. Recheck both listings anonymously after moderation.
 
 - [x] Confirm the distribution license and project ownership for both listings.
 - [x] Prepare the description, [icon](resources/assets/trailstripe/icon.png), [screenshots](docs), installation steps and links to the source and issue tracker.
 - [x] Submit TrailStripe to CurseForge.
 - [x] Submit TrailStripe to Modrinth.
-- [x] Verify GitHub release checksums and test the published JAR in a clean Minecraft 1.21.4 Fabric profile.
+- [x] Verify GitHub release checksums and test the published JAR in two clean Minecraft 1.21.4 Fabric profiles. Both clients passed checks for sharing, pings and player controls. A guest with marker sharing disabled saved a Nether waypoint while both players stayed in the Overworld.
 - [ ] Verify both public storefront downloads against the GitHub release checksums.
 - [ ] Add both verified listing links to the README.
 
-From 1.11.0 use the same Fabric JAR for both platforms and identify the optional server relay. List Fabric API as required and Mod Menu as optional. Match the Minecraft versions to the [release metadata](https://github.com/Halloplayer/TrailStripe/blob/v1.14.0/resources/fabric.mod.json).
+From 1.11.0 use the same Fabric JAR for both platforms and identify the optional server relay. List Fabric API as required and Mod Menu as optional. Match the Minecraft versions to the [release metadata](https://github.com/Halloplayer/TrailStripe/blob/v1.15.0/resources/fabric.mod.json).
 
 ## Release plan
 
