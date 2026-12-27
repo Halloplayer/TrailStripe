@@ -158,3 +158,13 @@ In a disposable client world, add one standard boss event and then two more. Che
 - Have a friend send a shared waypoint. Check the local button, Back to chat, Save waypoint and Save & focus. Verify ordinary chat links still work. Try another dimension, duplicates, disabled chat links and a client without TrailStripe.
 - Focus a location and turn away. Check the beacon and edge arrow. Record a death and verify recovery restores the previous focus inside the selected radius.
 - Create a timed waypoint and a permanent waypoint. Reopen the world after the timer expires and check that only the permanent one remains.
+
+## Standard release workflow
+
+For every requested TrailStripe version, include distribution and installation in the release task unless the maintainer requests a preview or a narrower scope.
+
+1. Update the version, changelog, documentation, screenshots and tests. Build all adapters and run the automated checks and a clean 1.21.4 smoke test.
+2. Push the verified commit and matching version tag. Check GitHub Actions and verify the published JAR against SHA256SUMS.txt and the tested classes.
+3. Upload the same verified release to CurseForge and Modrinth. Update descriptions and galleries for visible changes. Verify release metadata, dependencies and moderation state.
+4. Back up the previous JAR and install the verified release in the maintainer's 1.21.4 Fabric profile after Minecraft exits. Keep settings and saves intact. Supersede any older queued installation.
+5. Record release links, distinguish submissions from approvals and report installation status.
