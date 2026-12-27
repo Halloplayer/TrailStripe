@@ -2,6 +2,12 @@
 
 TrailStripe keeps directions, players and destinations in a narrow compass bar. The design goal is to let players navigate without opening a map or keeping a minimap on screen.
 
+## 1.14.0 — Multiplayer and social
+
+- [x] Add an outbound audience and relay status for multiplayer markers.
+- [x] Focus moving players and personalize local names and colors.
+- [x] Customize temporary pings and preview named waypoint groups for clipboard sharing.
+
 ## 1.13.0 — Smart marker groups
 
 - [x] Replace count badges with compact icons and a list that opens on aim.
@@ -38,6 +44,7 @@ From 1.11.0 use the same Fabric JAR for both platforms and identify the optional
 | 1.8.0 | Implemented | Use consistent controls and previews across the interface and safely cancel HUD adjustments |
 | 1.12.0 | Implemented | Draw local icons, choose three more themes, nudge the HUD and bind three new actions. Use localized settings and key names |
 | 1.13.0 | Implemented | Inspect overlapping markers by looking at them and configure grouping in HUD Studio |
+| 1.14.0 | Implemented | Control outbound sharing, follow players, customize pings and exchange named groups |
 | 1.11.0 | Implemented | Opt into live waypoint sharing, run an optional dedicated relay and choose readout placement |
 | 1.10.6 | Implemented | Compass header readouts and silent hosted pings with local fallback |
 | 1.10.5 | Implemented | Misc tab with biome, dimension, coordinates and chunk readouts |

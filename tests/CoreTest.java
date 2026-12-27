@@ -15,6 +15,56 @@ public class CoreTest implements Dial.Canvas {
     public void text(String t,int x,int y,int c,boolean shadow){positions.put(t,new int[]{x,y});texts.add(t);rect(x,y,measure(t),8,c);}
     public int measure(String t){return t.length()*6;}
     public void icon(Object icon,boolean player,int x,int y,int size){rect(x,y,size,size,0);}
+    static void checkSocial(Path path)throws Exception{
+        var s=new Settings();
+        s.friends("Alex, Steve");
+        for(String mode:List.of("Friends","Team","Nobody","Everyone")){
+            s.set("audience",mode);
+            var wire=io.netty.buffer.Unpooled.buffer();
+            s.audience().write(wire);
+            var audience=PlayerSync.Audience.read(wire);
+            assert audience.equals(s.audience())&&wire.readableBytes()==0;
+            wire.release();
+            assert audience.allows("ALEX",false)==(mode.equals("Everyone")||mode.equals("Friends"));
+            assert audience.allows("Other",true)==(mode.equals("Everyone")||mode.equals("Team"));
+            assert audience.allows("Other",false)==mode.equals("Everyone");
+            if(!mode.equals("Friends"))assert audience.names().isEmpty();
+        }
+        s.set("sharePlayers","Off");assert !s.audience().allows("Alex",true);
+        s.follow("Alex");s.customize("alex","Buddy","#12AB34");
+        s.set("range","16");s.set("playerLabel","Off");s.set("edge","Hide");
+        s.set("pingIcon","Heart");s.set("pingColor","Gold");
+        Path file=path.resolve("social.json");
+        assert s.save(file);
+        s=Settings.read(file);
+        var buddy=s.personalize(new Dial.Point(true,"Alex",0,64,-1000,0,"skin"));
+        assert buddy.following()&&buddy.tint()==0x12ab34&&buddy.name().equals("Buddy");
+        assert Dial.arrange(s,List.of(buddy),0,64,0,0).size()==1;
+        s.set("players","Off");assert Dial.arrange(s,List.of(buddy),0,64,0,0).isEmpty();
+        assert !s.style().contains("Buddy")&&!s.style().contains("alex");
+        var stars=new Navigation.Pings();
+        stars.put(1,2,3,15,0,s);
+        var list=new ArrayList<Dial.Point>();stars.append(list,1);
+        assert ((Waypoints.Mark)list.getFirst().icon()).icon()==9;
+        stars.put(1,2,3,15,1);list.clear();stars.append(list,2);assert list.size()==1;
+        s.reset(Settings.PLAYERS);assert !s.socialChanged();
+        var a=new Waypoints.Mark("Farm",10,62,-200,0x112233,2,true).grouped("Bases");
+        var b=new Waypoints.Mark("Home",12,null,28,0xffbb33,1,true).grouped("Bases");
+        String dim="minecraft:overworld";
+        String text=Navigation.Bundle.export(dim,"Bases",List.of(a,b,b.grouped("Other"),
+            new Waypoints.Mark("Secret",3,null,5,0,1,false).grouped("Bases"),
+            new Waypoints.Mark("Death",6,null,7,0,1,true,false,42).grouped("Bases")));
+        assert !text.contains("Secret")&&!text.contains("Death");
+        var batch=Navigation.Bundle.preview(text,dim);
+        assert batch.equals(List.of(a,b));
+        var target=new Waypoints.Book(path,"imports",dim);
+        assert target.importGroup(batch)==2&&target.importGroup(batch)==0;
+        assert new Waypoints.Book(path,"imports",dim).all().size()==2;
+        for(String invalid:List.of(text+"\ninvalid",text.replace(dim,"minecraft:the_end"),"invalid")){
+            try{Navigation.Bundle.preview(invalid,dim);throw new AssertionError();}
+            catch(IllegalArgumentException expected){}
+        }
+    }
     public static void main(String[] args)throws Exception{
         CoreTest c=new CoreTest();c.w=320;c.h=240;
         var s=new Settings();
@@ -70,9 +120,9 @@ public class CoreTest implements Dial.Canvas {
         assert Settings.PAGES.length==Settings.OPT.length;
         assert !Arrays.asList(Settings.PAGES).contains("Style");
         var controls=new HashSet<String>();
-        for(var sections:List.of(Settings.OPT,Settings.STUDIO,new Settings.Opt[][]{Settings.DISCOVERY,Settings.GUIDE}))
+        for(var sections:List.of(Settings.OPT,Settings.STUDIO,new Settings.Opt[][]{Settings.DISCOVERY,Settings.GUIDE,Settings.SOCIAL}))
             for(var section:sections)for(var opt:section)assert controls.add(opt.key()):opt.key();
-        assert controls.size()==124;
+        assert controls.size()==128;
         assert controls.equals(Settings.FIELDS.keySet());
         var tabs=new Settings();
         tabs.set("discover","On");tabs.set("beds","Ignore");tabs.set("beacon","Beam");
@@ -85,6 +135,7 @@ public class CoreTest implements Dial.Canvas {
         var marker=Waypoints.create("Camp","-13","78","-80","#ffaa00",1,true);
         var data=List.of(new Dial.Point(true,"Alex",9,85,-10,0x5577aa,"skin"),new Dial.Point(false,"Trial Chambers",-20,0,-12,-1,"sprite"),marker.point());
         var path=Files.createTempDirectory("wayfinder-test");
+        checkSocial(Files.createDirectory(path.resolve("social")));
         var icons=path.resolve("icons");
         int[] originalArt=Waypoints.pixels(1,true);
         int[] art=originalArt.clone();art[0]^=1;

@@ -33,7 +33,7 @@ with zipfile.ZipFile(jar) as archive:
         if locale == "en_us":
             expected = keys
         assert keys == expected and all(data[k].strip() for k in keys)
-        assert sum(k.startswith("trailstripe.option.") for k in keys) == 124
+        assert sum(k.startswith("trailstripe.option.") for k in keys) == 128
         assert sum(k.startswith("key.wayfinder.") for k in keys) == 10
     print("JAR resources, locales and adapters verified", flush=True)
 

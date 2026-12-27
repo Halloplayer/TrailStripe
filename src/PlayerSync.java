@@ -8,6 +8,32 @@ import java.nio.charset.StandardCharsets;
 public final class PlayerSync {
     private PlayerSync(){}
     public static final int LIMIT=256;
+    public record Audience(String mode,Set<String> names){
+        public Audience{
+            if(!Set.of("Everyone","Team","Friends","Nobody").contains(mode))throw new IllegalArgumentException("Unknown audience");
+            names=Set.copyOf(names);
+        }
+        public boolean allows(String viewer,boolean allied){
+            return switch(mode){
+                case "Everyone"->true;
+                case "Team"->allied;
+                case "Friends"->names.contains(viewer.toLowerCase(Locale.ROOT));
+                default->false;
+            };
+        }
+        public void write(ByteBuf buf){
+            put(buf,mode,12);put(buf,mode.equals("Friends")?String.join(",",names):"",1024);
+        }
+        public static Audience read(ByteBuf buf){
+            String mode=get(buf,12),list=get(buf,1024);
+            var names=new HashSet<String>();
+            if(!list.isEmpty())for(String name:list.split(",")){
+                if(!name.matches("[a-z0-9_]{1,16}"))throw new IllegalArgumentException("Invalid friend");
+                names.add(name);
+            }
+            return new Audience(mode,names);
+        }
+    }
     public record Distant(UUID id,String name,double px,double py,double pz,int color,
                           boolean alive,boolean spectator,boolean invisible,boolean sneaking,boolean team){}
     public record Frame(String dimension,List<Distant> entries){

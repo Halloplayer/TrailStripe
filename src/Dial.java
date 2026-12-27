@@ -16,7 +16,11 @@ public final class Dial {
         void text(String text,int x,int y,int argb,boolean shadow);
         void icon(Object icon,boolean player,int x,int y,int size);
     }
-    public record Point(boolean player,String name,double x,double y,double z,int teamColor,Object icon) {}
+    public record Point(boolean player,String name,double x,double y,double z,int teamColor,Object icon,boolean following,int tint) {
+        public Point(boolean player,String name,double x,double y,double z,int teamColor,Object icon){
+            this(player,name,x,y,z,teamColor,icon,false,-1);
+        }
+    }
     record Pin(Point point,double distance,double angle,int dy) {}
     private record Label(String text,int x,int row,int width,int color){}
     static final String[] DIR={"N","NE","E","SE","S","SW","W","NW"};
@@ -38,7 +42,7 @@ public final class Dial {
         return !self && alive && !spectator && !invisible && (!sneaking||!s.on("hideSneaking"))
             && !s.is("players","Off") && (!s.is("players","Team")||team) && (!s.is("players","Others")||!team);
     }
-    static boolean focused(Point p){return p.icon instanceof Waypoints.Mark m&&m.focused();}
+    static boolean focused(Point p){return p.following||p.icon instanceof Waypoints.Mark m&&m.focused();}
     static List<Pin> arrange(Settings s,List<Point> points,double x,double y,double z,double yaw){
         if(points.isEmpty())return List.of();
         List<Pin> pins=new ArrayList<>(points.size());
@@ -51,14 +55,14 @@ public final class Dial {
             if(custom&&Math.floor(p.x)==Math.floor(x)&&Math.floor(p.z)==Math.floor(z)){dx=0;dz=0;}
             double d=p.icon instanceof Waypoints.Mark mark?mark.distance(x,y,z):
                 Math.sqrt(dx*dx+dz*dz+(p.player&&s.is("playerDist","3D")?dy*dy:0));
-            if(!custom&&(p.player?(s.is("players","Off")||d>limit(s,"range","No Limit")):
+            if(!custom&&(p.player?(s.is("players","Off")||!p.following&&d>limit(s,"range","No Limit")):
                 (s.is("source","Off")||d>limit(s,"mapRange","All")||(!s.is("arrival","Off")&&d<s.n("arrival")))))continue;
             if(custom&&!focused(p)&&(d>markLimit||d<hide))continue;
             double a=bearing(dx,dz,yaw);
             if(!Double.isFinite(a)||!Double.isFinite(d)||!focused(p)&&Math.abs(a)>halfSpan)continue;
             pins.add(new Pin(p,d,a,(int)Math.round(dy)));
         }
-        if(pins.size()>1)pins.sort(Comparator.comparingInt((Pin p)->focused(p.point)?-1:priority.equals("Nearest")?0:
+        if(pins.size()>1)pins.sort(Comparator.comparingInt((Pin p)->p.point.following?-2:focused(p.point)?-1:priority.equals("Nearest")?0:
                 priority.equals(p.point.player?"Players":p.point.icon instanceof Waypoints.Mark?"Waypoints":"Maps")?0:1)
             .thenComparingDouble(Pin::distance));
         return pins;
@@ -146,7 +150,7 @@ public final class Dial {
     String label(Pin pin){
         boolean player=pin.point.player;
         boolean custom=pin.point.icon instanceof Waypoints.Mark;
-        String mode=custom?(focused(pin.point)&&s.on("focusLabel")?"Both":s.get("markLabel")):s.get(player?"playerLabel":"mapLabel");
+        String mode=pin.point.following?"Both":custom?(focused(pin.point)&&s.on("focusLabel")?"Both":s.get("markLabel")):s.get(player?"playerLabel":"mapLabel");
         String d=Math.round(pin.distance)+"m";
         String t=switch(mode){
             case "Off"->"";
@@ -158,7 +162,7 @@ public final class Dial {
         if(custom&&!t.isEmpty()&&Math.abs(pin.dy)>=3)t+=" "+(pin.dy>0?"↑":"↓")+Math.abs(pin.dy);
         if(player&&!t.isEmpty()&&Math.abs(pin.dy)>=s.n("threshold")&&!s.is("vertical","Off"))
             t+=" "+(pin.dy>0?"↑":"↓")+(s.is("vertical","Blocks")?Math.abs(pin.dy):"");
-        if(!preview&&focused(pin.point)&&s.on("eta")&&!t.isEmpty()&&!g.eta().isEmpty()){
+        if(!preview&&custom&&focused(pin.point)&&s.on("eta")&&!t.isEmpty()&&!g.eta().isEmpty()){
             String extra=" · ETA "+g.eta();
             if(t.startsWith(pin.point.name)&&g.measure(t.substring(pin.point.name.length())+extra)+18<=w-4)t+=extra;
         }
@@ -166,6 +170,7 @@ public final class Dial {
     }
     int color(Point p){
         if(p.icon instanceof Waypoints.Mark mark)return 0xff000000|mark.rgb();
+        if(p.tint>=0)return 0xff000000|p.tint;
         if(!p.player)return s.rgb("destination",5);
         if(s.is("playerTint","Name"))return 0xff000000|COLORS[Math.floorMod(p.name.hashCode(),COLORS.length)];
         if(s.is("playerTint","Team")&&p.teamColor>=0)return 0xff000000|p.teamColor;
@@ -174,6 +179,7 @@ public final class Dial {
     private void symbol(Point p,int x,int mid,int size,boolean tracking){
             boolean selected=focused(p);
             int color=color(p),y=mid-size/2;
+            if(p.following)g.rect(x-size/2-2,y-2,size+4,size+4,accent);
             String shape=s.get(p.player?"playerIcon":"mapIcon");
             if(p.icon instanceof Waypoints.Mark mark){
                 int diameter=Math.max(9,size);

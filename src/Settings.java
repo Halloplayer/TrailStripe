@@ -102,6 +102,12 @@ public final class Settings {
             o("align","Align","Choose a horizontal anchor point.","Center|Left|Right"),
             o("offset","X offset","Move the compass sideways from its anchor in GUI pixels.","0|4|8|16|24|32|48|64|96|128|-128|-96|-64|-48|-32|-24|-16|-8|-4"),
     };
+    public static final Opt[] SOCIAL={
+        o("audience","Share with","Restrict distant positions, live waypoints and pings. Friends sends your list to the relay. Restricted sharing requires a 1.14+ relay. Nearby vanilla tracking is unaffected.","Everyone|Friends|Team|Nobody"),
+        o("pingColor","Ping color","Local appearance of sent and received pings.","Mint|Gold|Coral|Violet|Sky|White|Lime|Orange|Cyan"),
+        o("pingIcon","Ping icon","Symbol for incoming and local temporary pings.","Star|Flag|Home|Pickaxe|Gem|Portal|Chest|Skull|Tree|Heart"),
+        o("pingSound","Ping sound","Play a short sound locally when a ping appears.","Off|Received|All")
+    };
     public static final Opt[] GROUPS={
             o("groupMode","Grouping","Smart opens the strip when you look at it. Strip stays compact. Off keeps only the lead marker.","Smart|Strip|Off"),
             o("overlap","Priority","Choose the first marker and label. Focus always comes first.","Waypoints|Nearest|Maps|Players"),
@@ -193,6 +199,7 @@ public final class Settings {
         for(var page:STUDIO)register(page);
         register(DISCOVERY);
         register(GUIDE);
+        register(SOCIAL);
     }
     private static void register(Opt[] options){
         for(var opt:options)if(FIELDS.putIfAbsent(opt.key,opt)!=null)
@@ -213,6 +220,36 @@ public final class Settings {
     }
     public String friendNames(){return values.getOrDefault("friendNames","");}
     public boolean friend(String name){return friends.contains(name.toLowerCase(Locale.ROOT));}
+    public PlayerSync.Audience audience(){
+        return new PlayerSync.Audience(on("sharePlayers")?get("audience"):"Nobody",is("audience","Friends")&&on("sharePlayers")?friends:Set.of());
+    }
+    public String focusName(){return values.getOrDefault("followPlayer","");}
+    public void follow(String name){set("followPlayer",name);}
+    private static String key(String prefix,String name){return prefix+name.toLowerCase(Locale.ROOT);}
+    public String alias(String name){return values.getOrDefault(key("alias.",name),"");}
+    public String tint(String name){return values.getOrDefault(key("tint.",name),"");}
+    public void customize(String name,String nick,String color){
+        if(!name.matches("[a-zA-Z0-9_]{1,16}"))throw new IllegalArgumentException("Enter a Minecraft player name");
+        if(nick.length()>20||nick.contains("§")||nick.codePoints().anyMatch(c->Character.isISOControl(c)||Character.getType(c)==Character.FORMAT))
+            throw new IllegalArgumentException("Use a plain nickname up to 20 characters");
+        if(!color.isEmpty()&&!color.matches("#[a-fA-F0-9]{6}"))throw new IllegalArgumentException("Enter #RRGGBB or leave color empty");
+        set(key("alias.",name),nick.strip());set(key("tint.",name),color);
+    }
+    public Dial.Point personalize(Dial.Point p){
+        String name=p.name(),nick=alias(name),color=tint(name);
+        boolean follow=!focusName().isEmpty()&&focusName().equalsIgnoreCase(name);
+        if(nick.isEmpty()&&color.isEmpty()&&!follow)return p;
+        return new Dial.Point(true,nick.isEmpty()?name:nick,p.x(),p.y(),p.z(),p.teamColor(),p.icon(),
+            follow,color.isEmpty()?-1:Integer.parseInt(color.substring(1),16));
+    }
+    public boolean socialChanged(){
+        return !friends.isEmpty()||!focusName().isEmpty()||Arrays.stream(SOCIAL).anyMatch(this::changed)
+            ||values.keySet().stream().anyMatch(k->k.startsWith("alias.")||k.startsWith("tint."));
+    }
+    public void resetSocial(){
+        friends("");follow("");for(var o:SOCIAL)reset(o);
+        values.keySet().removeIf(k->k.startsWith("alias.")||k.startsWith("tint."));
+    }
     public int defaultIcon(){return Arrays.asList(Waypoints.ICONS).indexOf(get("markIcon"));}
     public Settings(){for(var o:FIELDS.values())values.put(o.key,o.values[0]);}
     public Settings copy(){var s=new Settings();s.values.putAll(values);s.friends=friends;return s;}
@@ -221,6 +258,14 @@ public final class Settings {
     public boolean on(String key){return is(key,"On");}
     public int n(String key){return Integer.parseInt(get(key));}
     public void set(String key,String value){
+        if(key.equals("followPlayer")||key.matches("(alias|tint)[.][a-z0-9_]{1,16}")){
+            if(value.isEmpty())values.remove(key);
+            else if(key.equals("followPlayer")?value.matches("[a-zA-Z0-9_]{1,16}"):
+                key.startsWith("tint.")?value.matches("#[a-fA-F0-9]{6}"):
+                value.length()<=20&&!value.contains("§")&&value.codePoints().noneMatch(c->Character.isISOControl(c)||Character.getType(c)==Character.FORMAT))
+                values.put(key,value);
+            return;
+        }
         if(key.equals("friendNames")){try{friends(value);}catch(IllegalArgumentException ignored){}return;}
         if(key.equals("range")&&value.equals("Loaded"))value="No Limit";
         Opt o=FIELDS.get(key);
@@ -257,7 +302,7 @@ public final class Settings {
     public int changedCount(int page){
         int count=0;
         for(var opt:OPT[page])if(changed(opt))count++;
-        if(page==PLAYERS&&!friendNames().isEmpty())count++;
+        if(page==PLAYERS&&socialChanged())count++;
         if(page==WAYPOINTS){
             for(var opt:GUIDE)if(changed(opt))count++;
             for(var opt:DISCOVERY)if(changed(opt))count++;
@@ -266,7 +311,7 @@ public final class Settings {
     }
     public void reset(int page){
         for(var opt:OPT[page])reset(opt);
-        if(page==PLAYERS)friends("");
+        if(page==PLAYERS)resetSocial();
         if(page==WAYPOINTS){
             for(var opt:DISCOVERY)reset(opt);
             for(var opt:GUIDE)reset(opt);

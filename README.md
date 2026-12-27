@@ -1,10 +1,22 @@
-# TrailStripe 1.13.0
+# TrailStripe 1.14.0
 
 TrailStripe supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
 [Download latest release](https://github.com/Halloplayer/TrailStripe/releases/latest) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Test guide](TESTING.md) · [Report an issue](https://github.com/Halloplayer/TrailStripe/issues/new)
 
 ![A focused village on the compass](docs/focus.png)
+
+## Multiplayer in 1.14.0
+
+Open **J → Players → Social & pings**. The status line shows the active connection. Choose **Apply** and **Save & close** to keep changes.
+
+- **Share with** controls outbound distant positions, pings and live waypoints. Everyone is the default. Friends uses the comma-separated usernames above the controls and sends those names to the relay. Team uses the scoreboard. Nobody keeps your outgoing markers local. The server still knows where you are. Other mods and ordinary Minecraft entity tracking are unaffected.
+- **Restricted audiences** need TrailStripe 1.14.0 or later on the relay. On older relays a restricted client skips shared marker participation. An older host can still show players using its own world data. Use a trusted server with authenticated usernames. Changing an audience cannot retract coordinates already received.
+- **Player marker** lets you cycle through known players or type a username and choose Load. Set a local nickname and hex color. Focus prioritizes this player's compass icon and distance even beyond your configured range. Filters for visibility, friends and sneaking still apply. Clear focus ends player tracking without deleting your saved destination.
+- **Pings** use your local symbol, color and optional sound. Sound starts off. Ping lifetime and reach remain in Waypoints. No menu opens and no chat message is sent.
+- **Share a group** by opening Y, selecting a named group and choosing Share group → Copy group. Send the copied text privately. Each group can include up to 128 visible non-death locations from one dimension. The recipient uses Y → Import → Paste group in the same dimension, reviews the list and selects Import group. TrailStripe backs up the current list and skips duplicates. Manual clipboard sharing is independent of the relay.
+
+[Social settings](docs/social.png) · [Player marker](docs/player-marker.png) · [Group preview](docs/group-transfer.png)
 
 ## Smart marker groups in 1.13.0
 
@@ -138,7 +150,7 @@ Choose **Apply** to review your edits, then **Back to settings → Save & close*
 
 ## Player visibility
 
-**J → Players → Range** defaults to **No Limit**. Reset restores this value. Older Loaded settings migrate automatically and existing numeric limits are preserved. The host of an integrated world can track guests in the same dimension beyond normal entity range.
+**J → Players → Range** defaults to **No Limit**. Reset restores this value. Older Loaded settings migrate automatically and existing numeric limits are preserved. The host of an integrated world can track participating guests who share with them in the same dimension beyond normal entity range.
 
 **Share markers** is on by default. When you host, TrailStripe sends the names, UUIDs, positions, team colors, team relationship and sneaking state of participating players to other participating guests in that dimension twice per second. Turn it off on the host to stop the relay for everyone. Turn it off as a guest to stop sending your participation flag and receiving distant markers. The host still knows the positions of all players. Ordinary nearby player tracking is unchanged.
 
@@ -176,13 +188,13 @@ Example message
 
 ![A waypoint ready for review](docs/import.png)
 
-**Ping a block.** Assign Temporary ping in **J → Keybinds** and aim at a block. The key places a temporary star immediately. It never opens a menu or sends a chat message. In hosted worlds and on compatible dedicated servers, clients running 1.10.6 or later send the target block through the TrailStripe ping channel to other participating players in your dimension. The host and recipients need support for ping_v1 and **J → Players → Share markers** enabled. Turn off Share markers to keep pings local and stop sharing player positions. Shared pings are limited to two per second.
+**Ping a block.** Assign Temporary ping in **J → Keybinds** and aim at a block. The key places a temporary marker immediately. It never opens a menu or sends a chat message. In hosted worlds and on compatible dedicated servers, clients running 1.10.6 or later send the target block through the TrailStripe ping channel to other participating players in your dimension. The host and recipients need support for ping_v1 and **J → Players → Share markers** enabled. Turn off Share markers to keep pings local and stop sharing player positions. Shared pings are limited to two per second.
 
 Without a compatible relay, pings stay local. Players on 1.10.4 or 1.10.5 can still send public messages from their own clients until they update. The separate waypoint sharing screen still lets you draft a chat message manually.
 
-Up to eight stars can be active. A repeated ping refreshes its timer. They expire after 15 seconds by default and clear on dimension change or disconnect. Change lifetime (5–120 seconds) and reach (32–256 blocks) under **J → Waypoints**. This tab also controls saved marker visibility, labels, range, arrival hiding and the default icon. Arrival hiding preserves the saved location.
+Up to eight pings can be active. A repeated ping refreshes its timer. They expire after 15 seconds by default and clear on dimension change or disconnect. Change lifetime (5–120 seconds) and reach (32–256 blocks) under **J → Waypoints**. This tab also controls saved marker visibility, labels, range, arrival hiding and the default icon. Arrival hiding preserves the saved location.
 
-**Choose friends.** Open **J → Players → Edit friends**. On a narrow window use page two. Enter comma-separated Minecraft usernames, click Apply, set Players to Friends and choose Save & close. The list is local to your profile and matches names without regard to case. Visibility, range and sneaking rules still apply. Reset tab on Players clears the list when saved.
+**Choose friends.** Open **J → Players → Social & pings**. On a narrow window use page two. Enter comma-separated Minecraft usernames, click Apply, set Players to Friends and choose Save & close. Matching ignores case. Choosing Friends as your outgoing audience sends your list to the relay. Visibility, range and sneaking rules still apply. Reset tab on Players clears the list when saved.
 
 **Search settings.** Click **Find** in the top left of J, enter a keyword and choose Find. Pick a result to open its tab. A chevron marks the matching option.
 

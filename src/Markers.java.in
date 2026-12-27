@@ -3,7 +3,7 @@
     static boolean participating,requested;
     static int retry;
     static void transmitPing(Minecraft mc,PlayerSync.Target target){
-        if(!config.on("sharePlayers")||mc.getConnection()==null||!ClientPlayNetworking.canSend(PingPacket.ID))return;
+        if(!canShare(mc)||!ClientPlayNetworking.canSend(PingPacket.ID))return;
         ClientPlayNetworking.send(new PingPacket(target));
     }
     static void registerMarkers(){
@@ -18,7 +18,7 @@
             var target=packet.target();
             if(!config.on("sharePlayers")||mc.level==null||mc.level!=waypointLevel||!target.valid()
                 ||!target.dimension().equals(@dimension@))return;
-            pings.put(target.bx(),target.by(),target.bz(),config.n("pingTime"),System.nanoTime());
+            pingHere(mc,target.bx(),target.by(),target.bz(),true);
         });
         ClientPlayNetworking.registerGlobalReceiver(Markers.ID,(packet,ctx)->{
             var mc=ctx.client();
@@ -27,21 +27,51 @@
                 received=new PlayerSync.Received(mc.level,packet.frame(),System.nanoTime());
         });
     }
+    static PlayerSync.Audience sentRule;
+    static Object joinedConnection,joinedPlayer;
+    static boolean canShare(Minecraft mc){
+        return config.on("sharePlayers")&&!config.is("audience","Nobody")&&mc.getConnection()!=null&&
+            (mc.getSingleplayerServer()!=null||config.is("audience","Everyone")||
+             ClientPlayNetworking.canSend(AudiencePacket.ID)&&config.audience().equals(sentRule));
+    }
+    static String relayStatus(Minecraft mc){
+        if(!config.on("sharePlayers"))return "Sharing disabled";
+        if(mc.level==null||mc.getConnection()==null)return "Offline";
+        if(mc.getSingleplayerServer()!=null)return "Hosted world · local relay";
+        if(!config.is("audience","Everyone")&&!ClientPlayNetworking.canSend(AudiencePacket.ID))
+            return "Local only · needs a 1.14+ relay";
+        if(!ClientPlayNetworking.canSend(JoinMarkers.ID))return "Local only · no relay";
+        if(received==null||!received.current(mc.level,System.nanoTime()))return "Relay waiting for updates";
+        return ClientPlayNetworking.canSend(PingPacket.ID)?"Connected · ping channel ready":"Connected · local pings";
+    }
+    static void pingHere(Minecraft mc,int x,int y,int z,boolean incoming){
+        pings.put(x,y,z,config.n("pingTime"),System.nanoTime(),config);
+        var me=mc.player;
+        if(me!=null&&(config.is("pingSound","All")||incoming&&config.is("pingSound","Received")))@sound@;
+    }
     static void syncMarkers(Minecraft mc){
-        relay=mc.getSingleplayerServer()!=null&&config.on("sharePlayers");
-        if(mc.level!=joinedLevel||mc.player==null){
+        boolean local=mc.getSingleplayerServer()!=null;
+        if(local)hostRule=config.audience();
+        relay=local&&config.on("sharePlayers");
+        if(mc.level!=joinedLevel||mc.getConnection()!=joinedConnection||mc.player!=joinedPlayer){
+            joinedPlayer=mc.player;joinedConnection=mc.getConnection();sentRule=null;
             joinedLevel=mc.level;livePoints.clear();sending=null;checkedMarks=null;listening=false;heartbeat=0;received=null;participating=false;retry=0;
         }
+        if(mc.level==null||mc.player==null||mc.getConnection()==null)return;
+        if(!local){
+            boolean modern=ClientPlayNetworking.canSend(AudiencePacket.ID);
+            boolean want=config.on("sharePlayers")&&(modern||config.is("audience","Everyone"));
+            var next=config.audience();
+            if(!want)received=null;
+            if(want!=requested||!next.equals(sentRule)||--retry<=0){
+                requested=want;retry=40;
+                if(want&&modern)ClientPlayNetworking.send(new AudiencePacket(next));
+                else if(ClientPlayNetworking.canSend(JoinMarkers.ID))ClientPlayNetworking.send(new JoinMarkers(want));
+                else{want=false;retry=20;}
+                participating=want;sentRule=next;
+            }
+        }
         syncLive(mc);
-        if(mc.level==null||mc.player==null||mc.getSingleplayerServer()!=null||mc.getConnection()==null)return;
-        boolean want=config.on("sharePlayers");
-        if(!want)received=null;
-        if(want==requested&&--retry>0)return;
-        requested=want;
-        if(!want&&!participating){retry=40;return;}
-        if(!ClientPlayNetworking.canSend(JoinMarkers.ID)){participating=false;retry=20;return;}
-        ClientPlayNetworking.send(new JoinMarkers(want));
-        participating=want;retry=40;
     }
 
     static final PlayerSync.LivePoints livePoints=new PlayerSync.LivePoints();
@@ -50,20 +80,20 @@
     static boolean listening;
     static int heartbeat;
     static boolean available(Minecraft mc){
-        return mc.getConnection()!=null&&ClientPlayNetworking.canSend(Live.ID);
+        return canShare(mc)&&ClientPlayNetworking.canSend(Live.ID);
     }
     static void syncLive(Minecraft mc){
         if(mc.level==null||mc.player==null||mc.getConnection()==null)return;
         boolean want=config.on("sharePlayers")&&config.on("livePoints");
         if(!want&&listening)livePoints.clear();
         // The book replaces its immutable list after every edit.
-        if(sending!=null&&(!want||book==null||checkedMarks!=book.all()&&!book.all().contains(sending))){
+        if(sending!=null&&(!want||!canShare(mc)||book==null||checkedMarks!=book.all()&&!book.all().contains(sending))){
             sending=null;heartbeat=0;
         }
         checkedMarks=sending==null||book==null?null:book.all();
         if((!want&&!listening)||(want==listening&&--heartbeat>0))return;
         heartbeat=60;
-        if(!available(mc)){listening=false;sending=null;return;}
+        if(!ClientPlayNetworking.canSend(Live.ID)){listening=false;sending=null;return;}
         listening=want;
         String text=sending==null?"":new Navigation.Share(book.dimension,sending).text();
         ClientPlayNetworking.send(new Live(mc.player.getUUID(),want,text));

@@ -16,6 +16,16 @@ public final class Relay {
             broadcast(world,null);
         });
     }
+    record AudiencePacket(PlayerSync.Audience rule) implements @payload@ {
+        static final @channel@<AudiencePacket> ID=new @channel@<>(@identifier@("trailstripe","audience_v1"));
+        public @channel@<AudiencePacket> @packetType@(){return ID;}
+    }
+    static final Map<Object,PlayerSync.Audience> rules=new WeakHashMap<>();
+    static final PlayerSync.Audience everyone=new PlayerSync.Audience("Everyone",Set.of());
+    static volatile PlayerSync.Audience hostRule=new PlayerSync.Audience("Nobody",Set.of());
+    static PlayerSync.Audience rule(Object sender,boolean owner){
+        return owner?hostRule:rules.getOrDefault(sender,everyone);
+    }
     record JoinMarkers(boolean enabled) implements @payload@ {
         static final @channel@<JoinMarkers> ID=new @channel@<>(@identifier@("trailstripe","join_markers_v1"));
         public @channel@<JoinMarkers> @packetType@(){return ID;}
@@ -47,6 +57,7 @@ public final class Relay {
             for(var viewer:world.players()){
                 if(viewer==sender||viewer.isSpectator())continue;
                 if(!Objects.equals(owner,viewer.getUUID())&&!subscribed.contains(viewer))continue;
+                if(!rule(sender,Objects.equals(owner,sender.getUUID())).allows(viewer.getName().getString(),viewer.isAlliedTo(sender)))continue;
                 if(ServerPlayNetworking.canSend(viewer,PingPacket.ID))ServerPlayNetworking.send(viewer,packet);
             }
         }
@@ -75,8 +86,18 @@ public final class Relay {
             public void encode(io.netty.buffer.ByteBuf b,Markers packet){packet.frame().write(b);}
         });
         ServerPlayNetworking.registerGlobalReceiver(JoinMarkers.ID,(packet,ctx)->{
+            rules.remove(ctx.player());
             if(packet.enabled())subscribed.add(ctx.player());
             else subscribed.remove(ctx.player());
+        });
+        PayloadTypeRegistry.@c2s@().register(AudiencePacket.ID,new @codec@<io.netty.buffer.ByteBuf,AudiencePacket>(){
+            public AudiencePacket decode(io.netty.buffer.ByteBuf b){return new AudiencePacket(PlayerSync.Audience.read(b));}
+            public void encode(io.netty.buffer.ByteBuf b,AudiencePacket p){p.rule().write(b);}
+        });
+        ServerPlayNetworking.registerGlobalReceiver(AudiencePacket.ID,(packet,ctx)->{
+            // A restricted subscription is atomic. Never join first with open permissions.
+            rules.put(ctx.player(),packet.rule());
+            subscribed.add(ctx.player());
         });
         registerLive();
     }
@@ -89,6 +110,7 @@ public final class Relay {
             for(var p:members){
                 if(viewer==p||!p.isAlive()||p.isInvisible()||p.isSpectator())continue;
                 if(!Objects.equals(owner,p.getUUID())&&!subscribed.contains(p))continue;
+                if(!rule(p,Objects.equals(owner,p.getUUID())).allows(viewer.getName().getString(),viewer.isAlliedTo(p)))continue;
                 String name=p.getName().getString();
                 if(name.length()>32)continue;
                 list.add(new Distant(p.getUUID(),name,p.getX(),p.getY(),p.getZ(),
@@ -145,6 +167,7 @@ public final class Relay {
             for(var viewer:world.players()){
                 if(viewer==sender||viewer.isSpectator()||!listeners.contains(viewer))continue;
                 if(!Objects.equals(owner,viewer.getUUID())&&!subscribed.contains(viewer))continue;
+                if(!text.isEmpty()&&!rule(sender,Objects.equals(owner,sender.getUUID())).allows(viewer.getName().getString(),viewer.isAlliedTo(sender)))continue;
                 if(ServerPlayNetworking.canSend(viewer,Live.ID))ServerPlayNetworking.send(viewer,packet);
             }
         }

@@ -275,13 +275,28 @@ public final class Waypoints {
             list.addAll(entries);
             persist(list);
         }
+        public int importGroup(List<Mark> marks)throws IOException{
+            if(readOnly||marks.size()>128)throw new IOException("Cannot import group");
+            var fresh=new ArrayList<Mark>();
+            for(var m:marks)if(!duplicate(m)&&fresh.stream().noneMatch(n->n.name.equalsIgnoreCase(m.name)&&n.x==m.x&&n.z==m.z&&Objects.equals(n.y,m.y)))
+                fresh.add(m.focus(false));
+            if(fresh.isEmpty())return 0;
+            int added=fresh.size();
+            backup();
+            fresh.addAll(entries);
+            persist(fresh);
+            return added;
+        }
         public void importOne(Mark m)throws IOException{
             if(readOnly||duplicate(m))throw new IOException("Duplicate or unreadable list");
+            backup();
+            change(-1,m);
+        }
+        private void backup()throws IOException{
             Files.createDirectories(file.getParent());
             Path backup=file.resolveSibling(file.getFileName()+"."+UUID.randomUUID()+".bak");
             if(Files.exists(file))Files.copy(file,backup);
             else Files.writeString(backup,"[]",StandardOpenOption.CREATE_NEW);
-            change(-1,m);
         }
         private void persist(List<Mark> list)throws IOException{
             if(readOnly)throw new IOException("Unable to read existing waypoint file");

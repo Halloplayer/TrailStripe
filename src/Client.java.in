@@ -70,7 +70,7 @@ public final class Client implements Wayfinder.Bridge {
             if(owner==null){snapshot=null;return;}
             var list=new ArrayList<Distant>();
             for(var p:members){
-                if(p==owner)continue;
+                if(p==owner||!subscribed.contains(p)||!rule(p,false).allows(owner.getName().getString(),owner.isAlliedTo(p)))continue;
                 list.add(new Distant(p.getUUID(),p.getName().getString(),p.getX(),p.getY(),p.getZ(),
                     p.getTeam()==null?-1:p.getTeamColor()&0xffffff,p.isAlive(),p.isSpectator(),
                     p.isInvisible(),p.isShiftKeyDown(),owner.isAlliedTo(p)));
@@ -368,7 +368,7 @@ public final class Client implements Wayfinder.Bridge {
         var hit=@ray@;
         if(@blockHit@){
             var pos=@pos@;
-            pings.put(@xyz@,config.n("pingTime"),System.nanoTime());
+            pingHere(mc,@xyz@,false);
             transmitPing(mc,new PlayerSync.Target(book.dimension,@xyz@));
         }else notifyUser("No block in sight");
     }
@@ -521,8 +521,8 @@ public final class Client implements Wayfinder.Bridge {
             if(config.is("players","Friends")&&!config.friend(other.getName().getString()))continue;
             if(!Dial.accept(config,other==me,other.isAlive(),other.isSpectator(),other.isInvisible(),
                     other.isShiftKeyDown(),me.isAlliedTo(other)))continue;
-            points.add(new Dial.Point(true,other.getName().getString(),other.getX(),other.getY(),other.getZ(),
-                other.getTeam()==null?-1:other.getTeamColor()&0xffffff,other));
+            points.add(config.personalize(new Dial.Point(true,other.getName().getString(),other.getX(),other.getY(),other.getZ(),
+                other.getTeam()==null?-1:other.getTeamColor()&0xffffff,other)));
         }
         for(var remote:extra){
             if(remote.id().equals(me.getUUID())||!local.add(remote.id())||config.is("players","Friends")&&!config.friend(remote.name()))continue;
@@ -530,7 +530,7 @@ public final class Client implements Wayfinder.Bridge {
                     remote.sneaking(),remote.team()))continue;
             var connection=mc.getConnection();
             var info=connection==null?null:@info@;
-            points.add(new Dial.Point(true,remote.name(),remote.px(),remote.py(),remote.pz(),remote.color(),info));
+            points.add(config.personalize(new Dial.Point(true,remote.name(),remote.px(),remote.py(),remote.pz(),remote.color(),info)));
         }
         drawScaled(gui,mc,config,me.getX(),me.getY(),me.getZ(),bearing,points,-1,config.n("scale")/100f,opacity);
     }
@@ -740,13 +740,13 @@ public final class Client implements Wayfinder.Bridge {
             if(tab==Settings.PLAYERS&&(cols==2||part==1)){
                 int y=start+5*pitch,w=cols==2?block/2-3:block;
                 int friendX=cols==2?left+w+6:left;
-                String label=ui("Edit friends")+" ("+(edit.friendNames().isEmpty()?0:edit.friendNames().split(",").length)+")";
-                var value=button(friendX,y,w-42,bh,label,"Choose names and set Players to Friends.",()->{
+                String label="Social & pings"+" ("+(edit.friendNames().isEmpty()?0:edit.friendNames().split(",").length)+")";
+                var value=button(friendX,y,w-42,bh,label,"Friends, player focus, sharing permissions and ping settings.",()->{
                     var mc=Minecraft.getInstance();@show@(new FindOptions(this,true));
                 });
-                if(!edit.friendNames().isEmpty())@gold@
-                var reset=button(friendX+w-40,y,40,bh,ui("Reset"),"Clear the list.",()->{edit.friends("");init();});
-                reset.active=!edit.friendNames().isEmpty();
+                if(edit.socialChanged())@gold@
+                var reset=button(friendX+w-40,y,40,bh,ui("Reset"),"Reset friends, personal markers, audience and ping options.",()->{edit.resetSocial();init();});
+                reset.active=edit.socialChanged();
             }
             int footer=layout.footer();
             int k=(block-8)/3;

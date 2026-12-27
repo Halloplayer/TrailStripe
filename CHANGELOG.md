@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.14.0
+
+- Choose who receives distant positions, live waypoints and pings. Friends, Team and Nobody require a 1.14.0 relay. Friends sends listed names to the relay. Default Everyone retains older ping compatibility.
+- Focus a moving player, set local nicknames and colors, check relay status and customize ping symbols and optional sounds under Players → Social & pings.
+- Preview a named group and copy visible non-death waypoints for private sharing. Import with a backup and duplicate protection.
+- Refresh the sharing subscription on reconnect and respawn. Respect guest permissions in the host's distant-player list.
+- Correct localized HUD Studio marker group labels.
+
 ## 1.13.0
 
 - Show overlapping waypoint icons, player heads and map symbols together. Aim at a group for 300 ms to see names and distances. Turn away to collapse it.

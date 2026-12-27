@@ -31,6 +31,33 @@ public final class Navigation {
                     xyz[2],fields[2],Arrays.asList(ICONS).indexOf(fields[3]),true));
         }
     }
+    public static final class Bundle {
+        public static String export(String dimension,String group,List<Mark> marks){
+            if(group.isBlank()||group.contains("\n"))throw new IllegalArgumentException("Select a named group");
+            StringBuilder out=new StringBuilder("[TSG1] ").append(group);
+            int count=0;
+            for(var m:marks)if(m.visible()&&m.group().equalsIgnoreCase(group)&&m.deathTime()==0){
+                if(++count>128)throw new IllegalArgumentException("Group exceeds 128 locations");
+                out.append('\n').append(new Share(dimension,m).text());
+            }
+            if(count==0)throw new IllegalArgumentException("No visible locations to share");
+            return out.toString();
+        }
+        public static List<Mark> preview(String text,String dimension){
+            if(text==null||text.length()>65536||!text.startsWith("[TSG1] "))throw new IllegalArgumentException("Copy a TrailStripe group first");
+            String[] lines=text.strip().split("\\R",130);
+            String group=lines[0].substring(7).strip();
+            if(group.isEmpty()||group.codePoints().anyMatch(c->Character.getType(c)==Character.FORMAT)||lines.length<2||lines.length>129)throw new IllegalArgumentException("Invalid group size or name");
+            var out=new ArrayList<Mark>();
+            for(int i=1;i<lines.length;i++){
+                if(!lines[i].startsWith("[TS1] "))throw new IllegalArgumentException("Invalid group entry");
+                var share=Share.parseText(lines[i]);
+                if(!share.dimension().equals(dimension))throw new IllegalArgumentException("Open the matching dimension first");
+                out.add(share.mark().grouped(group));
+            }
+            return List.copyOf(out);
+        }
+    }
     public static final class Pings {
         // Receive legacy 1.10.4/5 links only. New pings never use chat.
         public boolean receive(Share share,String dim,int seconds,long now){
@@ -42,8 +69,13 @@ public final class Navigation {
         private record Ping(Dial.Point point,long end){}
         private final List<Ping> active=new ArrayList<>();
         public void put(int x,int y,int z,int seconds,long now){
-            var mark=new Mark("Ping",x,y,z,0x56e7b8,2,true);
-            active.removeIf(p->mark.equals(p.point.icon()));
+            put(x,y,z,seconds,now,null);
+        }
+        public void put(int x,int y,int z,int seconds,long now,Settings s){
+            int rgb=s==null||s.is("pingColor","Mint")?0x56e7b8:Settings.RGB[Arrays.asList(Settings.SWATCHES).indexOf(s.get("pingColor"))];
+            int symbol=s==null?2:Arrays.asList(ICONS).indexOf(s.get("pingIcon"));
+            var mark=new Mark("Ping",x,y,z,rgb,symbol,true);
+            active.removeIf(p->p.point.icon() instanceof Mark old&&old.x()==x&&old.y()==y&&old.z()==z);
             if(active.size()>=8)active.remove(0);
             active.add(new Ping(mark.point(),now+seconds*1_000_000_000L));
         }

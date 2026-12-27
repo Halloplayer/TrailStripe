@@ -1,5 +1,12 @@
 # Testing TrailStripe
 
+## 1.14.0
+
+- Open Social & pings at narrow and wide scales, edit friends, toggle audience and choose Player marker. Check Cancel, Apply, Save & close, nickname, color, focus, resets and reload.
+- Join with Nobody already saved. Check both the guest relay frame and host snapshot. Allow a friend and verify both directions, then revoke access. Repeat with a scoreboard team and a nonmember on a dedicated test server before relying on server policy.
+- Confirm that a 1.10.6 host still receives default pings and that restricted clients skip sharing on legacy hosts. Verify no chat or menu opens. Reconnect and respawn with different saved profiles.
+- Verify group export omits hidden and death locations. Test malformed groups, incorrect dimensions, repeated imports, backup files and cancelling the preview.
+
 ## 1.13.0
 
 - Load global and world profiles and presets with the old count badges on and off. Verify Smart in each case. Save Strip, reload and verify the new choice persists.

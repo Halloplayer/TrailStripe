@@ -169,6 +169,12 @@ public abstract static class WayScreen extends Screen {
                     init();
                 });
             if(local&&folder!=null){
+                if(!folder.isEmpty())btn(85,footer-18,90,16,"Share group","Preview visible locations in this group before copying.",()->{
+                    try{
+                        String text=Navigation.Bundle.export(store.dimension,folder,store.all());
+                        @show@(new GroupTransfer(this,store,text,true));
+                    }catch(IllegalArgumentException ex){error=ex.getMessage();}
+                });
                 boolean show=store.all().stream().noneMatch(m->m.group().equalsIgnoreCase(folder)&&m.visible());
                 btn(0,footer-18,82,16,show?"Show group":"Hide group","Apply to every location in this group.",()->{
                     if(store!=book)return;
@@ -224,7 +230,7 @@ public abstract static class WayScreen extends Screen {
                 write(g,distance,right,y+4,0xffccd5dc);
             }
             int side=local&&(guide.recovering()||store.latestDeath()!=null||folder!=null)?98:0;
-            if(error.isEmpty()&&store.target()!=null&&config.on("portalGuide")){
+            if((folder==null||folder.isEmpty())&&error.isEmpty()&&store.target()!=null&&config.on("portalGuide")){
                 var target=store.target().project(store.dimension);
                 if(target!=null)middle(g,fit(g,(store.dimension.equals("minecraft:overworld")?"Nether":"Overworld")+" X/Z ~ "+target.x()+", "+target.z(),block-2*side),footer-13,0xffcdb2ff);
             }
@@ -257,6 +263,10 @@ public abstract static class WayScreen extends Screen {
             layout();
             var mc=Minecraft.getInstance();
             if(outgoing==null){
+                btn((block-124)/2,126,124,19,"Paste group","Preview a copied group before saving.",()->{
+                    try{String text=@paste@;@show@(new GroupTransfer(manager,store,text,false));}
+                    catch(IllegalArgumentException ex){error=ex.getMessage();}
+                });
                 String text=input==null?"":input.getValue();
                 input=new EditBox(mc.font,left+2,top+29,block-74,18,Component.literal("Waypoint"));
                 input.setMaxLength(512);input.setHint(Component.literal("Paste [TS1] text here"));input.setValue(text);
@@ -284,7 +294,7 @@ public abstract static class WayScreen extends Screen {
                     if(store==book&&(sending!=null||config.on("livePoints")&&config.on("sharePlayers")&&available(mc))){
                         boolean stop=sending!=null;
                         btn((block-128)/2,153,128,19,stop?"Stop live share":"Share live",
-                            stop?"Stop broadcasting "+sending.name():"Show this location to all opted-in players here until stopped or disconnected.",()->{
+                            stop?"Stop broadcasting "+sending.name():"Show this location to opted-in members of your audience until stopped or disconnected.",()->{
                             if(store!=book||!stop&&(!available(mc)||!store.all().contains(outgoing))){error="Location unavailable.";return;}
                             sending=stop?null:outgoing;
                             heartbeat=0;
@@ -317,6 +327,92 @@ public abstract static class WayScreen extends Screen {
             if(error.isEmpty())message(g,status,177,GOOD);
         }
     }
+    static final class GroupTransfer extends WayScreen {
+        final boolean outgoing;
+        final String text;
+        final List<Waypoints.Mark> marks;
+        int page;
+        String status="";
+        GroupTransfer(Manager parent,Waypoints.Book data,String text,boolean outgoing){
+            super(parent,data,"Waypoint group");this.outgoing=outgoing;this.text=text;
+            marks=Navigation.Bundle.preview(text,data.dimension);
+        }
+        @Override public void init(){
+            layout();var mc=Minecraft.getInstance();
+            if(page>0)btn(0,158,62,18,"Previous","",()->{page--;init();});
+            if((page+1)*8<marks.size())btn(block-62,158,62,18,"Next","",()->{page++;init();});
+            btn(0,206,70,19,"Back","Return to waypoints.",this::onClose);
+            btn(block-110,206,110,19,outgoing?"Copy group":"Import group",outgoing?"Copy coordinates to share privately. No chat message is sent.":"Save new locations. Existing entries are skipped.",()->{
+                if(store!=book){error="World changed";return;}
+                if(outgoing){@copy@;status="Copied to clipboard";}
+                else try{status="Added "+store.importGroup(marks)+" new waypoints";}catch(java.io.IOException ex){error="Cannot save group";}
+            });
+        }
+        @Override void drawPanel(Surface g){
+            heading(g,(outgoing?"COPY ":"IMPORT ")+marks.getFirst().group()+" · "+marks.size());
+            middle(g,dimensionLabel()+" · "+(outgoing?"Visible locations only":"Review before importing"),22,MUTED);
+            for(int i=page*8;i<Math.min(marks.size(),page*8+8);i++){
+                var m=marks.get(i);int y=39+(i%8)*14;
+                Waypoints.paint(g,left+3,top+y,9,m.icon(),0xff000000|m.rgb());
+                String xyz=m.xyz();
+                write(g,fit(g,m.name(),block-g.measure(xyz)-25),17,y,0xffffffff);
+                write(g,xyz,block-g.measure(xyz)-3,y,MUTED);
+            }
+            middle(g,(page+1)+" / "+((marks.size()+7)/8),163,MUTED);
+            middle(g,status,180,GOOD);
+        }
+    }
+    static final class PlayerCard extends WayScreen {
+        final Settings draft;
+        EditBox name,nick,tint;
+        PlayerCard(Screen parent,Settings draft){super(parent,null,"Player marker");this.draft=draft;}
+        EditBox field(String value,int y,int max,String hint){
+            var box=new EditBox(Minecraft.getInstance().font,left+2,top+y,block-84,18,Component.literal(hint));
+            box.setMaxLength(max);box.setHint(Component.literal(hint));box.setValue(value);addRenderableWidget(box);return box;
+        }
+        void load(String player){
+            name.setValue(player);nick.setValue(draft.alias(player));tint.setValue(draft.tint(player));error="";
+        }
+        void apply(boolean follow){
+            try{
+                String id=name.getValue().strip();
+                draft.customize(id,nick.getValue(),tint.getValue().strip());
+                if(follow)draft.follow(id);
+                onClose();
+            }catch(IllegalArgumentException ex){error=ex.getMessage();}
+        }
+        @Override public void init(){
+            layout();
+            String id=name==null?draft.focusName():name.getValue();
+            name=field(id,32,16,"Minecraft name");
+            nick=field(nick==null?draft.alias(id):nick.getValue(),69,20,"Use original name");
+            tint=field(tint==null?draft.tint(id):tint.getValue(),106,7,"#RRGGBB");
+            btn(block-78,31,78,20,"Load","Load saved nickname and color for this name.",()->load(name.getValue().strip()));
+            btn(block-78,68,78,20,"Reset","Use the original player name.",()->nick.setValue(""));
+            btn(block-78,105,78,20,"Reset","Use the normal player color.",()->tint.setValue(""));
+            var mc=Minecraft.getInstance();
+            var names=new TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
+            if(!draft.friendNames().isBlank())names.addAll(Arrays.asList(draft.friendNames().split(", ")));
+            if(mc.level!=null)for(var other:mc.level.players())if(other!=mc.player)names.add(other.getName().getString());
+            if(received!=null&&received.current(mc.level,System.nanoTime()))for(var p:received.frame().entries())names.add(p.name());
+            var far=snapshot;if(far!=null)for(var p:far.entries())names.add(p.name());
+            var reset=btn(0,132,block,19,"Next player","Cycle through known players and friends. Load their saved style.",()->{
+                String next=names.higher(name.getValue());load(next==null?names.first():next);
+            });reset.active=!names.isEmpty();
+            int col=(block+3)/3;
+            btn(0,206,col-3,19,"Cancel","Discard this edit.",this::onClose);
+            btn(col,206,col-3,19,"Apply","Apply nickname and color.",()->apply(false));
+            btn(col*2,206,block-col*2,19,"Focus","Apply and follow this player on the compass.",()->apply(true));
+        }
+        @Override void drawPanel(Surface g){
+            heading(g,"PLAYER MARKER");
+            write(g,"Player name",2,21,MUTED);write(g,"Local nickname",2,57,MUTED);write(g,"Marker color",2,94,MUTED);
+            String rgb=tint.getValue();
+            if(rgb.matches("#[a-fA-F0-9]{6}"))g.rect(left+83,top+93,10,10,0xff000000|Integer.parseInt(rgb.substring(1),16));
+            middle(g,"Focus follows a visible player across the compass.",160,MUTED);
+            middle(g,"Apply Social settings, then Save & close.",174,MUTED);
+        }
+    }
     private static final class FindOptions extends WayScreen {
         final Panel panel;
         final boolean friends;
@@ -327,8 +423,9 @@ public abstract static class WayScreen extends Screen {
             if(friends||!input.isFocused())return false;
             page=0;init();return true;
         }
+        final Settings social;
         FindOptions(Panel panel,boolean friends){
-            super(panel,null,"Settings");this.panel=panel;this.friends=friends;
+            super(panel,null,"Settings");this.panel=panel;this.friends=friends;social=friends?panel.edit.copy():null;
         }
         @Override public void init(){
             layout();
@@ -336,13 +433,23 @@ public abstract static class WayScreen extends Screen {
             var mc=Minecraft.getInstance();
             input=new EditBox(mc.font,left+1,top+24,block-62,18,Component.literal("Search"));
             input.setMaxLength(friends?1024:48);
-            input.setHint(Component.literal(friends?"Alex, Steve":"Setting name or keyword"));
+            input.setHint(Component.literal(friends?"Friends: Alex, Steve":"Setting name or keyword"));
             input.setValue(term);addRenderableWidget(input);setInitialFocus(input);
             btn(0,206,70,19,friends?"Cancel":"Back","Return to settings.",this::onClose);
             if(friends){
+                for(int i=0;i<Settings.SOCIAL.length;i++){
+                    var opt=Settings.SOCIAL[i];
+                    settingRow(this,this::btn,social,opt,0,48+i*21,block,19,false,choice->{social.set(opt.key(),choice);init();});
+                }
+                int half=(block-4)/2;
+                btn(0,134,half,19,"Player marker","Choose a player to focus or customize their nickname and color.",()->{
+                    try{social.friends(input.getValue());@show@(new PlayerCard(this,social));}
+                    catch(IllegalArgumentException ex){error=ex.getMessage();}
+                });
+                var reset=btn(half+4,134,half,19,"Clear focus","Stop following a player.",()->{social.follow("");init();});reset.active=!social.focusName().isEmpty();
                 btn(block-58,23,58,20,"Clear","Remove all names.",()->input.setValue(""));
                 btn(block-96,206,96,19,"Apply","Return to settings. Use Save & close to keep changes.",()->{
-                    try{panel.edit.friends(input.getValue());onClose();}
+                    try{social.friends(input.getValue());panel.edit=social;onClose();}
                     catch(IllegalArgumentException ex){error=ex.getMessage();}
                 });
                 return;
@@ -396,9 +503,9 @@ public abstract static class WayScreen extends Screen {
                     results.add(()->btn(0,51+pos*23,block,20,label,opt.help(),()->@show@(new GuideOptions(panel))));
                 }
             }
-            if("players friends allowlist".contains(needle)){
+            if("players friends allowlist social audience share with permissions player marker focus nickname ping sound ping color ping icon connection status".contains(needle)||Arrays.stream(Settings.SOCIAL).anyMatch(o->optionName(o).toLowerCase(Locale.ROOT).contains(needle))){
                 int pos=results.size()%6;
-                results.add(()->btn(0,51+pos*23,block,20,"Players / Edit friends","",()->{
+                results.add(()->btn(0,51+pos*23,block,20,"Players / Social & pings","",()->{
                     panel.tab=Settings.PLAYERS;panel.part=1;@show@(new FindOptions(panel,true));
                 }));
             }
@@ -421,12 +528,12 @@ public abstract static class WayScreen extends Screen {
             if(page*6+6<results.size())btn(block-70,206,70,19,"Next","",()->{page++;init();});
         }
         @Override void drawPanel(Surface g){
-            heading(g,friends?"FRIENDS":"FIND SETTINGS");
+            heading(g,friends?"SOCIAL & PINGS":"FIND SETTINGS");
             if(!friends&&matches>0)middle(g,matches+" results   /   Page "+(page+1)+" of "+((matches+5)/6),191,MUTED);
             if(friends){
-                middle(g,"Separate player names with commas.",68,0xffeeeeee);
-                middle(g,"Set Players to Friends to use the list.",84,0xffffd66b);
-                middle(g,"The list is local to this Minecraft profile.",100,0xffcccccc);
+                middle(g,relayStatus(Minecraft.getInstance()),158,GOOD);
+                middle(g,social.focusName().isEmpty()?"Focus off":"Following "+social.focusName(),170,MUTED);
+                middle(g,social.is("audience","Friends")?"Friends mode sends listed names to the relay.":"First field: comma-separated friend names.",182,GOLD);
             }
         }
     }
