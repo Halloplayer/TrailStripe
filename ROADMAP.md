@@ -4,7 +4,7 @@ TrailStripe keeps directions, players and destinations in a narrow compass bar. 
 
 ## Next task — verify approved downloads
 
-Both platforms received the verified [1.11.0 release](https://github.com/Halloplayer/TrailStripe/releases/tag/v1.11.0). Public download checks are pending moderation.
+[CurseForge](https://www.curseforge.com/minecraft/mc-mods/trailstripe/files/10638737) and [Modrinth](https://modrinth.com/mod/trailstripe) received the verified [1.12.0 release](https://github.com/Halloplayer/TrailStripe/releases/tag/v1.12.0). Both submissions are under review. Public download checks are pending moderation.
 
 - [x] Confirm the distribution license and project ownership for both listings.
 - [x] Prepare the description, [icon](resources/assets/trailstripe/icon.png), [screenshots](docs), installation steps and links to the source and issue tracker.
