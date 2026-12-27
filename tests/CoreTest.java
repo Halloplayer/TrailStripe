@@ -122,7 +122,7 @@ public class CoreTest implements Dial.Canvas {
         var controls=new HashSet<String>();
         for(var sections:List.of(Settings.OPT,Settings.STUDIO,new Settings.Opt[][]{Settings.DISCOVERY,Settings.GUIDE,Settings.SOCIAL}))
             for(var section:sections)for(var opt:section)assert controls.add(opt.key()):opt.key();
-        assert controls.size()==128;
+        assert controls.size()==127&&!controls.contains("pingRange");
         assert controls.equals(Settings.FIELDS.keySet());
         var tabs=new Settings();
         tabs.set("discover","On");tabs.set("beds","Ignore");tabs.set("beacon","Beam");
@@ -163,10 +163,37 @@ public class CoreTest implements Dial.Canvas {
             new Dial.Point(true,"Kai",0,64,-85,-1,"skin2"),
             new Waypoints.Mark("Home",0,null,-84,0xffcf70,1,true).point(),
             new Waypoints.Mark("Portal",0,null,-870,0xce90ff,5,true).point());
+        assert settings.n("rows")==3;
+        for(int r=0;r<=10;r++){
+            settings.set("rows",""+r);
+            assert settings.n("rows")==r;
+        }
         settings.set("rows","0");
+        // Adjacent strip icons are 15 pixels apart on the default 240px compass.
+        // Looking ten degrees off the true bearing must still hit a displaced icon.
+        for(var orientation:List.of("North","Player")){
+            var strip=new Settings();
+            strip.set("orientation",orientation);
+            strip.set("rows","0");
+            for(int offset:new int[]{-10,10}){
+                var dwell=new Dial.Look();
+                for(int ms:new int[]{0,300}){
+                    c.texts.clear();
+                    Dial.render(strip,c,0,64,0,180+offset,crowded,-1,dwell,ms*1_000_000L);
+                    assert c.texts.contains("Rin 82m")== (ms==300):c.texts;
+                }
+            }
+        }
+        var homes=crowded.subList(2,4);
+        var houseLook=new Dial.Look();
+        for(int ms:new int[]{0,300}){
+            c.texts.clear();
+            Dial.render(settings,c,0,64,0,190,homes,-1,houseLook,ms*1_000_000L);
+            assert c.texts.contains("Portal 870m")==(ms==300):c.texts;
+        }
         for(int ms:new int[]{0,299,300,330,460}){
             c.texts.clear();
-            Dial.render(settings,c,0,64,0,ms>300?200:180,crowded,-1,look,ms*1_000_000L);
+            Dial.render(settings,c,0,64,0,ms>300?220:180,crowded,-1,look,ms*1_000_000L);
             assert c.texts.contains("Rin 82m")== (ms==300||ms==330):c.texts;
             if(ms==300)assert c.texts.contains("Portal 870m")&&c.texts.contains("Kai 85m"):c.texts;
         }
@@ -334,6 +361,10 @@ public class CoreTest implements Dial.Canvas {
         sorted.focus(3);
         var order=Waypoints.Book.Order.PRIORITY;
         assert sorted.filtered("",null,order,0,0,0).equals(List.of(3,1,2,0));
+        assert sorted.filtered("",null,order,8,0,0).equals(List.of(3,2,1,0));
+        sorted.change(-1,new Waypoints.Mark("Hidden",7,null,0,123,1,false));
+        assert sorted.filtered("",null,order,8,0,0).equals(List.of(4,3,2,0,1));
+        sorted.change(0,null);
         assert sorted.filtered("Test",null,order.next(),3.5,0,.5).equals(List.of(2,1,3,0));
         assert sorted.filtered("",null,order.next().next(),0,0,0).equals(List.of(0,1,2,3));
         assert order.next().next().next()==order;
@@ -401,7 +432,8 @@ public class CoreTest implements Dial.Canvas {
             targetPing.write(encodedPing);
             assert PlayerSync.Target.read(encodedPing).equals(targetPing)&&!encodedPing.isReadable();
         }finally{encodedPing.release();}
-        assert targetPing.inReach(43,62,155)&&!targetPing.inReach(43,62,200);
+        assert targetPing.valid()&&new PlayerSync.Target("test",10000,64,-10000).valid();
+        assert Navigation.pickReach(24,384)>Math.hypot(24*16*Math.sqrt(2),384);
         assert !new PlayerSync.Target("test",Integer.MIN_VALUE,1,1).valid();
         var wire="[TS1] minecraft:overworld | 43, 62, -99 | #56E7B8 | Star | Ping";
         var pingReceived=Navigation.Share.parseText("<Alex> "+wire);

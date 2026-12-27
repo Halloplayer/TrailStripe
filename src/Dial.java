@@ -205,8 +205,9 @@ public final class Dial {
     }
     private static final class Group {
         final int x,r;
+        int stripLeft,stripRight;
         final List<Pin> members=new ArrayList<>();
-        Group(int x,int r){this.x=x;this.r=r;}
+        Group(int x,int r){this.x=x;this.r=r;stripLeft=x-r;stripRight=x+r;}
         Pin lead(){return members.getFirst();}
     }
     // Per-session dwell state. Never retain player skins or world objects between frames.
@@ -216,7 +217,7 @@ public final class Dial {
         private long since,last,closing;
         private int maxRows;
         public void clear(){name=null;open=false;closing=0;}
-        private Group choose(List<Group> groups,Settings s,double turn,long now){
+        private Group choose(List<Group> groups,Settings s,double turn,long now,int center,double pixelsPerDegree){
             if(now-last>500_000_000L)clear();
             last=now;
             Group best=null,previous=null;
@@ -224,18 +225,28 @@ public final class Dial {
             double tolerance=s.n("lookAngle"),nearest=Double.MAX_VALUE;
             for(var group:groups){
                 if(group.members.size()<2)continue;
+                double aim=center+turn*pixelsPerDegree;
+                double gap=Double.MAX_VALUE;
+                boolean same=false;
+                Point member=null;
                 for(var pin:group.members){
-                    double gap=Math.abs(wrap(pin.angle-turn));
                     if(Math.abs(pin.angle)>s.n("span")/2.0)continue;
-                    boolean same=pin.point.player==player&&pin.point.name.equals(name);
-                    if(same)previous=group;
-                    if(same&&gap<=tolerance+(open?2:0)){best=group;nearest=-1;break;}
-                    if(gap<=tolerance&&gap<nearest){nearest=gap;best=group;target=pin.point;}
+                    if(member==null)member=pin.point;
+                    if(pin.point.player==player&&pin.point.name.equals(name))same=true;
+                    gap=Math.min(gap,Math.abs(wrap(pin.angle-turn)));
                 }
-                if(nearest<0)break;
+                if(member==null)continue;
+                // The strip displaces icons from their true bearings. Use the same
+                // occupied interval as rendering, including gaps between siblings.
+                boolean inside=aim>=group.stripLeft&&aim<=group.stripRight;
+                if(same)previous=group;
+                if(inside||gap<=tolerance+(same&&open?2:0)&&gap<nearest){
+                    nearest=inside?-1:gap;
+                    best=group;target=member;
+                }
             }
             maxRows=s.n("groupRows");
-            if(open&&previous!=null&&best!=previous){
+            if(open&&previous!=null&&best!=previous&&nearest>=0){
                 if(closing==0)closing=now;
                 long left=120_000_000L-(now-closing);
                 if(left>0){
@@ -245,7 +256,7 @@ public final class Dial {
             }
             closing=0;
             if(best==null){clear();return null;}
-            if(nearest>=0){
+            if(best!=previous){
                 name=target.name;player=target.player;since=now;open=false;
             }
             if(now-since>=s.n("lookDelay")*1_000_000L)open=true;
@@ -264,7 +275,11 @@ public final class Dial {
             if(right&&(!leftFree||b-group.x<=group.x-a)){x=b;b+=step;}
             else{x=a;a-=step;}
             var pin=group.members.get(i++);
-            symbol(pin.point,x,mid,diameter(s,pin.distance),tracking);
+            int size=diameter(s,pin.distance);
+            int radius=(Math.max(9,size)+1)/2;
+            group.stripLeft=Math.min(group.stripLeft,x-radius);
+            group.stripRight=Math.max(group.stripRight,x+radius);
+            symbol(pin.point,x,mid,size,tracking);
         }
         if(i<group.members.size()){
             int x=b-step/2+1;
@@ -338,9 +353,18 @@ public final class Dial {
                 .thenComparingInt(pin->priority.equals(pin.point.player?"Players":pin.point.icon instanceof Waypoints.Mark?"Waypoints":"Maps")?0:1)
                 .thenComparing(pin->pin.point.name).thenComparingDouble(Pin::distance));
         }
+        for(var group:groups)if(group.members.size()>1){
+                int x=group.x;
+                int lo=left,hi=left+w;
+                for(var other:groups){
+                    if(other.x<x)lo=Math.max(lo,Math.max((x+other.x+1)/2,other.x+other.r+7));
+                    if(other.x>x)hi=Math.min(hi,Math.min((x+other.x)/2,other.x-other.r-7));
+                }
+                strip(group,lo,hi,startY+base/2,base,tracking);
+            }
         Group expanded=null;
         if(look!=null){
-            if(s.is("groupMode","Smart"))expanded=look.choose(groups,s,turn,now);
+            if(s.is("groupMode","Smart"))expanded=look.choose(groups,s,turn,now,c,(w-12)/(double)span);
             else look.clear();
         }
         int listY=startY+Math.max(base,9)+3, count=0;
@@ -366,14 +390,6 @@ public final class Dial {
                 for(int i=0;i<4;i++)g.rect(x+sign*(size/2+3+i),mid-3+i,1,7-2*i,color);
             }
             symbol(p,x,mid,size,tracking);
-            if(group.members.size()>1){
-                int lo=left,hi=left+w;
-                for(var other:groups){
-                    if(other.x<x)lo=Math.max(lo,Math.max((x+other.x+1)/2,other.x+other.r+7));
-                    if(other.x>x)hi=Math.min(hi,Math.min((x+other.x)/2,other.x-other.r-7));
-                }
-                strip(group,lo,hi,mid,base,tracking);
-            }
             if(expanded==group)continue;
             if(tracking&&!selected&&s.is("focusMode","Dim"))color=(color&0xffffff)|0x99000000;
             int limit=selected&&s.on("focusLabel")?Math.max(1,rows):rows;
@@ -400,6 +416,7 @@ public final class Dial {
         for(Label l:labels){
             int ty=startY+Math.max(base,9)+3+l.row*12;
             if(bounds!=null&&ty+10>listY&&ty-1<listY+count*14&&l.x-3<bounds[1]&&l.x+l.width+3>bounds[0])continue;
+            if(ty+10>g.height()-(s.is("anchor","Bottom")?62:0))continue;
             if(s.on("labelBack"))box(l.x-2,ty-1,l.width+4,11);
             g.text(l.text,l.x,ty,l.color,s.on("shadow"));
         }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.15.1
+
+- Aim at any icon in a Smart group to see the names and distances, including icons offset from the original bearing.
+- Label rows now defaults to 3 and supports 0–10. Existing selections are preserved.
+- Priority sorting keeps focus first and sorts visible and hidden waypoints separately by distance.
+- Quick waypoint saves the first targeted block. Pings use the same targeting across loaded terrain. Neither action creates a marker when aimed at empty sky.
+- Update the sender and host or dedicated relay for long-range pings. Existing sharing rules and the ping format are unchanged.
+
 ## 1.15.0
 
 - Replace Live Waypoints with one-time sends. Receiving defaults to On. Press N to review or use the persistent inbox under Y → Review. Direct sends require a 1.15+ host or relay and participating clients.

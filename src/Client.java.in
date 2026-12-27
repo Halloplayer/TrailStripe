@@ -367,7 +367,9 @@ public final class Client implements Wayfinder.Bridge {
                 notifyUser("Death location reached");
             }
             if(quick){
-                var mark=book.quick(x,y,z,config.defaultIcon());
+                var target=aimedBlock(mc);
+                if(target==null){notifyUser("No block in sight");return;}
+                var mark=book.quick(target.bx(),target.by(),target.bz(),config.defaultIcon());
                 if(config.on("focusQuick")&&!mark.focused()){
                     int index=book.all().indexOf(mark);
                     book.focus(index);
@@ -384,15 +386,23 @@ public final class Client implements Wayfinder.Bridge {
             System.err.println("[TrailStripe] "+ex);
         }
     }
-    static void ping(Minecraft mc){
+    static PlayerSync.Target aimedBlock(Minecraft mc){
         var me=mc.player;
-        if(me==null||book==null||@screen@!=null||me.isDeadOrDying()||me.isSpectator())return;
+        double reach=Navigation.pickReach(@reach@);
         var hit=@ray@;
         if(@blockHit@){
             var pos=@pos@;
-            pingHere(mc,@xyz@,false);
-            transmitPing(mc,new PlayerSync.Target(book.dimension,@xyz@));
-        }else notifyUser("No block in sight");
+            return new PlayerSync.Target(book.dimension,@xyz@);
+        }
+        return null;
+    }
+    static void ping(Minecraft mc){
+        var me=mc.player;
+        if(me==null||book==null||@screen@!=null||me.isDeadOrDying()||me.isSpectator())return;
+        var target=aimedBlock(mc);
+        if(target==null){notifyUser("No block in sight");return;}
+        pingHere(mc,target.bx(),target.by(),target.bz(),false);
+        transmitPing(mc,target);
     }
     static String biomeName="",dimensionName="";
     static int infoTick;

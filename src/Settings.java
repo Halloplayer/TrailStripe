@@ -121,7 +121,7 @@ public final class Settings {
     public static final Opt[][] OPT={
         {
             on("enabled","Show HUD","Show the compass even when nothing is tracked. Toggle it in game with the TrailStripe keybind."),
-            o("rows","Label rows","Extra rows let nearby markers show their labels without overlapping.","2|3|0|1"),
+            o("rows","Label rows","Extra rows let nearby markers show their labels without overlapping.","3|4|5|6|7|8|9|10|0|1|2"),
             o("size","Icon size","Marker diameter in GUI pixels.","10|12|14|16|6|8"),
             o("edge","Off screen","Keep arrows for targets outside the compass view, pin them to the edge, or hide them.","Arrows|Pin|Hide"),
             o("bossGap","Boss bar gap","Keep this many GUI pixels below visible raid and boss bars. Your saved margin is the minimum. Off keeps the original position.","4|6|8|10|12|16|20|24|32|Off|0|2")
@@ -179,7 +179,6 @@ public final class Settings {
             o("markIcon","Default icon","Used for newly created and quick waypoints.","Flag|Home|Star|Pickaxe|Gem|Portal|Chest|Skull|Tree|Heart"),
             o("receiveShares","Receive waypoints","Show incoming waypoints in Review. Nothing is saved to your map without your approval.","On|Off"),
             o("pingTime","Ping lifetime","Pings disappear after this many seconds or on leaving the dimension.","15|5|10|30|60|120"),
-            o("pingRange","Ping reach","Target the first solid block in sight within this distance.","128|32|64|256"),
             on("eta","Travel ETA","Show estimated time to a focused waypoint while approaching it.")
         },{
             o("infoLayout","Info placement","Swap the sides of the header or give details their own row above the heading.","Header|Swapped|Own row"),
@@ -335,7 +334,7 @@ public final class Settings {
             case "bossGap","minSize","width","size","offset","margin"->" px";
             case "smooth","lookDelay"->" ms";
             case "fade","delay","pingTime"->" s";
-            case "recoveryRadius","near","shrink","radius","markRange","markArrival","pingRange","recover","arrival","range","mapRange","threshold"->" m";
+            case "recoveryRadius","near","shrink","radius","markRange","markArrival","recover","arrival","range","mapRange","threshold"->" m";
             default->"";
         };
         if(v.equals("Both"))v=switch(o.key){
@@ -369,6 +368,7 @@ public final class Settings {
             }
             // The pre-1.13 cluster switch only governed count badges. Both values start Smart.
             obj.remove("cluster");
+            obj.remove("pingRange");
             for(var e:obj.entrySet())if(e.getValue().isJsonPrimitive())s.set(e.getKey(),e.getValue().getAsString());
         }catch(Exception e){System.err.println("[TrailStripe] Using defaults. "+e);}
         return s;

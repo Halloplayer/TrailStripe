@@ -175,11 +175,11 @@ public final class Waypoints {
                 if(group!=null&&!group.equalsIgnoreCase(m.group))continue;
                 if((m.name+" "+m.group+" "+ICONS[m.icon]+" "+m.xyz()).toLowerCase(Locale.ROOT).contains(term))results.add(i);
             }
-            // Stable sorting preserves newest-first order within each tier.
-            if(order==Order.PRIORITY)results.sort(Comparator.comparingInt(i->{
+            // Distance orders each tier. Preserve insertion order on ties.
+            if(order==Order.PRIORITY)results.sort(Comparator.comparingInt((Integer i)->{
                 var mark=entries.get(i);
                 return mark.focused?0:mark.visible?1:2;
-            }));
+            }).thenComparingDouble(i->entries.get(i).distance(x,y,z)));
             else if(order==Order.NEAREST)results.sort(Comparator.comparingDouble(i->entries.get(i).distance(x,y,z)));
             return results;
         }

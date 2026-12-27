@@ -1,5 +1,12 @@
 # Testing TrailStripe
 
+## 1.15.1
+
+- Aim at each offset player and waypoint icon, including a waypoint-only strip. Check dwell, collapse, fixed north, small screens and GUI scales 2 and 3.
+- Check 0, 3 and 10 label rows against the boss bars, hotbar and expanded lists. Verify that resetting restores 3.
+- Sort focused, hidden and visible entries at different distances. Check search, grouping and dimension scaling.
+- In a test world, target a block beyond 256 blocks and aim at sky. Check Quick waypoint, local ping and relay delivery. Recheck sharing permissions and both ping directions.
+
 ## 1.15.0
 
 - With two 1.21.4 clients, test Friends and Nobody, send a waypoint with discovery disabled, check the sender and dimension, press N and save hidden. Verify duplicate suppression, inbox persistence and unchanged pings.

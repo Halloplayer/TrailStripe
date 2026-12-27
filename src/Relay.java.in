@@ -53,7 +53,7 @@ public final class Relay {
             if(packet==null||!sender.isAlive()||sender.isSpectator())continue;
             if(!Objects.equals(owner,sender.getUUID())&&!subscribed.contains(sender))continue;
             var target=packet.target();
-            if(!target.dimension().equals(@serverDimension@)||!target.inReach(sender.getX(),sender.getY(),sender.getZ()))continue;
+            if(!target.dimension().equals(@serverDimension@)||!target.valid())continue;
             for(var viewer:world.players()){
                 if(viewer==sender||viewer.isSpectator())continue;
                 if(!Objects.equals(owner,viewer.getUUID())&&!subscribed.contains(viewer))continue;

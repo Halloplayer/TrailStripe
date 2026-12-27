@@ -81,10 +81,6 @@ public final class PlayerSync {
         public boolean valid(){
             return Math.abs((long)bx)<=30000000&&Math.abs((long)bz)<=30000000&&Math.abs((long)by)<=30000000;
         }
-        public boolean inReach(double x,double y,double z){
-            double dx=bx+.5-x,dy=by+.5-y,dz=bz+.5-z;
-            return valid()&&dx*dx+dy*dy+dz*dz<=264*264;
-        }
         public void write(ByteBuf buf){
             put(buf,dimension,512);
             buf.writeInt(bx).writeInt(by).writeInt(bz);

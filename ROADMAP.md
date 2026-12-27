@@ -2,6 +2,13 @@
 
 TrailStripe keeps directions, players and destinations in a narrow compass bar. The design goal is to let players navigate without opening a map or keeping a minimap on screen.
 
+## 1.15.1 — Marker targeting and ordering
+
+- [x] Expand Smart groups from any displayed icon.
+- [x] Offer up to ten label rows and default to three.
+- [x] Sort each Priority tier by distance.
+- [x] Use the targeted block for quick waypoints and pings across loaded terrain.
+
 ## 1.15.0 — Waypoint inbox and player management
 
 - [x] Send a copy for review, with receiving on by default and no automatic chat.

@@ -1,4 +1,4 @@
-# TrailStripe 1.15.0
+# TrailStripe 1.15.1
 
 TrailStripe supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
@@ -165,7 +165,7 @@ Install 1.10.1 or later on the host and each participating guest. Invisible play
 
 **Organize locations with Y.** In the editor, enter a group name or use the arrows to cycle between Bases, Farms, Villages, Portals and existing custom groups. Use **All groups** to cycle filters. With a group selected, **Hide group** or **Show group** changes visibility for all members, including those outside the search results. Hiding a focused location clears its focus.
 
-Type a name, group, icon or coordinate to filter as you type. Clear the field to see all results. **Priority** puts the focused waypoint first, followed by visible and then hidden waypoints. Within each group, newer entries come first. Click to cycle through **Nearest**, **Newest** and **Priority**. The dimension button switches the list you edit. Create, import, edit, hide, focus, share or delete locations without traveling. Each dimension keeps its own focus. Remote entries omit direct distance. Nearest uses the 8:1 coordinate conversion between the Overworld and Nether. Other dimensions use your current coordinates.
+Type a name, group, icon or coordinate to filter as you type. Clear the field to see all results. **Priority** puts the focused waypoint first, followed by visible and then hidden waypoints. Within each group, the nearest entries come first. Newer entries win distance ties. Click to cycle through **Nearest**, **Newest** and **Priority**. The dimension button switches the list you edit. Create, import, edit, hide, focus, share or delete locations without traveling. Each dimension keeps its own focus. Remote entries omit direct distance. Nearest uses the 8:1 coordinate conversion between the Overworld and Nether. Other dimensions use your current coordinates.
 
 The list adapts to your GUI scale. Scroll over the rows to change pages, or click **Previous** and **Next**. On narrow screens, hover over **Focus** or **Share** to read the full name, coordinates and group.
 
@@ -197,7 +197,7 @@ Example message
 
 Without a compatible relay, pings stay local. Players on 1.10.4 or 1.10.5 can still send public messages from their own clients until they update. The separate waypoint sharing screen still lets you draft a chat message manually.
 
-Up to eight pings can be active. A repeated ping refreshes its timer. They expire after 15 seconds by default and clear on dimension change or disconnect. Change lifetime (5–120 seconds) and reach (32–256 blocks) under **J → Waypoints**. This tab also controls saved marker visibility, labels, range, arrival hiding and the default icon. Arrival hiding preserves the saved location.
+Up to eight pings can be active. A repeated ping refreshes its timer. They expire after 15 seconds by default and clear on dimension change or disconnect. Change lifetime (5–120 seconds) under **J → Waypoints**. Pings and quick waypoints target the first block under the crosshair in loaded terrain. Aiming at empty sky creates nothing. For pings beyond the old reach limit, update the sender and host or dedicated relay to 1.15.1 or later. This tab also controls saved marker visibility, labels, range, arrival hiding and the default icon. Arrival hiding preserves the saved location.
 
 **Choose friends.** Open **J → Players → Social & pings**. On a narrow window use page two. Enter comma-separated Minecraft usernames, click Apply, set Players to Friends and choose Save & close. Matching ignores case. Choosing Friends as your outgoing audience sends your list to the relay. Visibility, range and sneaking rules still apply. Reset tab on Players clears the list when saved.
 
@@ -210,7 +210,7 @@ Up to eight pings can be active. A repeated ping refreshes its timer. They expir
 
 - Press **Y** and select **Focus**. A gold outline marks the active target. Choose **Unfocus** to end navigation. The list shows the estimated X/Z in the paired dimension. A purple portal marker guides you there after crossing dimensions if you have no local focus.
 - Press **J → Travel**. Choose Dim, Priority or Solo for nearby markers. Portal guide and Focus distance are enabled by default. Change Death history from Off to a count to save deaths. Enable Clear deaths within only if you want automatic removal. This uses distance, not item pickup. Save a death marker with Keep permanently to protect it.
-- Press **J → Keybinds** and assign **Quick waypoint** for a one-press cyan marker. **New waypoint** opens the full editor. Use **Save & close** to apply key changes. On narrow displays the tab is labeled Keys.
+- Press **J → Keybinds** and assign **Quick waypoint** to save the block under your crosshair as a cyan marker. **New waypoint** opens the full editor. Use **Save & close** to apply key changes. On narrow displays the tab is labeled Keys.
 - Death markers use the position observed by the client when it detects death. A server that respawns players instantly may skip this state. Portal targets assume standard Overworld and Nether scaling. Actual portal links can vary.
 
 
@@ -218,7 +218,7 @@ Up to eight pings can be active. A repeated ping refreshes its timer. They expir
 
 Press Y and select + New to add a waypoint. The editor starts with the block you occupy. Give it a name and enter X and Z as whole numbers. Keep Y for elevation and three-dimensional distance or clear it for horizontal distance. Choose an icon and a swatch, or type a six-digit RGB color. Select Add waypoint to save. The Use current button fills all three coordinates again.
 
-Press Y to open the waypoint manager, or use the Manage button in J settings while in a world. You can hide, show, edit, or delete each location. Deleting takes two clicks. Waypoints work independently of inventory maps. Choose **HUD Studio → Marker groups → Priority → Waypoints** to give saved marks priority. Off screen controls edge arrows. Set Label rows to at least one for names.
+Press Y to open the waypoint manager, or use the Manage button in J settings while in a world. You can hide, show, edit, or delete each location. Deleting takes two clicks. Waypoints work independently of inventory maps. Choose **HUD Studio → Marker groups → Priority → Waypoints** to give saved marks priority. Off screen controls edge arrows. Label rows defaults to 3. Choose 0 to hide ordinary labels or 1–10 to stack them. Smart groups expand when you aim at any displayed icon.
 
 Waypoints are local to the profile in config/trailstripe-waypoints. Each singleplayer save folder or multiplayer server address and dimension has its own file. Renaming a save folder or changing the address can select a different list. Back up this directory before transferring profiles. Waypoints stay local unless you choose to share them.
 

@@ -176,7 +176,7 @@ public abstract static class WayScreen extends Screen {
                 int pos=folder==null?0:options.indexOf(folder)+1;
                 folder=pos==options.size()?null:options.get(pos);refresh();
             });
-            if(local)btn(block-67,23,67,19,order.label,"Priority lists focused, visible, then hidden. Nearest uses scaled X/Z between Overworld and Nether, otherwise your coordinates. Next: "+order.next().label+".",()->{order=order.next();refresh();});
+            if(local)btn(block-67,23,67,19,order.label,"Priority lists focused, visible, then hidden, nearest first in each group. Nearest uses scaled X/Z between Overworld and Nether, otherwise your coordinates. Next: "+order.next().label+".",()->{order=order.next();refresh();});
             if(local&&store==book&&(guide.recovering()||store.latestDeath()!=null))
                 btn(block-96,footer-18,96,16,guide.recovering()?"End recovery":"Last death","Toggle guidance to your last visible death.",()->{
                     if(store!=book)return;

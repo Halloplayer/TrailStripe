@@ -4,6 +4,11 @@ import java.util.*;
 import static wayfinder.Waypoints.*;
 
 public final class Navigation {
+    // Enclose the client chunk cache (including its border) and the full build height.
+    public static double pickReach(int chunks,int height){
+        double side=(Math.max(2,chunks)+5.0)*16;
+        return Math.sqrt(2*side*side+(double)height*height);
+    }
     private Navigation(){}
     public static final List<String> GROUPS=List.of("Bases","Farms","Villages","Portals");
     public record Share(String dimension,Mark mark){
