@@ -72,7 +72,7 @@ public class CoreTest implements Dial.Canvas {
         var controls=new HashSet<String>();
         for(var sections:List.of(Settings.OPT,Settings.STUDIO,new Settings.Opt[][]{Settings.DISCOVERY,Settings.GUIDE}))
             for(var section:sections)for(var opt:section)assert controls.add(opt.key()):opt.key();
-        assert controls.size()==120;
+        assert controls.size()==124;
         assert controls.equals(Settings.FIELDS.keySet());
         var tabs=new Settings();
         tabs.set("discover","On");tabs.set("beds","Ignore");tabs.set("beacon","Beam");
@@ -106,17 +106,75 @@ public class CoreTest implements Dial.Canvas {
             for(int i=0;i<6;i++)assert (paletteTest.rgb(Settings.COLORS[i].key(),i)>>>24)==255;
             assert new Settings().applyStyle(paletteTest.style()).is("theme",theme);
         }
+        var settings=new Settings();
+        var look=new Dial.Look();
+        var crowded=List.of(new Dial.Point(true,"Rin",0,64,-82,-1,"skin"),
+            new Dial.Point(true,"Kai",0,64,-85,-1,"skin2"),
+            new Waypoints.Mark("Home",0,null,-84,0xffcf70,1,true).point(),
+            new Waypoints.Mark("Portal",0,null,-870,0xce90ff,5,true).point());
+        settings.set("rows","0");
+        for(int ms:new int[]{0,299,300,330,460}){
+            c.texts.clear();
+            Dial.render(settings,c,0,64,0,ms>300?200:180,crowded,-1,look,ms*1_000_000L);
+            assert c.texts.contains("Rin 82m")== (ms==300||ms==330):c.texts;
+            if(ms==300)assert c.texts.contains("Portal 870m")&&c.texts.contains("Kai 85m"):c.texts;
+        }
+        settings.set("lookDelay","0");settings.set("groupRows","2");
+        for(String anchor:List.of("Top","Bottom"))for(String mode:List.of("Off","Strip","Smart")){
+            settings.set("groupMode",mode);settings.set("anchor",anchor);
+            c.texts.clear();
+            Dial.render(settings,c,0,64,0,180,crowded,-1,look,800000000L);
+            assert c.texts.stream().anyMatch(t->t.endsWith("m …"))==mode.equals("Smart"):c.texts;
+            assert !c.texts.contains("4");
+        }
+        settings.set("anchor","Top");
+        settings.set("groupRows","5");
+        settings.set("orientation","North");
+        settings.set("overlap","Players");
+        settings.set("rows","1");
+        settings.set("playerLabel","Both");
+        settings.set("groupMode","Strip");
+        c.texts.clear();
+        Dial.render(settings,c,0,64,0,180,crowded,-1,look,900000000L);
+        assert c.texts.contains("Rin 82m")&&!c.texts.contains("Kai 85m"):c.texts;
+        settings.set("groupMode","Smart");
+        var withFocus=new ArrayList<>(crowded);
+        withFocus.add(new Waypoints.Mark("Goal",0,null,-88,0xffff88,1,true).focus(true).point());
+        c.texts.clear();
+        Dial.render(settings,c,0,64,0,180,withFocus,-1,look,950000000L);
+        assert c.positions.get("Goal 88m")[1]<c.positions.get("Rin 82m")[1]:c.texts;
+        settings.set("focusMode","Solo");
+        c.texts.clear();
+        Dial.render(settings,c,0,64,0,180,withFocus,-1,look,990000000L);
+        assert c.texts.contains("Goal 88m")&&!c.texts.contains("Rin 82m"):c.texts;
+        settings.set("players","Off");
+        c.texts.clear();
+        Dial.render(settings,c,0,64,0,180,crowded,-1,look,1000000000L);
+        assert !c.texts.contains("Rin 82m")&&c.texts.contains("Portal 870m"):c.texts;
         var oldConfig=path.resolve("previous.json");
         Files.writeString(oldConfig,"{\"theme\":\"Orchid\",\"background\":\"Subtitle black\",\"opacity\":\"55\",\"scale\":\"125\",\"text\":\"#ABCDEF\",\"offset\":\"-17\"}");
+        for(String badge:List.of("On","Off")){
+            Path legacy=path.resolve("legacy-"+badge+".json");
+            Files.writeString(legacy,"{\"cluster\":\""+badge+"\",\"overlap\":\"Players\",\"rows\":\"0\"}");
+            var migrated=Settings.read(legacy);
+            assert migrated.is("groupMode","Smart")&&migrated.is("overlap","Players")&&migrated.n("rows")==0;
+            migrated.set("groupMode","Strip");
+            assert migrated.save(legacy)&&Settings.read(legacy).is("groupMode","Strip");
+            assert migrated.applyStyle(migrated.style()).is("groupMode","Strip");
+        }
         var previous=Settings.read(oldConfig);
         assert previous.is("theme","Orchid")&&previous.is("text","#ABCDEF")&&previous.n("scale")==125;
         assert previous.n("opacity")==55&&previous.n("offset")==-17&&previous.is("background","Subtitle black");
         var restored=new Settings().applyStyle(previous.style());
         var oldStyle=com.google.gson.JsonParser.parseString(previous.style().substring(11)).getAsJsonObject();
         for(String key:List.of("infoLayout","biome","chunkInfo","dimInfo"))oldStyle.remove(key);
+        oldStyle.addProperty("cluster","Off");
+        for(var opt:Settings.GROUPS)if(!opt.key().equals("overlap"))oldStyle.remove(opt.key());
         var upgraded=new Settings();
         upgraded.set("infoLayout","Swapped");upgraded.set("biome","On");
+        upgraded.set("groupMode","Off");
         var presetUpgrade=upgraded.applyStyle("TS-STYLE-1 "+oldStyle);
+        assert presetUpgrade.is("groupMode","Smart");
         assert presetUpgrade.is("infoLayout","Swapped")&&presetUpgrade.on("biome")&&presetUpgrade.is("theme","Orchid");
         for(var section:Settings.STUDIO)for(var opt:section)
             assert restored.is(opt.key(),previous.get(opt.key()));
@@ -308,11 +366,11 @@ public class CoreTest implements Dial.Canvas {
         assert motion.arrive(dest,tower,-252,54,19,now*2);
         assert !motion.arrive(dest,tower,0,0,0,now*3);
         assert !motion.arrive(dest,tower,-252,54,19,now*4);
-        dest.set("cluster","On");dest.set("shrink","128");
+        dest.set("shrink","128");
         assert Dial.diameter(dest,500)==6&&Dial.diameter(dest,0)==10;
         c.texts.clear();
         Dial.render(dest,c,0,64,0,180,List.of(marker.point(),marker.focus(true).point()),-1);
-        assert c.texts.contains("2")&&c.texts.stream().anyMatch(t->t.startsWith("Camp "));
+        assert !c.texts.contains("2")&&c.texts.stream().anyMatch(t->t.startsWith("Camp "));
         Waypoints.pattern(1,("#########"+System.lineSeparator()).repeat(9));assert Waypoints.packed(1);
         Waypoints.pattern(1,".bad.");assert !Waypoints.packed(1);
         var layout=new Settings();
@@ -540,9 +598,13 @@ public class CoreTest implements Dial.Canvas {
         for(int i=0;i<12000;i++){
             for(var o:Settings.FIELDS.values())s.set(o.key(),o.values()[rng.nextInt(o.values().length)]);
             c.w=(i%2==0?320:853);c.h=(i%2==0?240:480);
-            try{Dial.render(s,c,0,64,0,rng.nextDouble()*720-360,data,-1);}
+            try{
+                Dial.render(s,c,0,64,0,rng.nextDouble()*720-360,data,-1);
+                s.set("groupMode","Smart");s.set("lookDelay","0");
+                Dial.render(s,c,0,64,0,180,crowded,-1,look,i*1_000_000L);
+            }
             catch(Throwable t){throw new AssertionError("iteration "+i,t);}
         }
-        System.out.println("PASS: "+Settings.FIELDS.size()+" settings, compass, filters, config, 12000 HUD layouts");
+        System.out.println("PASS: "+Settings.FIELDS.size()+" settings, compass, filters, config, 12000 random HUD layouts plus 12000 crowded layouts");
     }
 }

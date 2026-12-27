@@ -1,12 +1,22 @@
-# TrailStripe 1.12.0
+# TrailStripe 1.13.0
 
 TrailStripe supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
-[Download 1.12.0](https://github.com/Halloplayer/TrailStripe/releases/tag/v1.12.0) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Test guide](TESTING.md) · [Report an issue](https://github.com/Halloplayer/TrailStripe/issues/new)
+[Download latest release](https://github.com/Halloplayer/TrailStripe/releases/latest) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Test guide](TESTING.md) · [Report an issue](https://github.com/Halloplayer/TrailStripe/issues/new)
 
 ![A focused village on the compass](docs/focus.png)
 
-## New in 1.12.0
+## Smart marker groups in 1.13.0
+
+Look toward overlapping players, waypoints or map markers for 300 ms to read their names and distances. Turn away to return to a compact strip. The lead icon stays on its bearing and a focused waypoint comes first. Dots mean more markers are present than fit. A divider separates consecutive entries more than 64 blocks apart in distance.
+
+Open **J → HUD Studio → Marker groups**. Choose **Smart** for automatic expansion, **Strip** for icons only with the usual lead label, or **Off** for the lead marker alone. Set priority, strip size (2–6 icons), delay (0–1,000 ms), aim tolerance (2–12°) and list size (2–8 rows). Choose **Apply**, then **Save & close** in settings. The list uses the available space above or below the compass.
+
+Both values of the old count-badge setting upgrade to Smart for global and local profiles and old presets. Player filters, hidden waypoints and Solo focus still apply. New presets remember your choices.
+
+[Compact strip](docs/markers-strip.png) · [Expanded group](docs/markers-expanded.png) · [HUD Studio controls](docs/markers-groups.png)
+
+## Added in 1.12.0
 
 - **Draw a waypoint icon.** Open **Y → Edit** or **+ New**, select a symbol, then choose **Edit icon**. Click squares to change pixels. Preview the design at different sizes and colors. Undo keeps the previous 64 edits. **Save icon** immediately updates all uses of that symbol in this Minecraft instance, even if you later cancel the waypoint. **Reset → Save icon** returns to the resource pack or built-in drawing.
 - **Fine-tune the HUD.** In **J → HUD Studio → Position & size → Move HUD**, drag the compass into place and use the four arrows to move one HUD pixel at a time. Apply the move, apply the position settings, then choose **Save & close**. Try TrailStripe, Evergreen or Sunset under Appearance.
@@ -120,7 +130,7 @@ Choose **Apply** to review your edits, then **Back to settings → Save & close*
 | Compass | Smoothing follows the shortest turn across north. Idle delay in Misc starts a half-second fade when you stop moving and turning. Both start off. |
 | Appearance | Idle opacity sets the remaining visibility. During a fade, simple colored symbols replace skin and map textures. |
 | General | Icon size sets the upper size. Boss bar gap keeps the compass clear of raid bars. |
-| Waypoints | Group markers shows the number sharing a bearing. The focused label and outline take priority. |
+| HUD Studio → Marker groups | Adjust how overlapping icons appear and how long to look before names and distances open. |
 | Maps | Shrink by sets the distance at which markers reach Far size. This affects all ordinary markers. Waypoint pixel art keeps at least nine pixels. |
 | Travel | Choose Flash, Sound or Both on entering the focused waypoint radius. Leave and re-enter after the cooldown to trigger again. |
 
@@ -136,7 +146,7 @@ Install 1.10.1 or later on the host and each participating guest. Invisible play
 
 **Dedicated Fabric servers.** Install the matching TrailStripe JAR (1.11.0 or later) and matching Fabric API on the server to relay player positions, pings and live waypoints. Clients can join without TrailStripe. Installing the relay permits participants to see each other anywhere in the same dimension, including beyond normal tracking distance. Tell players before enabling it. Share markers defaults to On, including on compatible older clients. Leave the JAR off the server if this would interfere with your server rules. The compass and local waypoints work without it.
 
-**Hide sneaking** defaults to **Off**. Turn it on to hide crouching players. Saved preferences are preserved. Invisible players and spectators stay hidden. Team, Friends, crowding, off-screen behavior and Max players still apply.
+**Hide sneaking** defaults to **Off**. Turn it on to hide crouching players. Saved preferences are preserved. Invisible players and spectators stay hidden. Team, Friends, marker priority, off-screen behavior and Max players still apply.
 
 ## Organizing and sharing
 
@@ -191,7 +201,7 @@ Up to eight stars can be active. A repeated ping refreshes its timer. They expir
 
 Press Y and select + New to add a waypoint. The editor starts with the block you occupy. Give it a name and enter X and Z as whole numbers. Keep Y for elevation and three-dimensional distance or clear it for horizontal distance. Choose an icon and a swatch, or type a six-digit RGB color. Select Add waypoint to save. The Use current button fills all three coordinates again.
 
-Press Y to open the waypoint manager, or use the Manage button in J settings while in a world. You can hide, show, edit, or delete each location. Deleting takes two clicks. Waypoints work independently of inventory maps. The compass uses the Crowding setting in General to prioritize markers sharing a bearing. Select Waypoints there to give saved marks priority. Off screen controls edge arrows. Set Label rows to at least one for names.
+Press Y to open the waypoint manager, or use the Manage button in J settings while in a world. You can hide, show, edit, or delete each location. Deleting takes two clicks. Waypoints work independently of inventory maps. Choose **HUD Studio → Marker groups → Priority → Waypoints** to give saved marks priority. Off screen controls edge arrows. Set Label rows to at least one for names.
 
 Waypoints are local to the profile in config/trailstripe-waypoints. Each singleplayer save folder or multiplayer server address and dimension has its own file. Renaming a save folder or changing the address can select a different list. Back up this directory before transferring profiles. Waypoints stay local unless you choose to share them.
 

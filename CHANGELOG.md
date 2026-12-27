@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.13.0
+
+- Show overlapping waypoint icons, player heads and map symbols together. Aim at a group for 300 ms to see names and distances. Turn away to collapse it.
+- Customize priority, icon count, look delay, aim tolerance and list size under HUD Studio → Marker groups. Choose Smart, Strip or Off.
+- Upgrade existing profiles and presets to Smart whether the previous count badges were enabled or disabled. Keep focused markers first and respect visibility filters.
+
 ## 1.12.0
 
 - Redraw any of the ten waypoint symbols on a local 9×9 grid. Preview, undo, clear and restore the original art. Existing saved and shared waypoint identifiers stay compatible.

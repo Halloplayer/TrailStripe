@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 public final class Client implements Wayfinder.Bridge {
     private static KeyMapping settingsKey, toggleKey, listKey, newKey, quickKey, pingKey, reviewKey, studioKey, biomeKey, coordsKey;
     private static Object waypointLevel;
+    private static final Dial.Look groupLook=new Dial.Look();
     static Waypoints.Book book;
     static List<Dial.Point> maps=List.of();
     static Object levelRef;
@@ -303,7 +304,7 @@ public final class Client implements Wayfinder.Bridge {
                 if(projected!=null)projection=projected.point();
             }
         }
-        waypointLevel=mc.level;
+        groupLook.clear();waypointLevel=mc.level;
     }
     static long recovered;
     static void endRecovery(){
@@ -537,7 +538,7 @@ public final class Client implements Wayfinder.Bridge {
         @push@
         try{
             @scale@
-            Dial.render(s,new Surface(gui,mc,scale,opacity),x,y,z,yaw,points,previewTop<0?-1:Math.round(previewTop/scale));
+            Dial.render(s,new Surface(gui,mc,scale,opacity),x,y,z,yaw,points,previewTop<0?-1:Math.round(previewTop/scale),groupLook,System.nanoTime());
         }finally{ @pop@ }
     }
     record Surface(Graphics g,Minecraft mc,float factor,float opacity) implements Dial.Canvas {

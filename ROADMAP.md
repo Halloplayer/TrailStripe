@@ -2,6 +2,11 @@
 
 TrailStripe keeps directions, players and destinations in a narrow compass bar. The design goal is to let players navigate without opening a map or keeping a minimap on screen.
 
+## 1.13.0 — Smart marker groups
+
+- [x] Replace count badges with compact icons and a list that opens on aim.
+- [x] Add HUD Studio controls, preset support and an upgrade path for old profiles.
+
 ## Next task — verify approved downloads
 
 [CurseForge](https://www.curseforge.com/minecraft/mc-mods/trailstripe/files/10638737) and [Modrinth](https://modrinth.com/mod/trailstripe) received the verified [1.12.0 release](https://github.com/Halloplayer/TrailStripe/releases/tag/v1.12.0). Both submissions are under review. Public download checks are pending moderation.
@@ -32,6 +37,7 @@ From 1.11.0 use the same Fabric JAR for both platforms and identify the optional
 | 1.7.2 | Implemented | Step backward and forward through settings or pick a value directly |
 | 1.8.0 | Implemented | Use consistent controls and previews across the interface and safely cancel HUD adjustments |
 | 1.12.0 | Implemented | Draw local icons, choose three more themes, nudge the HUD and bind three new actions. Use localized settings and key names |
+| 1.13.0 | Implemented | Inspect overlapping markers by looking at them and configure grouping in HUD Studio |
 | 1.11.0 | Implemented | Opt into live waypoint sharing, run an optional dedicated relay and choose readout placement |
 | 1.10.6 | Implemented | Compass header readouts and silent hosted pings with local fallback |
 | 1.10.5 | Implemented | Misc tab with biome, dimension, coordinates and chunk readouts |

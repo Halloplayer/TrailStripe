@@ -77,9 +77,9 @@
         void open(int group,int item){
             var mc=Minecraft.getInstance();
             switch(group){
-                case 0,2 -> @show@(new CanvasEditor(this,group,item));
+                case 0,2,3 -> @show@(new CanvasEditor(this,group,item));
                 case 1 -> @show@(new Palette(this,Math.max(0,item)));
-                case 3 -> @show@(new Presets(this));
+                case 4 -> @show@(new Presets(this));
             }
         }
         @Override public void init(){
@@ -87,16 +87,16 @@
             loadIcons(Minecraft.getInstance(),true);
             int half=(block-4)/2;
             String[] hints={"Theme, background, opacity and text effects.","Choose swatches or enter HEX values.",
-                "Scale, width, alignment and drag controls.","Save, load and share visual settings."};
-            for(int i=0;i<4;i++){
+                "Scale, width, alignment and drag controls.","Customize overlapping icons and look-to-expand details.","Save, load and share visual settings."};
+            for(int i=0;i<5;i++){
                 final int section=i;
-                String label=i==3?"Presets":Settings.SECTIONS[i];
-                var value=btn(i%2*(half+4),96+i/2*25,half,21,label,hints[i],()->open(section,-1));
-                if(i<3&&Arrays.stream(Settings.STUDIO[i]).anyMatch(panel.edit::changed))@gold@
+                String label=i==4?"Presets":Settings.SECTIONS[i];
+                var value=btn(i%2*(half+4),85+i/2*24,half,21,label,hints[i],()->open(section,-1));
+                if(i<4&&Arrays.stream(Settings.STUDIO[i]).anyMatch(panel.edit::changed))@gold@
             }
             if(panel.localFile!=null){
                 String label="Profile: "+(panel.local?(worldScope!=null&&worldScope.startsWith("world/")?"World":"Server"):"Global");
-                var value=btn(0,157,block,19,label,"Enable a local copy. Switching back loads global settings and removes this override on Save & close.",()->{
+                var value=btn(half+4,133,half,21,label,"Enable a local copy. Switching back loads global settings and removes this override on Save & close.",()->{
                     if(panel.local){
                         panel.localDraft=panel.edit;
                         panel.edit=panel.globalDraft!=null?panel.globalDraft:Settings.read(Wayfinder.FILE);
@@ -114,7 +114,7 @@
         @Override void drawPanel(Surface g){
             heading(g,"HUD STUDIO");
             sampleHud(g,panel.edit,top+22,.82f);
-            if(panel.localFile==null)middle(g,"Global profile",161,MUTED);
+            if(panel.localFile==null)middle(g,"Global profile",163,MUTED);
             middle(g,"Use Save & close in settings to keep edits",185,MUTED);
         }
     }
@@ -256,6 +256,7 @@
         Settings draft;
         final boolean position;
         final boolean appearance;
+        boolean groups(){return options==Settings.GROUPS;}
         int drag=-1;
         double dx,dy;
         final Settings.Opt[] options;
@@ -272,8 +273,8 @@
             super(p,null,"Move HUD");panel=p.panel;draft=p.draft.copy();
             position=true;appearance=false;options=Settings.POSITION;found=-1;
         }
-        boolean slider(int i){return appearance?i==2:i<2;}
-        int rowY(int i){return 18+i*21+11*(appearance?(i>2?1:0):Math.min(2,i));}
+        boolean slider(int i){return !groups()&&(appearance?i==2:i<2);}
+        int rowY(int i){return groups()?18+i*21:18+i*21+11*(appearance?(i>2?1:0):Math.min(2,i));}
         void applyDraft(){
             if(previous instanceof CanvasEditor owner)owner.draft=draft;
             else panel.edit=draft;
@@ -318,7 +319,7 @@
                         draft.set(opt.key(),choice);init();
                     });
                 }
-                if(!appearance)btn(0,175,block,19,"Move HUD","Drag the full-size preview.",()->{
+                if(!appearance&&!groups())btn(0,175,block,19,"Move HUD","Drag the full-size preview.",()->{
                     var mc=Minecraft.getInstance();@show@(new CanvasEditor(this));
                 });
                 int half=(block-4)/2;
@@ -372,7 +373,7 @@
                 }
 
             }else{
-                heading(g,appearance?"APPEARANCE":"POSITION & SIZE");
+                heading(g,groups()?"MARKER GROUPS":appearance?"APPEARANCE":"POSITION & SIZE");
                 for(int i=0;i<options.length;i++)if(slider(i)){
                     var opt=options[i];
                     int py=rowY(i)+24;
@@ -381,6 +382,13 @@
                     g.rect(left+24,top+py-2,span,4,0xff495364);
                     g.rect(left+24,top+py-2,pos,4,GOLD);
                     g.rect(left+21+pos,top+py-4,7,8,0xfff7f7ff);
+                }
+                if(groups()){
+                    var points=List.of(new Waypoints.Mark("Home",0,null,-45,0xffcf70,0,true).point(),
+                        new Waypoints.Mark("Portal",0,null,-48,0xce90ff,5,true).point(),
+                        new Waypoints.Mark("Mine",0,null,-280,0x68ecf6,3,true).point(),
+                        new Waypoints.Mark("Chest",0,null,-46,0x87ff9a,6,true).point());
+                    drawScaled(g.g(),g.mc(),draft,0,64,0,-180,points,top+148,.60f,1);
                 }
                 if(appearance)sampleHud(g,draft,top+156,.54f);
                 return;

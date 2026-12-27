@@ -1,5 +1,12 @@
 # Testing TrailStripe
 
+## 1.13.0
+
+- Load global and world profiles and presets with the old count badges on and off. Verify Smart in each case. Save Strip, reload and verify the new choice persists.
+- Check **J → HUD Studio → Marker groups** at small and large GUI scales. Verify search, arrows, picker, changed text, reset, Cancel and Apply. Check the sample strip against the icon limit.
+- Align two players and two nearby waypoints with a distant marker. Check the focused outline, name, individual distances, overflow dots, distance divider and expansion after the configured delay. Look away and back. Cross north with camera and north-locked rotation.
+- Check top and bottom placement, narrow bars, long names, boss bars, off-screen arrows, Solo, zero label rows and hidden players. Confirm no overlap with adjacent labels, lists or hotbar.
+
 ## 1.12.0
 
 1. Open a new waypoint, enter a name and edit the selected icon. Test empty art, undo, toggling a pixel, cancel and save. Check the original waypoint draft survives. Restart with and without a resource pack and verify Reset returns to the current fallback. Ensure local artwork never appears in share text.

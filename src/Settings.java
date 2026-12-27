@@ -102,15 +102,22 @@ public final class Settings {
             o("align","Align","Choose a horizontal anchor point.","Center|Left|Right"),
             o("offset","X offset","Move the compass sideways from its anchor in GUI pixels.","0|4|8|16|24|32|48|64|96|128|-128|-96|-64|-48|-32|-24|-16|-8|-4"),
     };
-    public static final Opt[][] STUDIO={APPEARANCE,COLORS,POSITION};
-    public static final String[] SECTIONS={"Appearance","Colors","Position & size"};
+    public static final Opt[] GROUPS={
+            o("groupMode","Grouping","Smart opens the strip when you look at it. Strip stays compact. Off keeps only the lead marker.","Smart|Strip|Off"),
+            o("overlap","Priority","Choose the first marker and label. Focus always comes first.","Waypoints|Nearest|Maps|Players"),
+            o("stripIcons","Strip icons","Maximum icons per group. Dots indicate more markers.","4|2|3|5|6"),
+            o("lookDelay","Look delay","How long to aim at the group before showing names and distances.","300|0|150|500|750|1000"),
+            o("lookAngle","Aim tolerance","How close your view must be to a marker in the group.","4|2|6|8|12"),
+            o("groupRows","List rows","Maximum entries when expanded. Available space can reduce this.","5|2|3|4|6|8")
+    };
+    public static final Opt[][] STUDIO={APPEARANCE,COLORS,POSITION,GROUPS};
+    public static final String[] SECTIONS={"Appearance","Colors","Position & size","Marker groups"};
     public static final Opt[][] OPT={
         {
             on("enabled","Show HUD","Show the compass even when nothing is tracked. Toggle it in game with the TrailStripe keybind."),
             o("rows","Label rows","Extra rows let nearby markers show their labels without overlapping.","2|3|0|1"),
             o("size","Icon size","Marker diameter in GUI pixels.","10|12|14|16|6|8"),
             o("edge","Off screen","Keep arrows for targets outside the compass view, pin them to the edge, or hide them.","Arrows|Pin|Hide"),
-            o("overlap","Crowding","Choose which marker to keep when several share a bearing.","Waypoints|Nearest|Maps|Players"),
             o("bossGap","Boss bar gap","Keep this many GUI pixels below visible raid and boss bars. Your saved margin is the minimum. Off keeps the original position.","4|6|8|10|12|16|20|24|32|Off|0|2")
         },{
             o("span","View angle","Degrees visible across the bar. 360 shows every direction.","150|180|210|240|270|300|360|60|90|120"),
@@ -167,8 +174,7 @@ public final class Settings {
             o("livePoints","Live waypoints","Receive temporary waypoints and enable Share live. Requires Share markers. Sending always requires a separate click.","Off|On"),
             o("pingTime","Ping lifetime","Pings disappear after this many seconds or on leaving the dimension.","15|5|10|30|60|120"),
             o("pingRange","Ping reach","Target the first solid block in sight within this distance.","128|32|64|256"),
-            on("eta","Travel ETA","Show estimated time to a focused waypoint while approaching it."),
-            o("cluster","Group markers","Show a count when several markers overlap.","Off|On")
+            on("eta","Travel ETA","Show estimated time to a focused waypoint while approaching it.")
         },{
             o("infoLayout","Info placement","Swap the sides of the header or give details their own row above the heading.","Header|Swapped|Own row"),
             o("coords","Coordinates","Show your block position in the compass header.","Off|XZ|XYZ"),
@@ -273,9 +279,9 @@ public final class Settings {
         if(o.values==SWATCHES&&v.equals("Theme"))v="Default";
         else if(v.matches("-?[0-9]+"))v+=switch(o.key){
             case "scale","opacity","idle"->"%";
-            case "span","ticks"->"°";
+            case "span","ticks","lookAngle"->"°";
             case "bossGap","minSize","width","size","offset","margin"->" px";
-            case "smooth"->" ms";
+            case "smooth","lookDelay"->" ms";
             case "fade","delay","pingTime"->" s";
             case "recoveryRadius","near","shrink","radius","markRange","markArrival","pingRange","recover","arrival","range","mapRange","threshold"->" m";
             default->"";
@@ -309,12 +315,14 @@ public final class Settings {
                 String legacy=obj.get("structures").getAsString();
                 if(!legacy.equals("Ignore"))for(String key:List.of("villages","mansions","monuments","chambers","jungleTemples","huts"))s.set(key,legacy);
             }
+            // The pre-1.13 cluster switch only governed count badges. Both values start Smart.
+            obj.remove("cluster");
             for(var e:obj.entrySet())if(e.getValue().isJsonPrimitive())s.set(e.getKey(),e.getValue().getAsString());
         }catch(Exception e){System.err.println("[TrailStripe] Using defaults. "+e);}
         return s;
     }
     private static final Set<String> VISUAL=Set.of(
-        "scale","anchor","align","offset","margin","width","rows","size","edge","overlap","cluster","bossGap",
+        "scale","anchor","align","offset","margin","width","rows","size","edge","overlap","groupMode","stripIcons","lookDelay","lookAngle","groupRows","bossGap",
         "span","directions","ticks","heading","bearing","pointer","north","coords","infoLayout","biome","chunkInfo","dimInfo","orientation","line","smooth","fade",
         "playerIcon","playerLabel","playerTint","vertical","mapLabel","mapIcon","minSize","shrink",
         "theme","background","opacity","panel","text","red","accent","person","destination","shadow","labelBack","idle",
@@ -332,6 +340,10 @@ public final class Settings {
         // Earlier presets had no placement or biome, chunk and dimension switches.
         for(String key:List.of("infoLayout","biome","chunkInfo","dimInfo"))
             if(!obj.has(key))obj.addProperty(key,get(key));
+        // Old count badges and the old default (no badge) both upgrade to smart grouping.
+        if(obj.remove("cluster")!=null){
+            for(var opt:GROUPS)if(!obj.has(opt.key))obj.addProperty(opt.key,opt.values[0]);
+        }
         if(!obj.keySet().equals(VISUAL))throw new IllegalArgumentException();
         var draft=copy();
         for(String k:VISUAL){
