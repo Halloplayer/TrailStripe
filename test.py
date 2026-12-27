@@ -22,6 +22,9 @@ with zipfile.ZipFile(jar) as archive:
     for game in meta["depends"]["minecraft"]:
         name = "wayfinder/v" + game.replace(".", "_") + "/Client.class"
         assert int.from_bytes(archive.read(name)[6:8], "big") == 65, name
+        # Player list UI strings must survive the intermediary mapping pass.
+        players = archive.read(name.replace("/Client.", "/Client$PlayersView."))
+        assert b"No other players listed" in players and b"No other method_" not in players
         relay = archive.read(name.replace("/Client.", "/Relay."))
         assert b"net/minecraft/client/" not in relay and b"fabric/api/client/" not in relay
         assert b"/Client;" not in relay
@@ -34,7 +37,7 @@ with zipfile.ZipFile(jar) as archive:
             expected = keys
         assert keys == expected and all(data[k].strip() for k in keys)
         assert sum(k.startswith("trailstripe.option.") for k in keys) == 128
-        assert sum(k.startswith("key.wayfinder.") for k in keys) == 10
+        assert sum(k.startswith("key.wayfinder.") for k in keys) == 11
     print("JAR resources, locales and adapters verified", flush=True)
 
 with tempfile.TemporaryDirectory() as test:

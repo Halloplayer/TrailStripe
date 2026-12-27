@@ -103,7 +103,7 @@ public final class Settings {
             o("offset","X offset","Move the compass sideways from its anchor in GUI pixels.","0|4|8|16|24|32|48|64|96|128|-128|-96|-64|-48|-32|-24|-16|-8|-4"),
     };
     public static final Opt[] SOCIAL={
-        o("audience","Share with","Restrict distant positions, live waypoints and pings. Friends sends your list to the relay. Restricted sharing requires a 1.14+ relay. Nearby vanilla tracking is unaffected.","Everyone|Friends|Team|Nobody"),
+        o("audience","Share with","Restrict distant positions, waypoint sends and pings. Friends sends your list to the relay. Restricted sharing requires a 1.14+ relay. Nearby vanilla tracking is unaffected.","Everyone|Friends|Team|Nobody"),
         o("pingColor","Ping color","Local appearance of sent and received pings.","Mint|Gold|Coral|Violet|Sky|White|Lime|Orange|Cyan"),
         o("pingIcon","Ping icon","Symbol for incoming and local temporary pings.","Star|Flag|Home|Pickaxe|Gem|Portal|Chest|Skull|Tree|Heart"),
         o("pingSound","Ping sound","Play a short sound locally when a ping appears.","Off|Received|All")
@@ -137,7 +137,7 @@ public final class Settings {
             on("line","Baseline","Draw a thin rail under the degree ticks."),
             o("smooth","Smoothing","Compass response time in milliseconds.","Off|50|100|180|300")
         },{
-            o("players","Players","Track visible, living players in this dimension. Team uses the scoreboard team.","All|Team|Others|Friends|Off"),
+            o("players","Players","Track everyone visible in this dimension, limit markers to your friends or hide all player markers.","All|Friends|Off"),
             o("range","Range","No Limit tracks players across your hosted dimension. Remote servers control which positions they send.","No Limit|16|32|48|64|96|128|192|256|512"),
             o("playerIcon","Icon","Draw a skin portrait, diamond, square or the first letter of the name.","Head|Diamond|Square|Initial"),
             o("playerLabel","Labels","Choose what is printed below a player marker.","Both|Name|Distance|Off"),
@@ -177,7 +177,7 @@ public final class Settings {
             o("markRange","Max distance","Limit ordinary waypoints. Focused destinations remain visible.","All|128|256|512|1000|5000|10000"),
             o("markArrival","Hide within","Hide waypoints closer than this distance. Focused waypoints stay visible.",HIDE_WITHIN),
             o("markIcon","Default icon","Used for newly created and quick waypoints.","Flag|Home|Star|Pickaxe|Gem|Portal|Chest|Skull|Tree|Heart"),
-            o("livePoints","Live waypoints","Receive temporary waypoints and enable Share live. Requires Share markers. Sending always requires a separate click.","Off|On"),
+            o("receiveShares","Receive waypoints","Show incoming waypoints in Review. Nothing is saved to your map without your approval.","On|Off"),
             o("pingTime","Ping lifetime","Pings disappear after this many seconds or on leaving the dimension.","15|5|10|30|60|120"),
             o("pingRange","Ping reach","Target the first solid block in sight within this distance.","128|32|64|256"),
             on("eta","Travel ETA","Show estimated time to a focused waypoint while approaching it.")
@@ -219,6 +219,12 @@ public final class Settings {
         values.put("friendNames",String.join(", ",names));
     }
     public String friendNames(){return values.getOrDefault("friendNames","");}
+    public void setFriend(String name,boolean add){
+        if(!name.matches("[a-zA-Z0-9_]{1,16}"))throw new IllegalArgumentException("Invalid username");
+        var next=new TreeSet<>(friends);
+        if(add)next.add(name.toLowerCase(Locale.ROOT));else next.remove(name.toLowerCase(Locale.ROOT));
+        friends(String.join(", ",next));
+    }
     public boolean friend(String name){return friends.contains(name.toLowerCase(Locale.ROOT));}
     public PlayerSync.Audience audience(){
         return new PlayerSync.Audience(on("sharePlayers")?get("audience"):"Nobody",is("audience","Friends")&&on("sharePlayers")?friends:Set.of());
@@ -267,6 +273,7 @@ public final class Settings {
             return;
         }
         if(key.equals("friendNames")){try{friends(value);}catch(IllegalArgumentException ignored){}return;}
+        if(key.equals("players")&&(value.equals("Team")||value.equals("Others")))value="All";
         if(key.equals("range")&&value.equals("Loaded"))value="No Limit";
         Opt o=FIELDS.get(key);
         if((key.equals("margin")||key.equals("offset"))&&value.matches("-?[0-9]{1,5}")&&(key.equals("offset")||!value.startsWith("-"))){values.put(key,value);return;}

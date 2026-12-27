@@ -1,4 +1,4 @@
-# TrailStripe 1.14.0
+# TrailStripe 1.15.0
 
 TrailStripe supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
@@ -6,17 +6,18 @@ TrailStripe supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. I
 
 ![A focused village on the compass](docs/focus.png)
 
-## Multiplayer in 1.14.0
+## Multiplayer in 1.15.0
 
 Open **J → Players → Social & pings**. The status line shows the active connection. Choose **Apply** and **Save & close** to keep changes.
 
-- **Share with** controls outbound distant positions, pings and live waypoints. Everyone is the default. Friends uses the comma-separated usernames above the controls and sends those names to the relay. Team uses the scoreboard. Nobody keeps your outgoing markers local. The server still knows where you are. Other mods and ordinary Minecraft entity tracking are unaffected.
+- **Share with** controls outbound distant positions, pings and shared waypoints. Everyone is the default. Friends uses the comma-separated usernames above the controls and sends those names to the relay. Team uses the scoreboard. Nobody keeps your outgoing markers local. The server still knows where you are. Other mods and ordinary Minecraft entity tracking are unaffected.
 - **Restricted audiences** need TrailStripe 1.14.0 or later on the relay. On older relays a restricted client skips shared marker participation. An older host can still show players using its own world data. Use a trusted server with authenticated usernames. Changing an audience cannot retract coordinates already received.
-- **Player marker** lets you cycle through known players or type a username and choose Load. Set a local nickname and hex color. Focus prioritizes this player's compass icon and distance even beyond your configured range. Filters for visibility, friends and sneaking still apply. Clear focus ends player tracking without deleting your saved destination.
+- **Y → Players** lists other players shown in the server’s tab list, even beyond entity tracking range. Search usernames or nicknames. **Friends** also includes saved names absent from the tab list, labeled **Not listed**. Select **Add friend** or **Remove friend** to change your own list. There is no invitation. Team uses the server’s scoreboard team, which a server operator can manage with the Minecraft team command.
+- **Focus** follows one player when their position is available. **Edit** sets a local nickname and marker color. Opening Players from Y saves changes immediately. From **J → Players → Social & pings**, use **Apply → Save & close**. You can also enter comma-separated usernames there. The list alone does not provide anyone’s coordinates.
 - **Pings** use your local symbol, color and optional sound. Sound starts off. Ping lifetime and reach remain in Waypoints. No menu opens and no chat message is sent.
-- **Share a group** by opening Y, selecting a named group and choosing Share group → Copy group. Send the copied text privately. Each group can include up to 128 visible non-death locations from one dimension. The recipient uses Y → Import → Paste group in the same dimension, reviews the list and selects Import group. TrailStripe backs up the current list and skips duplicates. Manual clipboard sharing is independent of the relay.
+- **Share a group** by opening Y, selecting a named group and choosing Share group → Copy group. Send the copied text privately. Each group can include up to 128 visible non-death locations from one dimension. The recipient uses Y → Import → Paste group with the matching dimension selected, reviews the list and selects Import group. TrailStripe backs up the current list and skips duplicates. Manual clipboard sharing is independent of the relay.
 
-[Social settings](docs/social.png) · [Player marker](docs/player-marker.png) · [Group preview](docs/group-transfer.png)
+[Social settings](docs/social.png) · [Players](docs/players.png) · [Group preview](docs/group-transfer.png)
 
 ## Smart marker groups in 1.13.0
 
@@ -32,7 +33,7 @@ Both values of the old count-badge setting upgrade to Smart for global and local
 
 - **Draw a waypoint icon.** Open **Y → Edit** or **+ New**, select a symbol, then choose **Edit icon**. Click squares to change pixels. Preview the design at different sizes and colors. Undo keeps the previous 64 edits. **Save icon** immediately updates all uses of that symbol in this Minecraft instance, even if you later cancel the waypoint. **Reset → Save icon** returns to the resource pack or built-in drawing.
 - **Fine-tune the HUD.** In **J → HUD Studio → Position & size → Move HUD**, drag the compass into place and use the four arrows to move one HUD pixel at a time. Apply the move, apply the position settings, then choose **Save & close**. Try TrailStripe, Evergreen or Sunset under Appearance.
-- **Choose three optional shortcuts.** Page two of **J → Keybinds** opens HUD Studio, toggles biome display or cycles coordinates through Off, XZ and XYZ. All three are unbound until assigned.
+- **Choose optional shortcuts.** Page two of **J → Keybinds** opens HUD Studio, toggles biome display, cycles coordinates through Off, XZ and XYZ or toggles waypoint focus. These are unbound until assigned.
 - **Use localized controls.** Minecraft’s German and Simplified Chinese settings translate tab names, setting names, common values and shortcut labels. Some dialogs and tooltips still use English. Printable key names continue to follow the Windows keyboard layout.
 
 ![Local icon editor with a flag and three color previews](docs/icon-editor.png)
@@ -67,7 +68,7 @@ In the editor, **Expires** defaults to Never. Click it for a list of durations o
 
 ## Travel and discovery
 
-Press **Y → Review → Discovery settings**. Discovery starts off. Turn it on and choose a rule independently for beds, portals, lodestones, bells, spawners and each structure type. Changes here save immediately to the active profile. Use **J → Waypoints → Discovery settings** to try several changes before saving. Choose **Save & close** to apply them or **Cancel** to discard them. On narrow screens open page two of **Waypoints**. Use **Next** and **Previous** to browse rules or **J → Find** to jump directly to a rule such as Village.
+Press **Y → Review → Discovery settings**. Discovery starts off. Turn it on and choose a rule independently for beds, portals, lodestones, bells, spawners and each structure type. Changes here save immediately to the active profile. Use **J → Waypoints → Discovery settings** to try several changes before saving. Choose **Save & close** to apply them or **Cancel** to discard them. On narrow screens open page two of **Waypoints**. Use **Next** and **Previous** to browse rules or the search bar in **J** to jump directly to a rule such as Village.
 
 | Rule | Result |
 | --- | --- |
@@ -96,7 +97,7 @@ Beds are suggested or saved only after you sleep in one or Minecraft confirms th
 
 ## Review suggestions
 
-When a suggestion appears in the upper left, press **N** within eight seconds to review that location. The shortcut follows the newest suggestion. If the prompt disappears, open **Y → Review** for the queue. Rebind or clear **Review suggestion** under **J → Keybinds**.
+When a suggestion appears in the upper left, press **N** within eight seconds to review that location. The shortcut follows the newest suggestion. If the prompt disappears, open **Y → Review** for the queue. Rebind or clear **Review latest waypoint** under **J → Keybinds**.
 
 The Review button counts pending locations across all dimensions of the current world. Each card identifies its dimension. Save and Save & Hide write to that dimension even while you are elsewhere. The main waypoint list still browses one dimension at a time. Each preview displays the waypoint icon, color, name and coordinates. Choosing Save waypoint or Dismiss advances the queue. A confirmation beneath the preview names the location you just handled.
 
@@ -104,7 +105,7 @@ The Review button counts pending locations across all dimensions of the current 
 
 ## Preview a waypoint file
 
-Use **Y → Review → Import files**. Paste the local path of a Xaero waypoint text file, a JourneyMap waypoint JSON file or a folder of those files. Preview reads the immediate folder only. Check the marker, coordinates, color and dimension before you choose Import one. Skip moves to the next entry when there are several. The current dimension must match. A duplicate with the same name and coordinates cannot be imported twice. Unknown icons use a flag. Each import creates a separate .bak copy of the destination list next to the waypoint file.
+Use **Y → Review → Import files**. Paste the local path of a Xaero waypoint text file, a JourneyMap waypoint JSON file or a folder of those files. Preview reads the immediate folder only. Check the marker, coordinates, color and dimension before you choose Import one. Skip moves to the next entry when there are several. The selected dimension must match. A duplicate with the same name and coordinates cannot be imported twice. Unknown icons use a flag. Each import creates a separate .bak copy of the destination list next to the waypoint file.
 
 Xaero text uses waypoint rows with indexed colors. Keep files in the original dim%0, dim%-1 or dim%1 folders where possible. If the dimension is assumed from the current world, the preview warns you. JourneyMap uses one waypoint per JSON file with RGB channels and a dimension or dimensions field. Multi-dimension entries can be imported separately in each matching dimension. Review compatibility against the [waypoint format examples](https://www.planetminecraft.com/blog/how-to-convert-voxelmap-waypoints-to-xaero-s-minimap-waypoints/).
 
@@ -154,25 +155,29 @@ Choose **Apply** to review your edits, then **Back to settings → Save & close*
 
 **Share markers** is on by default. When you host, TrailStripe sends the names, UUIDs, positions, team colors, team relationship and sneaking state of participating players to other participating guests in that dimension twice per second. Turn it off on the host to stop the relay for everyone. Turn it off as a guest to stop sending your participation flag and receiving distant markers. The host still knows the positions of all players. Ordinary nearby player tracking is unchanged.
 
-Install 1.10.1 or later on the host and each participating guest. Invisible players, spectators and dead players are excluded from broadcasts. Friends, Team, Range and Hide sneaking filter what you see locally. They do not control what other players receive. Without a compatible relay, only normally tracked players are available to remote clients.
+Install 1.10.1 or later on the host and each participating guest. Invisible players, spectators and dead players are excluded from broadcasts. Friends, Range and Hide sneaking filter what you see locally. They do not control what other players receive. Without a compatible relay, only normally tracked players are available to remote clients.
 
-**Dedicated Fabric servers.** Install the matching TrailStripe JAR (1.11.0 or later) and matching Fabric API on the server to relay player positions, pings and live waypoints. Clients can join without TrailStripe. Installing the relay permits participants to see each other anywhere in the same dimension, including beyond normal tracking distance. Tell players before enabling it. Share markers defaults to On, including on compatible older clients. Leave the JAR off the server if this would interfere with your server rules. The compass and local waypoints work without it.
+**Dedicated Fabric servers.** Install the matching TrailStripe JAR (1.15.0 or later for direct waypoint sharing) and matching Fabric API on the server to relay player positions, pings and shared waypoints. Clients can join without TrailStripe. Installing the relay permits participants to see each other anywhere in the same dimension, including beyond normal tracking distance. Tell players before enabling it. Share markers defaults to On, including on compatible older clients. Leave the JAR off the server if this would interfere with your server rules. The compass and local waypoints work without it.
 
-**Hide sneaking** defaults to **Off**. Turn it on to hide crouching players. Saved preferences are preserved. Invisible players and spectators stay hidden. Team, Friends, marker priority, off-screen behavior and Max players still apply.
+**Hide sneaking** defaults to **Off**. Turn it on to hide crouching players. Saved preferences are preserved. Invisible players and spectators stay hidden. Friends, marker priority, off-screen behavior and Max players still apply.
 
 ## Organizing and sharing
 
 **Organize locations with Y.** In the editor, enter a group name or use the arrows to cycle between Bases, Farms, Villages, Portals and existing custom groups. Use **All groups** to cycle filters. With a group selected, **Hide group** or **Show group** changes visibility for all members, including those outside the search results. Hiding a focused location clears its focus.
 
-Type a name, group, icon or coordinate and press Enter or click **Find**. Clear the field and click **Find** to reset the search. **Priority** puts the focused waypoint first, followed by visible and then hidden waypoints. Within each group, newer entries come first. Click to cycle through **Nearest**, **Newest** and **Priority**. The dimension button browses other dimensions in the same world or server. Visit a dimension to create, import or edit its locations.
+Type a name, group, icon or coordinate to filter as you type. Clear the field to see all results. **Priority** puts the focused waypoint first, followed by visible and then hidden waypoints. Within each group, newer entries come first. Click to cycle through **Nearest**, **Newest** and **Priority**. The dimension button switches the list you edit. Create, import, edit, hide, focus, share or delete locations without traveling. Each dimension keeps its own focus. Remote entries omit direct distance. Nearest uses the 8:1 coordinate conversion between the Overworld and Nether. Other dimensions use your current coordinates.
 
 The list adapts to your GUI scale. Scroll over the rows to change pages, or click **Previous** and **Next**. On narrow screens, hover over **Focus** or **Share** to read the full name, coordinates and group.
 
-![Compact waypoint manager](docs/manager.png)
+![Editing Nether waypoints from the Overworld](docs/manager.png)
 
-**Share live.** On a host or server running 1.11.0 or later, enable **J → Players → Share markers** and [**J → Waypoints → Live waypoints**](docs/live-waypoints.png) on each participating client. Live waypoints start off. Turning them on lets you receive markers. To send one, open **Y → Share → Share live** in the waypoint’s dimension. Everyone opted in there can see its name, coordinates, color and icon. A ↗ identifies the temporary marker. Nothing is posted to chat or added to the recipient’s saved list.
+**Send a waypoint.** Use **Y → Share → Send waypoint**. This sends a single copy to eligible members of your **Share with** audience in your current dimension, without a chat message. You can send a location in a different vanilla dimension. The sender, recipients and host or dedicated relay need TrailStripe 1.15.0 or later. Enable **Share markers** on the sender and integrated host. For older versions, use **Copy** or the optional **Chat draft**.
 
-Each player can broadcast one location at a time. Click **Live → Stop live share** to stop. Changing the waypoint, switching dimensions or leaving the world ends the share. The marker expires within eight seconds if updates stop. Recipients’ waypoint visibility and range settings still apply.
+**Receive waypoints** defaults to On under **J → Waypoints**. Press **N** within eight seconds of a share or open **Y → Review** later. Check the sender, name, dimension, coordinates, color and icon, then choose **Save waypoint**, **Save & Hide** or **Dismiss**. Discovery can stay off. TrailStripe stores up to 64 pending shares per world or server across reconnects. A sender cannot change or revoke your saved copy.
+
+![A received waypoint in the review inbox](docs/inbox.png)
+
+**Toggle waypoint focus** is unbound until assigned in **J → Keybinds**. Press it to clear a focused waypoint, then press again to restore it within the session. Without a previous focus, aim within 10° of a visible waypoint. The closest angle wins, with distance breaking ties.
 
 **Share a location.** Choose **Share** and review the coordinates. **Copy** puts a readable message on the clipboard. **Chat draft** opens Minecraft chat. Only press Enter if everyone in that chat should see the coordinates. No group, world name or server address is included.
 
@@ -196,7 +201,7 @@ Up to eight pings can be active. A repeated ping refreshes its timer. They expir
 
 **Choose friends.** Open **J → Players → Social & pings**. On a narrow window use page two. Enter comma-separated Minecraft usernames, click Apply, set Players to Friends and choose Save & close. Matching ignores case. Choosing Friends as your outgoing audience sends your list to the relay. Visibility, range and sneaking rules still apply. Reset tab on Players clears the list when saved.
 
-**Search settings.** Click **Find** in the top left of J, enter a keyword and choose Find. Pick a result to open its tab. A chevron marks the matching option.
+**Search settings.** Type a keyword in the top-left search field in J. Pick a result to open its tab. A chevron marks the matching option.
 
 ![Navigation settings](docs/navigation.png)
 
@@ -219,7 +224,7 @@ Waypoints are local to the profile in config/trailstripe-waypoints. Each singlep
 
 ## Controls and display
 
-Press J for settings. Toggle HUD, New waypoint, Quick waypoint and Temporary ping are unbound by default. Open Keybinds to change all ten shortcuts. Select an action and press a key or mouse button. Esc cancels capture, and Clear unbinds the action. An asterisk warns of shared shortcuts. Save & close applies the changes to Minecraft Controls. Use the left and right arrows to cycle through choices. Hover over an arrow to preview its value. Click the middle label to choose directly from a list showing the current and default values. Reset restores the default. Save & close writes config/trailstripe.json. Escape discards the current edits.
+Press J for settings. Toggle HUD, New waypoint, Quick waypoint and Temporary ping are unbound by default. Open Keybinds to change all eleven shortcuts. Select an action and press a key or mouse button. Esc cancels capture, and Clear unbinds the action. An asterisk warns of shared shortcuts. Save & close applies the changes to Minecraft Controls. Use the left and right arrows to cycle through choices. Hover over an arrow to preview its value. Click the middle label to choose directly from a list showing the current and default values. Reset restores the default. Save & close writes config/trailstripe.json. Escape discards the current edits.
 
 ![General settings](docs/layout.png)
 
@@ -227,7 +232,7 @@ Press J for settings. Toggle HUD, New waypoint, Quick waypoint and Temporary pin
 
 Maps > Map source defaults to Inventory. It scans the main 36 slots and the offhand every five ticks. Hotbar includes offhand, Held covers both hands, and Off leaves the tooltip setting independent. Only destinations with coordinates on the map item can be tracked. Container contents, hand-drawn markings and player dots rendered only on the map are outside that data. Map center needs the map scale, which may require holding a new map once. Map coordinates are interpreted in the current dimension. Repeated copies of the same destination share one marker.
 
-The Team filter uses scoreboard teams. No server mod is required. The preview uses sample targets. The full HUD follows Minecraft's Hide GUI control.
+Player visibility offers All, Friends or Off. Older Team and Others filters migrate to All. The sharing audience and marker color preferences are preserved. The preview uses a listed player when available and a labeled placeholder otherwise. The full HUD follows Minecraft's Hide GUI control.
 
 Narrow windows split longer tabs into two pages. General always fits on one page.
 

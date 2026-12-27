@@ -1,0 +1,163 @@
+    // Only use the server's published tab list. Entity distance does not determine membership.
+    static NavigableMap<String,Object> detectedPlayers(){
+        var names=new TreeMap<String,Object>(String.CASE_INSENSITIVE_ORDER);
+        var mc=Minecraft.getInstance();
+        var connection=mc.getConnection();
+        if(connection==null||mc.player==null)return names;
+        String self=mc.player.getName().getString();
+        for(var info:@listed@){
+            String id=@profileName@;
+            if(id!=null&&!id.isBlank()&&!self.equalsIgnoreCase(id))names.put(id,info);
+        }
+        return names;
+    }
+    static String selectedName(NavigableMap<String,Object> names,Settings draft){
+        if(names.isEmpty())return "";
+        return names.containsKey(draft.focusName())?names.ceilingKey(draft.focusName()):names.firstKey();
+    }
+    static final class PlayersView extends WayScreen {
+        final Panel panel;
+        final FindOptions social;
+        Settings draft;
+        NavigableMap<String,Object> online=detectedPlayers();
+        final List<String> rows=new ArrayList<>();
+        EditBox search;
+        String query="";
+        int page,capacity=1,footer,refreshTicks;
+        boolean friendsOnly,reuse;
+        PlayersView(WayScreen parent){
+            super(parent,null,"Players");
+            social=parent instanceof FindOptions f?f:null;
+            panel=parent.previous instanceof Panel p?p:null;
+            draft=social!=null?social.social:panel!=null?panel.edit:config;
+        }
+        void update(){
+            if(search!=null&&!query.equals(search.getValue())){page=0;rebuild();return;}
+            if(++refreshTicks<20)return;
+            refreshTicks=0;
+            var next=detectedPlayers();
+            if(!next.equals(online)){online=next;rebuild();}
+        }
+        void rebuild(){reuse=true;init();reuse=false;}
+        boolean applyEdit(java.util.function.Consumer<Settings> edit){
+            try{
+                if(sessionBook!=book){error="World changed. Reopen Players.";return false;}
+                if(social!=null){
+                    edit.accept(draft);
+                    social.input.setValue(draft.friendNames());
+                }else{
+                    var next=draft.copy();
+                    edit.accept(next);
+                    if(panel!=null)panel.edit=next;
+                    else{
+                        if(!next.save(activeFile)){error="Could not save player settings";return false;}
+                        config=next;
+                    }
+                    draft=next;
+                }
+                error="";return true;
+            }catch(IllegalArgumentException ex){error=ex.getMessage();return false;}
+        }
+        void friend(String id){
+            if(applyEdit(s->s.setFriend(id,!s.friend(id))))init();
+        }
+        int pages(){return Math.max(1,(rows.size()+capacity-1)/capacity);}
+        void turn(int by){page=Math.clamp(page+by,0,pages()-1);init();}
+        @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical){
+            if(vertical==0||x<left||x>left+block||y<top+44||y>=top+footer)return false;
+            turn(vertical<0?1:-1);return true;
+        }
+        @Override public void init(){
+            layout();
+            var mc=Minecraft.getInstance();
+            var area=UiLayout.waypoints(this.HEIGHT);
+            block=Math.min(660,this.WIDTH-16);left=(this.WIDTH-block)/2;
+            top=area.top();footer=area.footer();capacity=area.capacity();
+            if(search!=null)query=search.getValue();
+            if(!reuse){
+                online=detectedPlayers();
+                search=new EditBox(mc.font,left+1,top+24,block-84,17,Component.literal("Search players"));
+                search.setHint(Component.literal("Search username or nickname"));
+                search.setMaxLength(48);search.setValue(query);
+            }
+            addRenderableWidget(search);
+            if(reuse)setInitialFocus(search);
+            var tabButton=btn(0,0,92,19,"Online ("+online.size()+")","Show other players listed by the server.",()->{friendsOnly=false;page=0;init();});tabButton.active=friendsOnly;
+            int total=draft.friendNames().isEmpty()?0:draft.friendNames().split(", ").length;
+            tabButton=btn(95,0,92,19,"Friends ("+total+")","Show saved friends, including those absent from the player list.",()->{friendsOnly=true;page=0;init();});tabButton.active=!friendsOnly;
+            btn(block-70,0,70,19,"Back","Return to the previous screen.",this::onClose);
+            var reset=btn(block-80,23,80,19,"Clear focus","Stop following a player.",()->{if(applyEdit(s->s.follow("")))init();});
+            reset.active=!draft.focusName().isEmpty();
+            rows.clear();
+            if(friendsOnly){
+                if(total>0)for(String id:draft.friendNames().split(", "))rows.add(online.containsKey(id)?online.ceilingKey(id):id);
+            }else rows.addAll(online.keySet());
+            String term=query.strip().toLowerCase(Locale.ROOT);
+            rows.removeIf(id->!(id+" "+draft.alias(id)).toLowerCase(Locale.ROOT).contains(term));
+            rows.sort(Comparator.comparingInt((String id)->id.equalsIgnoreCase(draft.focusName())?0:!online.containsKey(id)?3:draft.friend(id)?1:2)
+                .thenComparing(String.CASE_INSENSITIVE_ORDER));
+            page=Math.clamp(page,0,pages()-1);
+            for(int i=0;i<capacity&&page*capacity+i<rows.size();i++){
+                String id=rows.get(page*capacity+i);
+                boolean friend=draft.friend(id),focused=id.equalsIgnoreCase(draft.focusName());
+                int y=46+i*UiLayout.ROW;
+                btn(block-175,y,76,15,friend?"Remove friend":"Add friend",id+" · Local friends list",()->friend(id));
+                btn(block-97,y,51,15,focused?"Unfocus":"Focus","Follow "+id+" when their position is available.",()->{
+                    if(applyEdit(s->s.follow(focused?"":id)))init();
+                });
+                btn(block-44,y,44,15,"Edit","Change nickname and marker color for "+id,()->@show@(new MarkerEditor(this,id)));
+            }
+            if(page>0)btn(0,footer,68,19,"Previous","",()->turn(-1));
+            if(page<pages()-1)btn(block-68,footer,68,19,"Next","",()->turn(1));
+        }
+        @Override void drawError(Surface g){middle(g,error,footer-13,BAD);}
+        @Override void drawPanel(Surface g){
+            if(rows.isEmpty()){
+                middle(g,!query.isBlank()?"No matching players":friendsOnly?"No friends yet":"No other players listed",footer/2,GOLD);
+                middle(g,!query.isBlank()?"Clear the search to see everyone":friendsOnly?"Choose Online to add friends":"Players appear when the server lists them",footer/2+15,MUTED);
+            }
+            for(int i=0;i<capacity&&page*capacity+i<rows.size();i++){
+                String id=rows.get(page*capacity+i),alias=draft.alias(id);
+                var info=online.get(id);
+                int y=46+i*UiLayout.ROW,w=block-178;
+                boolean focus=id.equalsIgnoreCase(draft.focusName());
+                g.rect(left,top+y,w,15,focus?0xe0443822:i%2==0?0xcf111822:0xcf1e2b3b);
+                if(info!=null)g.icon(info,true,left+4,top+y+2,11);
+                String status=info==null?"Not listed":draft.friend(id)?"Friend":"";
+                int space=w-23-g.measure(status);
+                write(g,fit(g,alias.isEmpty()?id:id+" · "+alias,space),18,y+4,focus?GOLD:0xfff6f7fa);
+                write(g,status,w-4-g.measure(status),y+4,info==null?MUTED:GOOD);
+            }
+            if(error.isEmpty())middle(g,social!=null?"Use Apply, then Save & close":panel!=null?"Use Save & close to keep edits":"Changes save immediately",footer-13,MUTED);
+            middle(g,rows.size()+(rows.size()==1?" player  ·  ":" players  ·  ")+(page+1)+" / "+pages(),footer+5,GOLD);
+        }
+    }
+    static final class MarkerEditor extends WayScreen {
+        final PlayersView list;
+        final String id;
+        EditBox nick,tint;
+        MarkerEditor(PlayersView list,String id){super(list,null,"Edit player");this.list=list;this.id=id;}
+        EditBox field(int y,String hint,String value,int max){
+            var box=new EditBox(Minecraft.getInstance().font,left+1,top+y,block-66,18,Component.literal(hint));
+            box.setMaxLength(max);box.setHint(Component.literal(hint));box.setValue(value);
+            btn(block-61,y-1,61,20,"Reset","Use the default.",()->box.setValue(""));
+            return addRenderableWidget(box);
+        }
+        @Override public void init(){
+            layout();
+            nick=field(53,"Use original name",nick==null?list.draft.alias(id):nick.getValue(),20);
+            tint=field(99,"Default color or #RRGGBB",tint==null?list.draft.tint(id):tint.getValue(),7);
+            btn(0,206,74,19,"Cancel","Discard edits.",this::onClose);
+            btn(block-74,206,74,19,"Apply","Update the player marker.",()->{
+                if(list.applyEdit(s->s.customize(id,nick.getValue(),tint.getValue().strip())))onClose();
+                else{error=list.error;list.error="";}
+            });
+        }
+        @Override void drawPanel(Surface g){
+            heading(g,"PLAYER  /  "+id);
+            write(g,"Local nickname",1,39,MUTED);write(g,"Marker color",1,85,MUTED);
+            String rgb=tint.getValue();
+            if(rgb.matches("#[a-fA-F0-9]{6}"))g.rect(left+83,top+84,10,10,0xff000000|Integer.parseInt(rgb.substring(1),16));
+            middle(g,"Only you see these changes.",142,MUTED);
+        }
+    }

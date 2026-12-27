@@ -144,7 +144,7 @@ public final class Waypoints {
         private List<Mark> entries=List.of();
         private List<Dial.Point> visible=List.of();
         private boolean readOnly;
-        private Mark target;
+        private Mark target,paused;
         private boolean deaths;
         private long nextExpiry=Long.MAX_VALUE;
         public int expire(long now)throws IOException{
@@ -202,6 +202,30 @@ public final class Waypoints {
                 if(index==i||m.focused)list.set(i,m.focus(index==i&&!m.focused));
             }
             persist(list);
+        }
+        public String toggleFocus(Settings settings,double x,double y,double z,double yaw)throws IOException{
+            if(target!=null){
+                var old=target;
+                focus(entries.indexOf(old));
+                paused=old;
+                return "Unfocused • "+old.name;
+            }
+            int pick=-1;
+            long now=System.currentTimeMillis();
+            if(paused!=null)for(var mark:entries)if(mark.visible&&!mark.expired(now)&&Guide.same(mark,paused)){
+                pick=entries.indexOf(mark);
+                break;
+            }
+            if(pick<0&&settings.on("marks")){
+                var nearest=Dial.arrange(settings,visible,x,y,z,yaw).stream()
+                    .filter(pin->Math.abs(pin.angle())<=10&&!((Mark)pin.point().icon()).expired(now))
+                    .min(Comparator.comparingDouble((Dial.Pin p)->Math.abs(p.angle())).thenComparingDouble(Dial.Pin::distance));
+                if(nearest.isPresent())pick=entries.indexOf(nearest.get().point().icon());
+            }
+            if(pick<0)return "Aim at a waypoint to focus";
+            focus(pick);
+            paused=null;
+            return "Focused • "+target.name;
         }
         public Mark quick(int x,int y,int z)throws IOException{return quick(x,y,z,1);}
         public Mark quick(int x,int y,int z,int icon)throws IOException{

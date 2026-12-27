@@ -8,7 +8,7 @@ public final class Server implements DedicatedServerModInitializer {
         String version=FabricLoader.getInstance().getModContainer("minecraft").orElseThrow().getMetadata().getVersion().getFriendlyString();
         try{
             Class.forName("wayfinder.v"+version.replace('.','_')+".Relay").getMethod("dedicated").invoke(null);
-            System.out.println("[TrailStripe] Registered player, ping and live waypoint channels for "+version);
+            System.out.println("[TrailStripe] Registered player, ping and waypoint sharing channels for "+version);
         }catch(ReflectiveOperationException ex){throw new IllegalStateException("Cannot start TrailStripe relay",ex);}
     }
 }

@@ -4,6 +4,7 @@ vs=['1.21.4', '1.21.5', '1.21.6', '1.21.7', '1.21.8', '1.21.9', '1.21.10', '1.21
 def gen(v,relay=False):
  i=vs.index(v)
  code=Path('src/Client.java.in').read_text(encoding='utf-8').replace('VERSION','v'+v.replace('.','_')).replace('@wayScreens@',Path('src/WayScreens.java.in').read_text(encoding='utf8'))
+ code=code.replace('@playersView@',Path('src/PlayersView.java.in').read_text(encoding='utf8'))
  code=code.replace('@review@',Path('src/Review.java.in').read_text(encoding='utf8'))
  code=code.replace('@guideScreens@',Path('src/GuideScreens.java.in').read_text(encoding='utf8'))
  code=code.replace('@studio@',Path('src/Studio.java.in').read_text(encoding='utf8'))
@@ -77,7 +78,8 @@ def gen(v,relay=False):
   for k,n in methods.items():
    code=re.sub(r'\b'+k+r'\b',('method_'+str(n) if isinstance(n,int) else n),code)
   if i>0:code=code.replace('method_57824','method_58694')
-  code=code.replace('"method_18456"','"players"')
+  # Keep UI labels, search terms and option keys independent of intermediary names.
+  code=re.sub(r'"(?:[^"\\\n]|\\.)*"',lambda m:m.group().replace("method_18456","players"),code)
   code=code.replace('ref.method_1882()', 'ref.getValue()')
   code=code.replace('var p=e.method_1882()', 'var p=e.getValue()')
  else:
@@ -166,6 +168,8 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;''',
    packetType='type',codec='net.minecraft.network.codec.StreamCodec',c2s='serverboundPlay',s2c='clientboundPlay',
    serverWorld='net.minecraft.server.level.ServerLevel',serverTicks='world.getServer().getTickCount()',
    serverDimension='world.dimension().identifier().toString()')
+ attr['listed']='connection.method_45732()' if i<8 else 'connection.getListedOnlinePlayers()'
+ attr['profileName']='info.method_2966().getName()' if i<5 else 'info.method_2966().name()' if i<8 else 'info.getProfile().name()'
  attr['bindingName']='binding.method_1441()' if i<8 else 'binding.getName()'
  if i>=12:
   # SDL changed the keyboard codes, including the unbound key.

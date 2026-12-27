@@ -1,5 +1,13 @@
 # Testing TrailStripe
 
+## 1.15.0
+
+- With two 1.21.4 clients, test Friends and Nobody, send a waypoint with discovery disabled, check the sender and dimension, press N and save hidden. Verify duplicate suppression, inbox persistence and unchanged pings.
+- Verify empty and populated player lists, add and remove a friend from both entry points, focus and unfocus, edit an alias and filter by it. Check the list against the server tab list, including a disconnect. Verify the settings draft can be canceled.
+- From the Overworld, switch to Nether, add a point, focus and unfocus, hide and show, edit, switch away and back, then delete it. Confirm the Overworld list stays unchanged. Test portal projection and focus restoration.
+- Check that legacy Team and Others visibility filters become All while the Team sharing audience stays unchanged.
+- Check settings and waypoint search with typing, clearing, no matches and keyboard focus. Audit bounds and overlaps at GUI scales 2 and 3. Check all eleven keybinds in the three bundled locales.
+
 ## 1.14.0
 
 - Open Social & pings at narrow and wide scales, edit friends, toggle audience and choose Player marker. Check Cancel, Apply, Save & close, nickname, color, focus, resets and reload.

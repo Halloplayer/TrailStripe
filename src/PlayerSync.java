@@ -4,7 +4,7 @@ import java.util.*;
 import io.netty.buffer.ByteBuf;
 import java.nio.charset.StandardCharsets;
 
-/** The server supplies player positions. Explicit block targets and live waypoints travel separately. */
+/** The server supplies player positions. Explicit block targets and shared waypoints travel separately. */
 public final class PlayerSync {
     private PlayerSync(){}
     public static final int LIMIT=256;
@@ -93,28 +93,15 @@ public final class PlayerSync {
             return new Target(get(buf,512),buf.readInt(),buf.readInt(),buf.readInt());
         }
     }
-    public static Navigation.Share parseLive(String text,String dimension){
+    public static Navigation.Share parseShare(String text,String dimension){
         try{
             var share=Navigation.Share.parseText(text);
-            return dimension.equals(share.dimension())&&text.equals(share.text())?share:null;
+            boolean supported=dimension.equals(share.dimension())||switch(share.dimension()){
+                case "minecraft:overworld","minecraft:the_nether","minecraft:the_end"->true;
+                default->false;
+            };
+            return supported&&text.equals(share.text())?share:null;
         }catch(IllegalArgumentException ex){return null;}
-    }
-    public static final class LivePoints {
-        private record Entry(Dial.Point point,long when){}
-        private final Map<UUID,Entry> marks=new LinkedHashMap<>();
-        public void clear(){marks.clear();}
-        public void update(UUID sender,String text,String dimension,long now){
-            if(text.isEmpty()){marks.remove(sender);return;}
-            var share=parseLive(text,dimension);
-            if(share==null||marks.size()>=LIMIT&&!marks.containsKey(sender))return;
-            var point=share.mark().point();
-            marks.put(sender,new Entry(new Dial.Point(false,"↗ "+point.name(),point.x(),point.y(),point.z(),-1,point.icon()),now));
-        }
-        public void append(List<Dial.Point> out,long now){
-            if(marks.isEmpty())return;
-            marks.values().removeIf(entry->now-entry.when()>=8_000_000_000L);
-            for(var entry:marks.values())out.add(entry.point());
-        }
     }
     public record Received(Object level,Frame frame,long when){
         public boolean current(Object world,long now){return level==world&&now-when<3_000_000_000L;}

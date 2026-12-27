@@ -38,9 +38,9 @@ public final class Dial {
         return s.toString();
     }
     static int limit(Settings s,String k,String unlimited){return s.is(k,unlimited)?Integer.MAX_VALUE:s.n(k);}
-    public static boolean accept(Settings s,boolean self,boolean alive,boolean spectator,boolean invisible,boolean sneaking,boolean team){
+    public static boolean accept(Settings s,boolean self,boolean alive,boolean spectator,boolean invisible,boolean sneaking){
         return !self && alive && !spectator && !invisible && (!sneaking||!s.on("hideSneaking"))
-            && !s.is("players","Off") && (!s.is("players","Team")||team) && (!s.is("players","Others")||!team);
+            && !s.is("players","Off");
     }
     static boolean focused(Point p){return p.following||p.icon instanceof Waypoints.Mark m&&m.focused();}
     static List<Pin> arrange(Settings s,List<Point> points,double x,double y,double z,double yaw){

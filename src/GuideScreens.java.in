@@ -99,7 +99,7 @@
         boolean copied;
         final Navigation.Share share;
         SharedLocation(Screen parent,Waypoints.Book data,Navigation.Share received){
-            super(parent,data,"Shared waypoint");share=received;
+            super(parent,dimensionBook(received.dimension()),"Shared waypoint");share=received;
         }
         @Override public void init(){
             layout();
@@ -114,9 +114,9 @@
             btn(half+4,161,half,20,"Save & focus","Start guiding to this location.",()->save(true));
         }
         void save(boolean focus){
-            if(book!=store||!share.dimension().equals(store.dimension)||store.duplicate(share.mark()))return;
+            if(!validStore()||!share.dimension().equals(store.dimension)||store.duplicate(share.mark()))return;
             if(!saveToDisk(-1,share.mark().focus(focus)))return;
-            if(focus)endRecovery();
+            if(focus&&store==book)endRecovery();
             var mc=Minecraft.getInstance();
             notifyUser("Saved • "+share.mark().name());@show@(null);
         }

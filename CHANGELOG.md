@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.15.0
+
+- Replace Live Waypoints with one-time sends. Receiving defaults to On. Press N to review or use the persistent inbox under Y → Review. Direct sends require a 1.15+ host or relay and participating clients.
+- Open Y → Players to search the server list, manage friends, focus a player and customize markers. Saved friends absent from the server list appear separately under Friends.
+- Manage waypoints across dimensions and toggle waypoint focus with an optional keybind.
+- Simplify player visibility to All, Friends or Off. Old Team and Others views migrate to All. The outgoing sharing audience stays unchanged.
+- Filter settings and waypoints as you type. Remove fictional names from player previews and field hints.
+
 ## 1.14.0
 
 - Choose who receives distant positions, live waypoints and pings. Friends, Team and Nobody require a 1.14.0 relay. Friends sends listed names to the relay. Default Everyone retains older ping compatibility.

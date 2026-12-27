@@ -45,7 +45,7 @@ public final class Relay {
     static final Map<Object,PingPacket> incoming=new WeakHashMap<>();
     static final Map<Object,Long> lastPing=new WeakHashMap<>();
     static void relayPings(@serverWorld@ world,UUID owner){
-        relayLive(world,owner);
+        relayShares(world,owner);
         if(incoming.isEmpty())return;
         if(!relay){incoming.clear();return;}
         for(var sender:world.players()){
@@ -99,7 +99,7 @@ public final class Relay {
             rules.put(ctx.player(),packet.rule());
             subscribed.add(ctx.player());
         });
-        registerLive();
+        registerShares();
     }
     static void broadcast(@serverWorld@ world,UUID owner){
         if(!relay||@serverTicks@%10!=0||subscribed.isEmpty())return;
@@ -122,54 +122,65 @@ public final class Relay {
         }
     }
 
-    record Live(UUID source,boolean listening,String text) implements @payload@ {
-        static final @channel@<Live> ID=new @channel@<>(@identifier@("trailstripe","live_v1"));
-        public @channel@<Live> @packetType@(){return ID;}
+    // Empty body registers reception (client) or reports delivery count (server).
+    record SharePacket(String from,String text) implements @payload@ {
+        static final @channel@<SharePacket> ID=new @channel@<>(@identifier@("trailstripe","waypoint_share_v1"));
+        public @channel@<SharePacket> @packetType@(){return ID;}
     }
     static final Set<Object> listeners=Collections.newSetFromMap(new WeakHashMap<>());
-    static final Set<Object> broadcasting=Collections.newSetFromMap(new WeakHashMap<>());
     static final Map<Object,String> pending=new WeakHashMap<>();
-    static void registerLive(){
-        var codec=new @codec@<io.netty.buffer.ByteBuf,Live>(){
-            public Live decode(io.netty.buffer.ByteBuf b){
-                return new Live(new UUID(b.readLong(),b.readLong()),b.readBoolean(),PlayerSync.get(b,1024));
+    static final Map<Object,Long> lastSend=new WeakHashMap<>();
+    static void registerShares(){
+        var codec=new @codec@<io.netty.buffer.ByteBuf,SharePacket>(){
+            public SharePacket decode(io.netty.buffer.ByteBuf b){
+                return new SharePacket(PlayerSync.get(b,64),PlayerSync.get(b,1024));
             }
-            public void encode(io.netty.buffer.ByteBuf b,Live p){
-                b.writeLong(p.source().getMostSignificantBits()).writeLong(p.source().getLeastSignificantBits());
-                b.writeBoolean(p.listening());
+            public void encode(io.netty.buffer.ByteBuf b,SharePacket p){
+                PlayerSync.put(b,p.from(),64);
                 PlayerSync.put(b,p.text(),1024);
             }
         };
-        PayloadTypeRegistry.@c2s@().register(Live.ID,codec);
-        PayloadTypeRegistry.@s2c@().register(Live.ID,codec);
-        ServerPlayNetworking.registerGlobalReceiver(Live.ID,(packet,ctx)->{
-            if(packet.listening())listeners.add(ctx.player());
-            else listeners.remove(ctx.player());
-            // Coalesce updates per connection. Never trust a client-supplied identity.
-            if(relay)pending.put(ctx.player(),packet.listening()?packet.text():"");
+        PayloadTypeRegistry.@c2s@().register(SharePacket.ID,codec);
+        PayloadTypeRegistry.@s2c@().register(SharePacket.ID,codec);
+        ServerPlayNetworking.registerGlobalReceiver(SharePacket.ID,(packet,ctx)->{
+            var sender=ctx.player();
+            if(packet.text().isEmpty()){
+                if("on".equals(packet.from()))listeners.add(sender);
+                else listeners.remove(sender);
+                return;
+            }
+            long now=System.nanoTime();
+            Long last=lastSend.get(sender);
+            if(last!=null&&now-last<1_000_000_000L)return;
+            lastSend.put(sender,now);
+            if(relay)pending.put(sender,packet.text());
+            else if(ServerPlayNetworking.canSend(sender,SharePacket.ID))
+                ServerPlayNetworking.send(sender,new SharePacket("0",""));
         });
     }
-    static void relayLive(@serverWorld@ world,UUID owner){
+    static void relayShares(@serverWorld@ world,UUID owner){
         if(!relay){pending.clear();return;}
-        if(pending.isEmpty()||@serverTicks@%10!=0)return;
+        if(pending.isEmpty())return;
         for(var sender:world.players()){
             String text=pending.remove(sender);
             if(text==null)continue;
-            if(!text.isEmpty()){
-                if(!Objects.equals(owner,sender.getUUID())&&!subscribed.contains(sender))continue;
-                if(sender.isSpectator()||sender.isInvisible()||!sender.isAlive())continue;
-                var share=PlayerSync.parseLive(text,@serverDimension@);
-                if(share==null)continue;
-                text=share.text();
-                broadcasting.add(sender);
-            }else if(!broadcasting.remove(sender))continue;
-            var packet=new Live(sender.getUUID(),true,text);
-            for(var viewer:world.players()){
-                if(viewer==sender||viewer.isSpectator()||!listeners.contains(viewer))continue;
-                if(!Objects.equals(owner,viewer.getUUID())&&!subscribed.contains(viewer))continue;
-                if(!text.isEmpty()&&!rule(sender,Objects.equals(owner,sender.getUUID())).allows(viewer.getName().getString(),viewer.isAlliedTo(sender)))continue;
-                if(ServerPlayNetworking.canSend(viewer,Live.ID))ServerPlayNetworking.send(viewer,packet);
+            boolean host=Objects.equals(owner,sender.getUUID());
+            int count=0;
+            if((host||subscribed.contains(sender))&&!sender.isSpectator()&&!sender.isInvisible()&&sender.isAlive()
+                &&PlayerSync.parseShare(text,@serverDimension@)!=null){
+                var packet=new SharePacket(sender.getName().getString(),text);
+                var audience=rule(sender,host);
+                for(var viewer:world.players()){
+                    if(viewer==sender||viewer.isSpectator()||!listeners.contains(viewer))continue;
+                    if(!audience.allows(viewer.getName().getString(),viewer.isAlliedTo(sender)))continue;
+                    if(ServerPlayNetworking.canSend(viewer,SharePacket.ID)){
+                        ServerPlayNetworking.send(viewer,packet);
+                        count++;
+                    }
+                }
             }
+            if(ServerPlayNetworking.canSend(sender,SharePacket.ID))
+                ServerPlayNetworking.send(sender,new SharePacket(Integer.toString(count),""));
         }
     }
 }

@@ -8,10 +8,18 @@
     }
     static void registerMarkers(){
         Relay.registerPackets();
-        ClientPlayNetworking.registerGlobalReceiver(Live.ID,(packet,ctx)->{
+        ClientPlayNetworking.registerGlobalReceiver(SharePacket.ID,(packet,ctx)->{
             var mc=ctx.client();
-            if(mc.level!=null&&mc.level==joinedLevel&&listening&&config.on("livePoints")&&config.on("sharePlayers"))
-                livePoints.update(packet.source(),packet.text(),@dimension@,System.nanoTime());
+            if(mc.level==null||mc.level!=joinedLevel||mc.level!=waypointLevel||book==null||shares==null)return;
+            if(packet.text().isEmpty()){
+                if(@screen@ instanceof Exchange ex&&packet.from().matches("[0-9]{1,6}"))
+                    ex.status=packet.from().equals("0")?"No eligible recipients":"Sent to "+packet.from()+(packet.from().equals("1")?" player":" players");
+            }else if(config.on("receiveShares")){
+                var share=PlayerSync.parseShare(packet.text(),book.dimension);
+                if(share==null||!shares.receive(packet.from(),packet.text(),dimensionBook(share.dimension()),System.nanoTime()))return;
+                finds.clearPrompt();
+                updatePrompt();
+            }
         });
         ClientPlayNetworking.registerGlobalReceiver(PingPacket.ID,(packet,ctx)->{
             var mc=ctx.client();
@@ -55,7 +63,7 @@
         relay=local&&config.on("sharePlayers");
         if(mc.level!=joinedLevel||mc.getConnection()!=joinedConnection||mc.player!=joinedPlayer){
             joinedPlayer=mc.player;joinedConnection=mc.getConnection();sentRule=null;
-            joinedLevel=mc.level;livePoints.clear();sending=null;checkedMarks=null;listening=false;heartbeat=0;received=null;participating=false;retry=0;
+            joinedLevel=mc.level;registered=null;received=null;participating=false;retry=0;
         }
         if(mc.level==null||mc.player==null||mc.getConnection()==null)return;
         if(!local){
@@ -71,30 +79,17 @@
                 participating=want;sentRule=next;
             }
         }
-        syncLive(mc);
+        syncShares();
     }
 
-    static final PlayerSync.LivePoints livePoints=new PlayerSync.LivePoints();
-    static Waypoints.Mark sending;
-    static List<Waypoints.Mark> checkedMarks;
-    static boolean listening;
-    static int heartbeat;
+    static Boolean registered;
     static boolean available(Minecraft mc){
-        return canShare(mc)&&ClientPlayNetworking.canSend(Live.ID);
+        return canShare(mc)&&ClientPlayNetworking.canSend(SharePacket.ID);
     }
-    static void syncLive(Minecraft mc){
-        if(mc.level==null||mc.player==null||mc.getConnection()==null)return;
-        boolean want=config.on("sharePlayers")&&config.on("livePoints");
-        if(!want&&listening)livePoints.clear();
-        // The book replaces its immutable list after every edit.
-        if(sending!=null&&(!want||!canShare(mc)||book==null||checkedMarks!=book.all()&&!book.all().contains(sending))){
-            sending=null;heartbeat=0;
-        }
-        checkedMarks=sending==null||book==null?null:book.all();
-        if((!want&&!listening)||(want==listening&&--heartbeat>0))return;
-        heartbeat=60;
-        if(!ClientPlayNetworking.canSend(Live.ID)){listening=false;sending=null;return;}
-        listening=want;
-        String text=sending==null?"":new Navigation.Share(book.dimension,sending).text();
-        ClientPlayNetworking.send(new Live(mc.player.getUUID(),want,text));
+    static void syncShares(){
+        boolean want=config.on("receiveShares");
+        if(registered!=null&&registered==want)return;
+        if(!ClientPlayNetworking.canSend(SharePacket.ID))return;
+        ClientPlayNetworking.send(new SharePacket(want?"on":"off",""));
+        registered=want;
     }
