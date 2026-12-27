@@ -15,16 +15,17 @@ TrailStripe keeps directions, players and destinations in a narrow compass bar. 
 
 ## Next task — verify approved downloads
 
-[CurseForge](https://www.curseforge.com/minecraft/mc-mods/trailstripe/files/10641005) and [Modrinth](https://modrinth.com/mod/trailstripe/version/1.13.0) received the verified [1.13.0 release](https://github.com/Halloplayer/TrailStripe/releases/tag/v1.13.0). Both submissions are under review. Public download checks are pending moderation.
+[CurseForge](https://www.curseforge.com/minecraft/mc-mods/trailstripe/files/10641272) and [Modrinth](https://modrinth.com/mod/trailstripe/version/1.14.0) received the verified [1.14.0 release](https://github.com/Halloplayer/TrailStripe/releases/tag/v1.14.0). Both storefronts accepted the upload. Public download checks are pending processing and moderation.
 
 - [x] Confirm the distribution license and project ownership for both listings.
 - [x] Prepare the description, [icon](resources/assets/trailstripe/icon.png), [screenshots](docs), installation steps and links to the source and issue tracker.
 - [x] Submit TrailStripe to CurseForge.
 - [x] Submit TrailStripe to Modrinth.
-- [ ] Verify both public downloads against the GitHub release checksums and test installation in a clean Fabric profile.
+- [x] Verify GitHub release checksums and test the published JAR in a clean Minecraft 1.21.4 Fabric profile.
+- [ ] Verify both public storefront downloads against the GitHub release checksums.
 - [ ] Add both verified listing links to the README.
 
-From 1.11.0 use the same Fabric JAR for both platforms and identify the optional server relay. List Fabric API as required and Mod Menu as optional. Match the Minecraft versions to the [release metadata](https://github.com/Halloplayer/TrailStripe/blob/v1.13.0/resources/fabric.mod.json).
+From 1.11.0 use the same Fabric JAR for both platforms and identify the optional server relay. List Fabric API as required and Mod Menu as optional. Match the Minecraft versions to the [release metadata](https://github.com/Halloplayer/TrailStripe/blob/v1.14.0/resources/fabric.mod.json).
 
 ## Release plan
 
