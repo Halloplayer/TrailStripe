@@ -161,7 +161,7 @@ In a disposable client world, add one standard boss event and then two more. Che
 
 ## Standard release workflow
 
-For every requested TrailStripe version, include distribution and installation in the release task unless the maintainer requests a preview or a narrower scope.
+Prepare and test each requested version and handle local installation automatically unless the maintainer requests a preview or narrower scope. Before publishing, ask the maintainer for one confirmation covering GitHub, CurseForge and Modrinth for that version. A version-specific request to publish on those platforms is confirmation. Until approved, keep changes local and do not push, tag remotely or change storefronts.
 
 1. Update the version, changelog, documentation, screenshots and tests. Build all adapters and run the automated checks and a clean 1.21.4 smoke test.
 2. Push the verified commit and matching version tag. Check GitHub Actions and verify the published JAR against SHA256SUMS.txt and the tested classes.
