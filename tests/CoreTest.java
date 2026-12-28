@@ -71,6 +71,21 @@ public class CoreTest implements Dial.Canvas {
         var bits=new int[]{0,0,273,443,511,511,511,0,0};
         assert Waypoints.iconName(9).equals("Heart")&&Waypoints.iconName(10).equals("Crown");
         assert java.util.Arrays.equals(bits,Waypoints.pixels(10,false));
+        var seen=new java.util.HashSet<Integer>();
+        var shapes=new java.util.HashSet<String>();
+        for(var row:Waypoints.GALLERY){
+            assert row.length==8;
+            for(int id:row){
+                assert seen.add(id);
+                int[] pixels=Waypoints.pixels(id,true);
+                assert pixels.length==9&&java.util.Arrays.stream(pixels).allMatch(v->v>=0&&v<=511);
+                assert shapes.add(java.util.Arrays.toString(pixels));
+                var marker=new Waypoints.Mark("Test",1,2,3,123,id,true);
+                var wire=new Navigation.Share("minecraft:overworld",marker).text();
+                assert Navigation.Share.parseText(wire).mark().equals(marker);
+            }
+        }
+        assert seen.size()==Waypoints.ICONS.length;
         var settings=new Settings();
         settings.set("markIcon","Crown");settings.set("pingIcon","Crown");
         assert settings.defaultIcon()==10&&settings.is("pingIcon","Crown");
@@ -129,7 +144,8 @@ public class CoreTest implements Dial.Canvas {
         // All settings screens share the same ordered choices, directions and reset semantics.
         for(var opt:Settings.FIELDS.values()){
             var choices=Settings.choices(opt);
-            assert choices.size()<=21 : "Value picker needs another page: "+opt.key();
+            if(Settings.iconOption(opt))assert choices.size()==Waypoints.ICONS.length&&choices.containsAll(java.util.Arrays.asList(Waypoints.ICONS));
+            else assert choices.size()<=21 : "Value picker needs another page: "+opt.key();
             assert new HashSet<>(choices).size()==choices.size();
             int last=Integer.MIN_VALUE;
             for(int i=0;i<choices.size();i++){

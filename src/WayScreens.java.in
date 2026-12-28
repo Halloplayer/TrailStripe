@@ -602,19 +602,23 @@ public abstract static class WayScreen extends Screen {
                     hex.setValue(Waypoints.hex(Waypoints.COLORS[j]));error="";
                 });
             }
-            int count=Waypoints.ICONS.length;
+            int count=Waypoints.QUICK_ICONS;
             for(int i=0;i<count;i++){
                 int j=i;
                 btn(i*block/count,143,(i+1)*block/count-i*block/count-1,22,"",Waypoints.ICONS[i]+(Waypoints.edited(i)?" (custom)":Waypoints.packed(i)?" (resource pack)":" (built-in)"),()->icon=j);
             }
-            var library=btn(block-207,126,56,16,"Library","Pick a saved custom icon.",()->{
+            btn(block-242,126,72,16,"More icons","Browse all built-in icons in this waypoint's color.",()->{
+                var mc=Minecraft.getInstance();
+                @show@(new IconGallery(this,icon,previewColor(),id->icon=id));
+            });
+            btn(block-168,126,56,16,"Library","Pick a saved custom icon.",()->{
                 var mc=Minecraft.getInstance();@show@(new IconLibrary(this));
             });
 
-            btn(block-149,126,78,16,"Create icon","Draw a new symbol or copy the selected one.",()->{
+            btn(block-110,126,58,16,"Create","Draw a new symbol or copy the selected one.",()->{
                 var mc=Minecraft.getInstance();@show@(new PixelEditor(this,icon,true));
             });
-            btn(block-69,126,69,16,"Edit icon","Change this symbol everywhere on this device.",()->{
+            btn(block-50,126,50,16,"Edit","Change this symbol everywhere on this device.",()->{
                 var mc=Minecraft.getInstance();@show@(new PixelEditor(this,icon,false));
             });
             btn(block-166,169,62,20,visible?"Visible":"Hidden","Show this marker on your compass.",()->{visible=!visible;init();});
@@ -627,22 +631,24 @@ public abstract static class WayScreen extends Screen {
             btn(half+4,206,block-half-4,19,index<0?"Add waypoint":old.deathTime()>0?"Keep permanently":"Save waypoint","Save on this computer.",this::saveMark);
             if(fresh)setInitialFocus(nameField);
         }
+        int previewColor(){
+            try{return Waypoints.parse(hex.getValue());}catch(IllegalArgumentException ex){return 0xffffff;}
+        }
         @Override void drawPanel(Surface g){
-            int rgb;
-            try{rgb=Waypoints.parse(hex.getValue());}catch(IllegalArgumentException ex){rgb=0xffffff;}
+            int rgb=previewColor();
             middle(g,fit(g,(index<0?"NEW WAYPOINT":"EDIT WAYPOINT")+"  /  "+dimensionLabel(),block-38),4,GOLD);
             int cw=(block-12)/3;
             write(g,"Name",0,23,0xffedf6ff);
             write(g,"X",0,58,0xffedf6ff);write(g,"Y (optional)",cw+6,58,0xffedf6ff);write(g,"Z",2*(cw+6),58,0xffedf6ff);
             write(g,"Group",0,175,0xffedf6ff);
             write(g,"Color",0,94,0xffedf6ff);
-            write(g,fit(g,"Icon   "+Waypoints.iconName(icon),block-210),0,131,0xffedf6ff);
+            write(g,fit(g,(block>=350?"Icon   ":"")+Waypoints.iconName(icon),block-245),0,131,0xffedf6ff);
             for(int i=0;i<10;i++){
                 int a=71+(block-71)*i/10,b=71+(block-71)*(i+1)/10;
                 g.rect(left+a+4,top+109,b-a-9,11,0xff000000|Waypoints.COLORS[i]);
                 if(rgb==Waypoints.COLORS[i])g.rect(left+a,top+124,b-a-1,2,0xffffffff);
             }
-            int count=Waypoints.ICONS.length;
+            int count=Waypoints.QUICK_ICONS;
             for(int i=0;i<count;i++){
                 int a=i*block/count,b=(i+1)*block/count;
                 g.rect(left+a+2,top+145,b-a-5,17,0xff172332);

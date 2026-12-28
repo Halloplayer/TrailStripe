@@ -34,7 +34,10 @@
         }
         buttons.add(x,y,18,h,"<",ui("Previous")+": "+valueText(opt,before),()->apply.accept(before));
         var value=buttons.add(x+20,y,center,h,label,full+"\n"+ui("Choose a value.")+" "+opt.help()+"\n"+ui("Default")+": "+valueText(opt,original),()->{
-            @show@(new ValuePicker(parent,opt,settings.get(opt.key()),apply));
+            if(Settings.iconOption(opt)){
+                int id=Arrays.asList(Waypoints.ICONS).indexOf(settings.get(opt.key()));
+                @show@(new IconGallery(parent,id,0xffd66b,i->apply.accept(Waypoints.ICONS[i])));
+            }else @show@(new ValuePicker(parent,opt,settings.get(opt.key()),apply));
         });
         if(settings.changed(opt))@gold@
         buttons.add(x+w-60,y,18,h,">",ui("Next")+": "+valueText(opt,after),()->apply.accept(after));

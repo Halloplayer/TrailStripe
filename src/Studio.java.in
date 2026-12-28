@@ -1,4 +1,45 @@
     static final java.nio.file.Path ICON_DIR=Wayfinder.FILE.resolveSibling("trailstripe-icons");
+    static final class IconGallery extends WayScreen {
+        static final String[] GROUPS={"Places","Travel","Gear","Nature","Symbols"};
+        final int selected,rgb;
+        final java.util.function.IntConsumer choose;
+        IconGallery(Screen source,int selected,int rgb,java.util.function.IntConsumer choose){
+            super(source,null,"Waypoint icons");
+            this.selected=selected;this.rgb=rgb;this.choose=choose;
+        }
+        int edge(int col){return 50+(block-50)*col/8;}
+        String label(int id){
+            return tr("value."+translationId(Waypoints.iconName(id)),Waypoints.iconName(id));
+        }
+        @Override public void init(){
+            layout();
+            for(int row=0;row<Waypoints.GALLERY.length;row++){
+                int col=0;
+                for(int id:Waypoints.GALLERY[row]){
+                    int x=edge(col++);
+                    btn(x,26+row*32,edge(col)-x-2,29,"",label(id),()->{
+                        onClose();
+                        if(selected!=id)choose.accept(id);
+                    });
+                }
+            }
+            back("Back");
+        }
+        @Override void drawPanel(Surface g){
+            heading(g,"CHOOSE ICON");
+            for(int row=0;row<Waypoints.GALLERY.length;row++){
+                int y=26+row*32,col=0;
+                write(g,GROUPS[row],0,y+11,MUTED);
+                for(int id:Waypoints.GALLERY[row]){
+                    int x=edge(col++),w=edge(col)-x-2;
+                    g.rect(left+x+2,top+y+2,w-4,25,id==selected?0xff493b23:0xff172332);
+                    Waypoints.paint(g,left+x+(w-17)/2,top+y+6,17,id,rgb);
+                    if(id==selected)g.rect(left+x,top+y+27,w,2,GOLD);
+                }
+            }
+            middle(g,"Selected: "+(Waypoints.localId(selected)?Waypoints.iconName(selected):label(selected)),190,GOLD);
+        }
+    }
     static final class IconLibrary extends WayScreen {
         final Editor owner;
         final List<Integer> ids=Waypoints.libraryIds();

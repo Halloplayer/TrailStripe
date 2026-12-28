@@ -2,6 +2,7 @@
 
 ## 1.17.0
 
+- Open More icons on both GUI scales. Verify all 40 drawings fit, Back preserves the selection and choosing Boat saves it with the original color. Check the same gallery for Default icon and Ping icon.
 - Check that Crown follows Heart on narrow and wide waypoint editors. Select it, save, reopen and share it. Confirm all ten color swatches remain available.
 - Check every tab at compact and wide GUI scales for overlaps, clipped controls and missing shortcuts. Scroll Discovery from first to last and jump to a rule from search.
 - Create a named drawing, copy and paste it in Library, then send a waypoint to another client with a different drawing of the same name. Check Review, Save & Hide, group import, restart and reuse. Reject malformed drawings and verify that preview alone leaves the library untouched.
