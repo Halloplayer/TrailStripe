@@ -2,6 +2,7 @@
 
 ## 1.17.0
 
+- Check that Crown follows Heart on narrow and wide waypoint editors. Select it, save, reopen and share it. Confirm all ten color swatches remain available.
 - Check every tab at compact and wide GUI scales for overlaps, clipped controls and missing shortcuts. Scroll Discovery from first to last and jump to a rule from search.
 - Create a named drawing, copy and paste it in Library, then send a waypoint to another client with a different drawing of the same name. Check Review, Save & Hide, group import, restart and reuse. Reject malformed drawings and verify that preview alone leaves the library untouched.
 - Upgrade global and world profiles from two detail rows. Select two again, save and reload. Other row counts should stay unchanged.

@@ -602,9 +602,10 @@ public abstract static class WayScreen extends Screen {
                     hex.setValue(Waypoints.hex(Waypoints.COLORS[j]));error="";
                 });
             }
-            for(int i=0;i<10;i++){
+            int count=Waypoints.ICONS.length;
+            for(int i=0;i<count;i++){
                 int j=i;
-                btn(i*block/10,143,(i+1)*block/10-i*block/10-1,22,"",Waypoints.ICONS[i]+(Waypoints.edited(i)?" (custom)":Waypoints.packed(i)?" (resource pack)":" (built-in)"),()->icon=j);
+                btn(i*block/count,143,(i+1)*block/count-i*block/count-1,22,"",Waypoints.ICONS[i]+(Waypoints.edited(i)?" (custom)":Waypoints.packed(i)?" (resource pack)":" (built-in)"),()->icon=j);
             }
             var library=btn(block-207,126,56,16,"Library","Pick a saved custom icon.",()->{
                 var mc=Minecraft.getInstance();@show@(new IconLibrary(this));
@@ -640,7 +641,10 @@ public abstract static class WayScreen extends Screen {
                 int a=71+(block-71)*i/10,b=71+(block-71)*(i+1)/10;
                 g.rect(left+a+4,top+109,b-a-9,11,0xff000000|Waypoints.COLORS[i]);
                 if(rgb==Waypoints.COLORS[i])g.rect(left+a,top+124,b-a-1,2,0xffffffff);
-                a=i*block/10;b=(i+1)*block/10;
+            }
+            int count=Waypoints.ICONS.length;
+            for(int i=0;i<count;i++){
+                int a=i*block/count,b=(i+1)*block/count;
                 g.rect(left+a+2,top+145,b-a-5,17,0xff172332);
                 Waypoints.paint(g,left+(a+b)/2-7,top+147,13,i,rgb);
                 if(i==icon)g.rect(left+a,top+164,b-a-1,2,0xff000000|rgb);

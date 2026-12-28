@@ -107,7 +107,7 @@ public final class Settings {
     public static final Opt[] SOCIAL={
         o("audience","Share with","Restrict distant positions, waypoint sends and pings. Friends sends your list to the relay. Restricted sharing requires a 1.14+ relay. Nearby vanilla tracking is unaffected.","Everyone|Friends|Team|Nobody"),
         o("pingColor","Ping color","Local appearance of sent and received pings.","Mint|Gold|Coral|Violet|Sky|White|Lime|Orange|Cyan"),
-        o("pingIcon","Ping icon","Symbol for incoming and local temporary pings.","Star|Flag|Home|Pickaxe|Gem|Portal|Chest|Skull|Tree|Heart"),
+        o("pingIcon","Ping icon","Symbol for incoming and local temporary pings.","Star|Flag|Home|Pickaxe|Gem|Portal|Chest|Skull|Tree|Heart|Crown"),
         o("pingSound","Ping sound","All plays a sound for your own and incoming pings. Received plays only incoming pings.","All|Received|Off")
     };
     public static final Opt[] GROUPS={
@@ -176,7 +176,7 @@ public final class Settings {
             o("markLabel","Labels","Choose what appears beneath saved markers.","Both|Name|Distance|Off"),
             o("markRange","Max distance","Limit ordinary waypoints. Focused destinations remain visible.","All|128|256|512|1000|5000|10000"),
             o("markArrival","Hide within","Hide waypoints closer than this distance. Focused waypoints stay visible.",HIDE_WITHIN),
-            o("markIcon","Default icon","Used for newly created and quick waypoints.","Flag|Home|Star|Pickaxe|Gem|Portal|Chest|Skull|Tree|Heart"),
+            o("markIcon","Default icon","Used for newly created and quick waypoints.","Flag|Home|Star|Pickaxe|Gem|Portal|Chest|Skull|Tree|Heart|Crown"),
             o("receiveShares","Receive waypoints","Show incoming waypoints in Review. Nothing is saved to your map without your approval.","On|Off"),
             o("pingTime","Ping lifetime","Pings disappear after this many seconds or on leaving the dimension.","15|5|10|30|60|120"),
             on("eta","Travel ETA","Show estimated time to a focused player or waypoint while approaching it.")

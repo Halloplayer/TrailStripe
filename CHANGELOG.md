@@ -2,6 +2,7 @@
 
 ## 1.17.0
 
+- Choose Crown as a built-in waypoint or ping icon.
 - Create named waypoint icons and share the drawing by itself, with a waypoint or in a group. Preview incoming art before saving.
 - Find every shortcut on one Keybinds page and scroll through discovery rules without changing pages.
 - Use Toggle focus to switch directly to an aimed player or waypoint, clear focus or restore the previous target.

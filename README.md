@@ -38,11 +38,13 @@ Both values of the old count-badge setting upgrade to Smart for global and local
 
 ![Local icon editor with a flag and three color previews](docs/icon-editor.png)
 
+**Crown** is the last built-in icon, just after Heart. You can also choose it as your default waypoint or ping icon.
+
 **Make a new icon.** Choose **Create icon** in the waypoint editor. Draw on the blank grid or use **Copy selected** to start with a symbol you already like. Name it and choose **Save icon**. Reuse it from **Library**. Back up `config/trailstripe-icons` with your waypoints.
 
 **Share a drawing.** Select your custom icon, open **Library → Copy icon** and send the code to a friend. They can choose **Library → Paste icon**, preview or edit the drawing, and save it under a new name. The code contains only the name and pixels.
 
-Named custom icons also travel with shared waypoints and groups. Review shows the drawing before you save. Matching drawings reuse an existing icon and name conflicts get a numbered suffix. Use 1.17.0 on both clients and the host or relay for direct sharing. Older clients can read the waypoint from pasted text with a Flag fallback. Edits to the ten built-in symbols stay local. To share one, use **Create icon → Copy selected**.
+Named custom icons also travel with shared waypoints and groups. Review shows the drawing before you save. Matching drawings reuse an existing icon and name conflicts get a numbered suffix. Use 1.17.0 on both clients and the host or relay for direct sharing. Older clients can read the waypoint from pasted text with a Flag fallback. Edits to the eleven built-in symbols stay local. To share one, use **Create icon → Copy selected**.
 
 ## Misc
 
@@ -151,7 +153,7 @@ Choose **Apply** to review your edits, then **Back to settings → Save & close*
 | Maps | Shrink by sets the distance at which markers reach Far size. This affects all ordinary markers. Waypoint pixel art keeps at least nine pixels. |
 | Travel | Choose Flash, Sound or Both on entering the focused waypoint radius. Leave and re-enter after the cooldown to trigger again. |
 
-**Resource packs** can replace each waypoint symbol with a 9 by 9 monochrome design. Put nine rows of nine characters in a file such as `assets/trailstripe/icons/flag.txt`. A # draws a colored pixel and a dot leaves it empty. Use lowercase names home, flag, star, pickaxe, gem, portal, chest, skull, tree or heart. Open Studio after a pack reload to refresh the previews. Missing or invalid symbols use built-in art.
+**Resource packs** can replace each waypoint symbol with a 9 by 9 monochrome design. Put nine rows of nine characters in a file such as `assets/trailstripe/icons/flag.txt`. A # draws a colored pixel and a dot leaves it empty. Use lowercase names home, flag, star, pickaxe, gem, portal, chest, skull, tree, heart or crown. Open Studio after a pack reload to refresh the previews. Missing or invalid symbols use built-in art.
 
 ## Player visibility
 
