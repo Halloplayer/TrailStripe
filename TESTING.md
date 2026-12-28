@@ -1,5 +1,10 @@
 # Testing TrailStripe
 
+## 1.16.1
+
+- Toggle Mark Looted and Looted in the list at GUI scales 2 and 3. Check row height, contrast, long names and focused rows.
+- Verify immediate saving, looted search, clearing a filtered result, remote dimensions, hidden entries and persistence after editing. Check that the editor has no duplicate action.
+
 ## 1.16.0
 
 - Switch focus between a remote waypoint, a player and a death. Check Solo, Dim, Unfocus, Last death, reconnect and the original icon across dimensions. Check that the End has no fabricated bearing.

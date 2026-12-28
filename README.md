@@ -1,4 +1,4 @@
-# TrailStripe 1.16.0
+# TrailStripe 1.16.1
 
 TrailStripe supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
@@ -165,7 +165,7 @@ Install 1.10.1 or later on the host and each participating guest. Invisible play
 
 **Organize locations with Y.** In the editor, enter a group name or use the arrows to cycle between Bases, Farms, Villages, Portals and existing custom groups. Use **All groups** to cycle filters. With a group selected, **Hide group** or **Show group** changes visibility for all members, including those outside the search results. Hiding a focused location clears its focus.
 
-Choose **Edit → Mark Looted** and save to add a check mark. Search for **looted** to find these locations. Old names ending in (Looted) convert automatically.
+Click **Mark Looted** directly in a waypoint row. The name and icon dim and the button reads **Looted**. Click it again to clear the status. Both changes save immediately. Search for **looted** to find these locations. Old names ending in (Looted) convert automatically.
 
 Type a name, group, icon or coordinate to filter as you type. Clear the field to see all results. **Priority** puts the focused waypoint first, followed by visible and then hidden waypoints. Within each group, the nearest entries come first. Newer entries win distance ties. Click to cycle through **Nearest**, **Newest** and **Priority**. The dimension button switches the list you edit. Create, import, edit, hide, focus, share or delete locations without traveling. Choosing a player, waypoint or death replaces the previous focus across dimensions. Remote entries omit direct distance. Nearest uses the 8:1 coordinate conversion between the Overworld and Nether. Other dimensions use your current coordinates.
 

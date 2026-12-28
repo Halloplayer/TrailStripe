@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.16.1
+
+- Mark or unmark a location as looted directly in the waypoint list. Changes save immediately.
+- Replace the small check mark with a gray Looted label. Dim looted names and icons while keeping the focused destination highlighted.
+
 ## 1.16.0
 
 - Focus one player, waypoint or death at a time across dimensions. Navigation settings apply to both players and waypoints. Remote targets keep their icon and show their dimension.

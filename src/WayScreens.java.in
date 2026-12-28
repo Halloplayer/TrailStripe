@@ -98,6 +98,7 @@ public abstract static class WayScreen extends Screen {
     public static final class Manager extends WayScreen {
         private int page;
         private static final int ROW=UiLayout.ROW;
+        private static final int LOOT_WIDTH=72;
         private int capacity=1,footer;
         @Override void drawError(Surface g){middle(g,fit(g,error,block-144),footer+5,BAD);}
         @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical){
@@ -204,6 +205,10 @@ public abstract static class WayScreen extends Screen {
                 var entry=store.all().get(index);
                 int y=46+i*ROW;
                 if(local){
+                    btn(block-165-LOOT_WIDTH,y,LOOT_WIDTH-2,15,entry.looted()?"§7Looted":"Mark Looted",
+                        entry.looted()?"Click to clear the looted status for "+entry.name():"Mark "+entry.name()+" as looted. Search for looted to find it.",()->{
+                            if(saveToDisk(index,entry.looted(!entry.looted()))){error="";init();}
+                        });
                     btn(block-165,y,48,15,entry.focused()?"Unfocus":"Focus",entry.name()+"  /  "+entry.xyz()+"  "+entry.group(),()->{
                         if(!validStore())return;
                         try{focusAt(store,index);if(previous instanceof Panel panel)panel.edit.follow("");if(order==Waypoints.Book.Order.PRIORITY)page=0;init();}catch(java.io.IOException e){error="Cannot save focus.";}
@@ -226,10 +231,12 @@ public abstract static class WayScreen extends Screen {
                 middle(g,store.all().isEmpty()?"No waypoints in this dimension":"No matching waypoints",mid,GOLD);
                 middle(g,store.all().isEmpty()?(local?"Choose + New or Import to get started":"Reopen waypoints"):"Clear the search or select All groups",mid+15,MUTED);
             }
-            int w=block-(local?169:46);
+            int w=block-(local?169+LOOT_WIDTH:46);
             for(int i=0;i<capacity&&page*capacity+i<hits.size();i++){
                 var entry=store.all().get(hits.get(page*capacity+i));
-                int y=46+i*ROW,ink=entry.visible()?0xff000000|entry.rgb():0xffa7a7ac;
+                int y=46+i*ROW;
+                boolean muted=entry.looted()&&!entry.focused();
+                int ink=!entry.visible()?0xff93959b:muted?0xffafb6be:0xff000000|entry.rgb();
                 g.rect(left,top+y,w,15,entry.focused()?0xe0443822:i%2==0?0xcf111822:0xcf1e2b3b);
                 if(entry.focused())g.rect(left,top+y,2,15,GOLD);
                 Waypoints.paint(g,left+3,top+y+2,11,entry.icon(),ink);
@@ -239,14 +246,13 @@ public abstract static class WayScreen extends Screen {
                     String time=remaining==0?"Expired":((remaining+59999)/60000)+" min left";
                     distance=w>=230&&!distance.isEmpty()?distance+" / "+time:time;
                 }
+                if(w-g.measure(distance)<76)distance="";
                 int right=w-4-g.measure(distance);
                 String coords=entry.xyz()+(entry.group().isEmpty()?"":" / "+entry.group());
                 int split=w>=210?Math.min(190,17+(right-17)/2):right;
-                if(entry.looted())write(g,"✓",17,y+4,GOOD);
-                int start=entry.looted()?28:17;
-                write(g,fit(g,entry.name(),split-start-4),start,y+4,entry.visible()?0xfff6f7fa:ink);
+                write(g,fit(g,entry.name(),split-21),17,y+4,entry.visible()&&!muted?0xfff6f7fa:ink);
                 if(split<right)write(g,fit(g,coords,right-split-5),split,y+4,0xffaebfce);
-                write(g,distance,right,y+4,0xffccd5dc);
+                write(g,distance,right,y+4,muted?ink:0xffccd5dc);
             }
             if(error.isEmpty())middle(g,fit(g,(local?hits.size()+" of "+store.all().size():"View only")+"   •   Page "+(page+1)+" / "+pages(),block-140),footer+5,0xffdce6ed);
         }
@@ -528,7 +534,6 @@ public abstract static class WayScreen extends Screen {
             timer=min+Math.floorMod(index-min,minutes.length-min);
             init();
         }
-        private boolean looted;
         private EditBox nameField,fx,fy,fz,hex,folder;
         public Editor(Screen parent,Waypoints.Book store,int index){super(parent,store,"Waypoint editor");this.index=index;}
         private EditBox field(int x,int y,int w,int max,String hint,String value){
@@ -545,7 +550,7 @@ public abstract static class WayScreen extends Screen {
         }
         private void saveMark(){
             try{
-                var entry=Waypoints.create(nameField.getValue(),fx.getValue(),fy.getValue(),fz.getValue(),hex.getValue(),icon,visible).grouped(folder.getValue()).looted(looted);
+                var entry=Waypoints.create(nameField.getValue(),fx.getValue(),fy.getValue(),fz.getValue(),hex.getValue(),icon,visible).grouped(folder.getValue()).looted(index>=0&&store.all().get(index).looted());
                 if(timer<0)entry=entry.until(store.all().get(index).expiresAt());
                 else if(timer>0)entry=entry.until(System.currentTimeMillis()+minutes[timer]*60000L);
                 if(saveToDisk(index,entry)){
@@ -560,7 +565,7 @@ public abstract static class WayScreen extends Screen {
             layout();
             boolean fresh=nameField==null;
             var old=index<0?null:store.all().get(index);
-            if(fresh&&old!=null){looted=old.looted();icon=old.icon();visible=old.visible();if(old.expiresAt()>0)timer=-1;}
+            if(fresh&&old!=null){icon=old.icon();visible=old.visible();if(old.expiresAt()>0)timer=-1;}
             String n=fresh?(old==null?"":old.name()):nameField.getValue();
             String x=fresh?(old==null?"":Integer.toString(old.x())):fx.getValue();
             String y=fresh?(old==null||old.y()==null?"":Integer.toString(old.y())):fy.getValue();
@@ -601,7 +606,6 @@ public abstract static class WayScreen extends Screen {
                 int j=i;
                 btn(i*block/10,143,(i+1)*block/10-i*block/10-1,22,"",Waypoints.ICONS[i]+(Waypoints.edited(i)?" (custom)":Waypoints.packed(i)?" (resource pack)":" (built-in)"),()->icon=j);
             }
-            btn(block-181,126,91,16,looted?"Unmark Looted":"Mark Looted","Track explored locations. Search for looted to find them.",()->{looted=!looted;init();});
             btn(block-86,126,86,16,"Edit icon","Change this symbol everywhere on this device.",()->{
                 var mc=Minecraft.getInstance();
                 @show@(new PixelEditor(this,icon));

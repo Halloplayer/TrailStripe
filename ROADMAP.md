@@ -2,9 +2,13 @@
 
 TrailStripe keeps directions, players and destinations in a narrow compass bar. The design goal is to let players navigate without opening a map or keeping a minimap on screen.
 
+## 1.16.1 — Looted waypoints
+
+Mark a waypoint as looted directly in the list. A muted Looted label replaces the check mark. Click it again to clear the status.
+
 ## 1.16.0 — Focus and waypoint management
 
-Implemented locally. One active target across players, waypoints and deaths, dimension-aware guidance, ETA on icons and groups, editable reviews, looted status and migration of profile defaults. Publication pending approval.
+One active target across players, waypoints and deaths, dimension-aware guidance, ETA on icons and groups, editable reviews, looted status and migration of profile defaults.
 
 ## 1.15.1 — Marker targeting and ordering
 
@@ -64,6 +68,9 @@ From 1.11.0 use the same Fabric JAR for both platforms and identify the optional
 | 1.8.0 | Implemented | Use consistent controls and previews across the interface and safely cancel HUD adjustments |
 | 1.12.0 | Implemented | Draw local icons, choose three more themes, nudge the HUD and bind three new actions. Use localized settings and key names |
 | 1.13.0 | Implemented | Inspect overlapping markers by looking at them and configure grouping in HUD Studio |
+| 1.16.1 | Implemented | Toggle looted status in the waypoint list |
+| 1.16.0 | Implemented | Use a single focus across dimensions, rename shares and track looted locations |
+| 1.15.1 | Implemented | Target grouped icons and ping distant blocks |
 | 1.15.0 | Implemented | Review shared waypoints, manage players, edit across dimensions and toggle focus |
 | 1.14.0 | Implemented | Control outbound sharing, follow players, customize pings and exchange named groups |
 | 1.11.0 | Implemented | Opt into live waypoint sharing, run an optional dedicated relay and choose readout placement |
