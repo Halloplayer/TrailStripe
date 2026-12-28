@@ -205,14 +205,14 @@ public abstract static class WayScreen extends Screen {
                 var entry=store.all().get(index);
                 int y=46+i*ROW;
                 if(local){
-                    btn(block-165-LOOT_WIDTH,y,LOOT_WIDTH-2,15,entry.looted()?"§7Looted":"Mark Looted",
-                        entry.looted()?"Click to clear the looted status for "+entry.name():"Mark "+entry.name()+" as looted. Search for looted to find it.",()->{
-                            if(saveToDisk(index,entry.looted(!entry.looted()))){error="";init();}
-                        });
-                    btn(block-165,y,48,15,entry.focused()?"Unfocus":"Focus",entry.name()+"  /  "+entry.xyz()+"  "+entry.group(),()->{
+                    btn(block-165-LOOT_WIDTH,y,48,15,entry.focused()?"Unfocus":"Focus",entry.name()+"  /  "+entry.xyz()+"  "+entry.group(),()->{
                         if(!validStore())return;
                         try{focusAt(store,index);if(previous instanceof Panel panel)panel.edit.follow("");if(order==Waypoints.Book.Order.PRIORITY)page=0;init();}catch(java.io.IOException e){error="Cannot save focus.";}
                     });
+                    btn(block-115-LOOT_WIDTH,y,LOOT_WIDTH-2,15,entry.looted()?"§7Looted":"Mark Looted",
+                        entry.looted()?"Click to clear the looted status for "+entry.name():"Mark "+entry.name()+" as looted. Search for looted to find it.",()->{
+                            if(saveToDisk(index,entry.looted(!entry.looted()))){error="";init();}
+                        });
                     btn(block-115,y,35,15,entry.visible()?"Hide":"Show","Change compass visibility.",()->{
                         if(saveToDisk(index,entry.toggle()))init();
                     });
