@@ -108,7 +108,7 @@ public final class Settings {
         o("audience","Share with","Restrict distant positions, waypoint sends and pings. Friends sends your list to the relay. Restricted sharing requires a 1.14+ relay. Nearby vanilla tracking is unaffected.","Everyone|Friends|Team|Nobody"),
         o("pingColor","Ping color","Local appearance of sent and received pings.","Mint|Gold|Coral|Violet|Sky|White|Lime|Orange|Cyan"),
         o("pingIcon","Ping icon","Symbol for incoming and local temporary pings.","Star|Flag|Home|Pickaxe|Gem|Portal|Chest|Skull|Tree|Heart"),
-        o("pingSound","Ping sound","Play a short sound locally when a ping appears.","Off|Received|All")
+        o("pingSound","Ping sound","All plays a sound for your own and incoming pings. Received plays only incoming pings.","All|Received|Off")
     };
     public static final Opt[] GROUPS={
             o("groupMode","Grouping","Smart opens the strip when you look at it. Strip stays compact. Off keeps only the lead marker.","Smart|Strip|Off"),
@@ -365,7 +365,7 @@ public final class Settings {
             JsonObject previous=obj.has("_defaults")&&obj.get("_defaults").isJsonObject()
                 ?obj.getAsJsonObject("_defaults"):new JsonObject();
             if(!obj.has("_defaults")){
-                for(String k:List.of("screenArrow","beacon","smooth","deathLimit"))previous.addProperty(k,"Off");
+                for(String k:List.of("screenArrow","beacon","smooth","deathLimit","pingSound"))previous.addProperty(k,"Off");
                 previous.addProperty("rows","2");
             }
             for(var e:previous.entrySet()){

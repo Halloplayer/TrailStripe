@@ -1,4 +1,4 @@
-# TrailStripe 1.16.1
+# TrailStripe 1.16.2
 
 TrailStripe supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
@@ -14,7 +14,7 @@ Open **J → Players → Social & pings**. The status line shows the active conn
 - **Restricted audiences** need TrailStripe 1.14.0 or later on the relay. On older relays a restricted client skips shared marker participation. An older host can still show players using its own world data. Use a trusted server with authenticated usernames. Changing an audience cannot retract coordinates already received.
 - **Y → Players** lists other players shown in the server’s tab list, even beyond entity tracking range. Search usernames or nicknames. **Friends** also includes saved names absent from the tab list, labeled **Not listed**. Select **Add friend** or **Remove friend** to change your own list. There is no invitation. Team uses the server’s scoreboard team, which a server operator can manage with the Minecraft team command.
 - **Focus** follows one player when their position is available. **Edit** sets a local nickname and marker color. Opening Players from Y saves changes immediately. From **J → Players → Social & pings**, use **Apply → Save & close**. You can also enter comma-separated usernames there. The list alone does not provide anyone’s coordinates.
-- **Pings** use your local symbol, color and optional sound. Sound starts off. Ping lifetime and reach remain in Waypoints. No menu opens and no chat message is sent.
+- **Pings** use your local symbol, color and optional sound. Ping sound defaults to **All** for your own and incoming pings. Choose **Received** or **Off** under **J → Players → Social & pings**. Ping lifetime and reach remain in Waypoints. No menu opens and no chat message is sent.
 - **Share a group** by opening Y, selecting a named group and choosing Share group → Copy group. Send the copied text privately. Each group can include up to 128 visible non-death locations from one dimension. The recipient uses Y → Import → Paste group with the matching dimension selected, reviews the list and selects Import group. TrailStripe backs up the current list and skips duplicates. Manual clipboard sharing is independent of the relay.
 
 [Social settings](docs/social.png) · [Players](docs/players.png) · [Group preview](docs/group-transfer.png)

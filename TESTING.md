@@ -1,5 +1,10 @@
 # Testing TrailStripe
 
+## 1.16.2
+
+- Check Ping sound in Social & pings on fresh and upgraded profiles. Verify All for new profiles and the old Off default, preserve Received, then select Off and reopen. Reset should restore All.
+- Check outgoing and incoming pings in two clients with each sound setting.
+
 ## 1.16.1
 
 - Verify Mark Looted sits immediately after Focus or Unfocus at GUI scales 2 and 3. Click Mark Looted, then Looted to unmark the same row. Check row height, contrast, long names and focused rows.

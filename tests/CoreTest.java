@@ -136,15 +136,27 @@ public class CoreTest implements Dial.Canvas {
         var data=List.of(new Dial.Point(true,"Alex",9,85,-10,0x5577aa,"skin"),new Dial.Point(false,"Trial Chambers",-20,0,-12,-1,"sprite"),marker.point());
         var path=Files.createTempDirectory("wayfinder-test");
         var profile=path.resolve("legacy-profile.json");
+        assert new Settings().is("pingSound","All");
         Files.writeString(profile,"""
-            {"beacon":"Beam","screenArrow":"Off","smooth":"Off","deathLimit":"Off","rows":"2","scale":"80"}
+            {"pingSound":"Off","_defaults":{"pingSound":"Off"}}
+            """);
+        assert Settings.read(profile).is("pingSound","All");
+        Files.writeString(profile,"""
+            {"pingSound":"Received","_defaults":{"pingSound":"Off"}}
+            """);
+        assert Settings.read(profile).is("pingSound","Received");
+        Files.writeString(profile,"""
+            {"pingSound":"Off","beacon":"Beam","screenArrow":"Off","smooth":"Off","deathLimit":"Off","rows":"2","scale":"80"}
             """);
         var migratedDefaults=Settings.read(profile);
+        assert migratedDefaults.is("pingSound","All");
+        migratedDefaults.set("pingSound","Off");
         assert migratedDefaults.is("beacon","Icon")&&migratedDefaults.on("screenArrow")&&migratedDefaults.n("smooth")==50;
         assert migratedDefaults.n("deathLimit")==5&&migratedDefaults.n("rows")==3&&migratedDefaults.n("scale")==80;
         migratedDefaults.set("smooth","Off");migratedDefaults.set("screenArrow","Off");migratedDefaults.set("beacon","Off");
         migratedDefaults.set("deathLimit","Off");migratedDefaults.set("rows","2");assert migratedDefaults.save(profile);
         var chosen=Settings.read(profile);
+        assert chosen.is("pingSound","Off");
         assert chosen.is("smooth","Off")&&!chosen.on("screenArrow")&&chosen.is("beacon","Off");
         assert chosen.is("deathLimit","Off")&&chosen.n("rows")==2;
         var vault=new Waypoints.Book(path.resolve("loot"),"vault","minecraft:overworld");

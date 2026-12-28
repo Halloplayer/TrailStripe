@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.16.2
+
+- Ping sound now defaults to All for both your own and incoming pings. Existing Received settings stay in place. Profiles using the previous Off default switch to All. Select Off again to keep pings silent.
+
 ## 1.16.1
 
 - Mark or unmark a location as looted directly in the waypoint list. Changes save immediately.
