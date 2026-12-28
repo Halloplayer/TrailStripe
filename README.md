@@ -1,10 +1,18 @@
-# TrailStripe 1.16.2
+# TrailStripe 1.16.3
 
 TrailStripe supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
 [Download latest release](https://github.com/Halloplayer/TrailStripe/releases/latest) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Test guide](TESTING.md) · [Report an issue](https://github.com/Halloplayer/TrailStripe/issues/new)
 
 ![A focused village on the compass](docs/focus.png)
+
+## Try Dev’s Preset
+
+Open **J → HUD Studio → Presets → Dev’s Preset** to preview the developer’s Midnight bar with an orange pointer, 80% scale, 420 width and player-first marker groups. Choose **Save & close** in settings to keep it or **Cancel** to revert. The eight saved slots stay yours. Only Appearance, Colors, Position & size and Marker groups change. The screenshots also use a 270-degree view and biome display, which you can adjust separately.
+
+![Dev’s Preset in HUD Studio](docs/presets.png)
+
+[See the compass without focus](docs/compass.png)
 
 ## Multiplayer in 1.15.0
 
@@ -171,7 +179,7 @@ Type a name, group, icon or coordinate to filter as you type. Clear the field to
 
 The list adapts to your GUI scale. Scroll over the rows to change pages, or click **Previous** and **Next**. On narrow screens, hover over **Focus** or **Share** to read the full name, coordinates and group.
 
-![Editing Nether waypoints from the Overworld](docs/manager.png)
+![Managing waypoints in the Overworld](docs/manager.png)
 
 **Send a waypoint.** Use **Y → Share → Send waypoint**. This sends a single copy to eligible members of your **Share with** audience in your current dimension, without a chat message. You can send a location in a different vanilla dimension. The sender, recipients and host or dedicated relay need TrailStripe 1.15.0 or later. Enable **Share markers** on the sender and integrated host. For older versions, use **Copy** or the optional **Chat draft**.
 

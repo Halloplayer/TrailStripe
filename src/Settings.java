@@ -390,6 +390,21 @@ public final class Settings {
         "playerIcon","playerLabel","playerTint","vertical","mapLabel","mapIcon","minSize","shrink",
         "theme","background","opacity","panel","text","red","accent","person","destination","shadow","labelBack","idle",
         "focusMode","focusLabel","markLabel","markIcon");
+    // Only HUD Studio controls can cross the preset boundary.
+    public Settings devPreset(){
+        var draft=copy();
+        try(var stream=Settings.class.getResourceAsStream("/dev-preset.json")){
+            var preset=JsonParser.parseString(new String(stream.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8))
+                .getAsJsonObject().getAsJsonObject("studio");
+            for(var page:STUDIO)for(var opt:page){
+                String v=preset.remove(opt.key()).getAsString();
+                draft.set(opt.key(),v);
+                if(!draft.is(opt.key(),v))throw new IllegalArgumentException(opt.key());
+            }
+            if(preset.size()!=0)throw new IllegalArgumentException("Unexpected preset keys");
+        }catch(Exception e){throw new IllegalArgumentException("Invalid Dev's Preset",e);}
+        return draft;
+    }
     public String style(){
         var obj=new JsonObject();
         for(String k:values.keySet())if(VISUAL.contains(k))obj.addProperty(k,get(k));
