@@ -108,6 +108,31 @@ public abstract static class WayScreen extends Screen {
             page=next;init();return true;
         }
         private String folder,query="";
+        private Waypoints.Book.Filter filters=Waypoints.Book.Filter.ALL;
+        private boolean selecting;
+        private List<Waypoints.Mark> snapshot,shown;
+        private final Set<Integer> selected=new HashSet<>();
+        void resetFilters(){
+            filters=Waypoints.Book.Filter.ALL;folder=null;
+            query="";if(search!=null)search.setValue("");
+            refresh();
+        }
+        void finishSelection(){
+            selecting=false;selected.clear();snapshot=null;refresh();
+        }
+        @Override public void onClose(){
+            if(selecting){finishSelection();return;}
+            super.onClose();
+        }
+        void selectionBar(){
+            var mc=Minecraft.getInstance();
+            int w=(block-9)/4;
+            btn(0,0,w,19,"Select all","Select all "+hits.size()+" matches on every page in "+dimensionLabel()+".",()->{selected.addAll(hits);init();});
+            btn(w+3,0,w,19,"Clear","Clear the selection.",()->{selected.clear();init();});
+            var clear=btn(2*w+6,0,w,19,"Actions","Edit or delete selected waypoints.",()->@show@(new BulkActions(this)));
+            clear.active=!selected.isEmpty();
+            btn(3*w+9,0,w,19,"Cancel","Leave selection mode.",this::finishSelection);
+        }
         private EditBox search;
         private Waypoints.Book.Order order=Waypoints.Book.Order.PRIORITY;
         private List<Integer> hits=List.of();
@@ -153,8 +178,14 @@ public abstract static class WayScreen extends Screen {
             var me=mc.player;
             boolean local=validStore()&&me!=null;
             double factor=scaleToSelection();
-            hits=store.filtered(query,folder,order,local?me.getX()*factor:0,local?me.getY():0,local?me.getZ()*factor:0);
+            shown=store.all();
+            hits=store.filtered(query,folder,order,local?me.getX()*factor:0,local?me.getY():0,local?me.getZ()*factor:0,filters);
             page=Math.clamp(page,0,pages()-1);
+            if(selecting&&(!local||snapshot!=store.all())){
+                selecting=false;selected.clear();snapshot=null;error="List changed. Select again.";
+            }
+            if(selecting)selectionBar();
+            else {
             if(local){
                 boolean compact=block<368;
                 btn(0,0,compact?39:45,19,"+ New","Create a waypoint.",()->@show@(new Editor(this,store,-1)));
@@ -187,23 +218,33 @@ public abstract static class WayScreen extends Screen {
                     }catch(java.io.IOException e){error="Cannot save focus.";return;}
                     init();
                 });
-            if(local&&folder!=null){
-                if(!folder.isEmpty())btn(85,footer-18,90,16,"Share group","Preview visible locations in this group before copying.",()->{
-                    try{
-                        String text=Navigation.Bundle.export(store.dimension,folder,store.all());
-                        @show@(new GroupTransfer(this,store,text,true));
-                    }catch(IllegalArgumentException ex){error=ex.getMessage();}
+            if(local){
+                boolean active=!filters.equals(Waypoints.Book.Filter.ALL);
+                btn(0,footer-18,62,16,active?"Filters *":"Filters","Filter by visibility, loot status, type or icon. Manage the current group.",()->@show@(new WayFilters(this)));
+                if(!hits.isEmpty())btn(65,footer-18,57,16,"Select","Select multiple results across pages in this dimension.",()->{
+                    selecting=true;selected.clear();snapshot=shown;error="";init();
                 });
-                boolean show=store.all().stream().noneMatch(m->m.group().equalsIgnoreCase(folder)&&m.visible());
-                btn(0,footer-18,82,16,show?"Show group":"Hide group","Apply to every location in this group.",()->{
+                if(store.undoCount()>0)btn(125,footer-18,75,16,"Undo ("+store.undoCount()+")","Restore the last deletion here. Expired and recreated locations are skipped.",()->{
                     if(!validStore())return;
-                    try{store.showGroup(folder,show);refreshProjection();init();}catch(java.io.IOException e){error="Cannot save group.";}
+                    try{
+                        int restored=store.undoDelete(System.currentTimeMillis());
+                        refreshProjection();resetFilters();
+                        if(restored==0)error="Expired or already saved";
+                    }catch(java.io.IOException ex){error="Cannot restore waypoints.";}
                 });
+            }
             }
             for(int i=0;i<capacity&&page*capacity+i<hits.size();i++){
                 final int index=hits.get(page*capacity+i);
                 var entry=store.all().get(index);
                 int y=46+i*ROW;
+                if(selecting){
+                    btn(block-72,y,72,15,selected.contains(index)?"Deselect":"Select",entry.name()+"  /  "+entry.xyz(),()->{
+                        if(!selected.add(index))selected.remove(index);
+                        init();
+                    });
+                    continue;
+                }
                 if(local){
                     btn(block-165-LOOT_WIDTH,y,48,15,entry.focused()?"Unfocus":"Focus",entry.name()+"  /  "+entry.xyz()+"  "+entry.group(),()->{
                         if(!validStore())return;
@@ -230,15 +271,17 @@ public abstract static class WayScreen extends Screen {
             if(hits.isEmpty()){
                 int mid=(footer+26)/2;
                 middle(g,store.all().isEmpty()?"No waypoints in this dimension":"No matching waypoints",mid,GOLD);
-                middle(g,store.all().isEmpty()?(local?"Choose + New or Import to get started":"Reopen waypoints"):"Clear the search or select All groups",mid+15,MUTED);
+                middle(g,store.all().isEmpty()?(local?"Choose + New or Import to get started":"Reopen waypoints"):"Check your search, group and filters",mid+15,MUTED);
             }
-            int w=block-(local?169+LOOT_WIDTH:46);
+            if(selecting)middle(g,selected.size()+" of "+hits.size()+" selected  /  "+dimensionLabel(),29,GOLD);
+            int w=block-(selecting?75:local?169+LOOT_WIDTH:46);
             for(int i=0;i<capacity&&page*capacity+i<hits.size();i++){
-                var entry=store.all().get(hits.get(page*capacity+i));
+                var entry=shown.get(hits.get(page*capacity+i));
                 int y=46+i*ROW;
                 boolean muted=entry.visible()&&entry.looted()&&!entry.focused();
                 int ink=!entry.visible()?0xff93959b:muted?(0xff000000|LOOTED_RGB):0xff000000|entry.rgb();
-                g.rect(left,top+y,w,15,entry.focused()?0xe0443822:i%2==0?0xcf111822:0xcf1e2b3b);
+                boolean picked=selecting&&selected.contains(hits.get(page*capacity+i));
+                g.rect(left,top+y,w,15,picked?0xff285369:entry.focused()?0xe0443822:i%2==0?0xcf111822:0xcf1e2b3b);
                 if(entry.focused())g.rect(left,top+y,2,15,GOLD);
                 Waypoints.paintMark(g,left+3,top+y+2,11,entry,entry.visible()?entry.rgb():ink);
                 String distance=local&&store==book?Math.round(entry.distance(me.getX(),me.getY(),me.getZ()))+"m":"";
@@ -256,6 +299,125 @@ public abstract static class WayScreen extends Screen {
                 write(g,distance,right,y+4,muted?ink:0xffccd5dc);
             }
             if(error.isEmpty())middle(g,fit(g,(local?hits.size()+" of "+store.all().size():"View only")+"   •   Page "+(page+1)+" / "+pages(),block-140),footer+5,0xffdce6ed);
+        }
+    }
+    static final class WayFilters extends WayScreen {
+        final Manager manager;
+        String visibility,loot,type,folder;
+        int symbol;
+        WayFilters(Manager m){
+            super(m,m.store,"Waypoint filters");manager=m;
+            visibility=m.filters.visibility();loot=m.filters.loot();type=m.filters.kind();
+            symbol=m.filters.symbol();folder=m.folder;
+        }
+        Waypoints.Book.Filter draft(){return new Waypoints.Book.Filter(visibility,loot,type,symbol);}
+        void cycle(int y,String title,String current,List<String> options,java.util.function.Consumer<String> update){
+            int pos=options.indexOf(current);
+            btn(0,y,22,18,"<","Previous "+title,()->{update.accept(options.get(Math.floorMod(pos-1,options.size())));init();});
+            btn(25,y,block-50,18,title+": "+current,"Next "+title,()->{update.accept(options.get((pos+1)%options.size()));init();});
+            btn(block-22,y,22,18,">","Next "+title,()->{update.accept(options.get((pos+1)%options.size()));init();});
+        }
+        @Override public void init(){
+            layout();
+            var mc=Minecraft.getInstance();
+            cycle(24,"Visibility",visibility,List.of("Any","Visible","Hidden"),v->visibility=v);
+            cycle(45,"Status",loot,List.of("Any","Looted","Unlooted"),v->loot=v);
+            cycle(66,"Type",type,List.of("Any","Permanent","Temporary","Death","Custom icon"),v->type=v);
+            btn(0,87,block-51,18,"Icon: "+(symbol<0?"Any":Waypoints.iconName(symbol)),"Filter by a built-in icon.",()->@show@(new IconGallery(this,symbol,0xffd66b,id->{symbol=id;init();})));
+            btn(block-48,87,48,18,"Reset","Show all icons.",()->{symbol=-1;init();});
+            var options=groups(store);
+            btn(0,108,block,18,"Group: "+(folder==null?"All groups":folder.isEmpty()?"Ungrouped":folder),"Cycle through groups.",()->{
+                int next=folder==null?0:options.indexOf(folder)+1;
+                folder=next>=options.size()?null:options.get(next);init();
+            });
+            if(folder!=null){
+                int half=(block-4)/2;
+                boolean show=store.all().stream().noneMatch(m->m.group().equalsIgnoreCase(folder)&&m.visible());
+                btn(0,130,half,18,show?"Show group":"Hide group","Immediately change every waypoint in this group, including filtered results.",()->{
+                    if(!validStore())return;
+                    try{store.showGroup(folder,show);refreshProjection();init();}catch(java.io.IOException e){error="Cannot save group.";}
+                });
+                if(!folder.isEmpty())btn(half+4,130,half,18,"Share group","Preview every visible location in this group.",()->{
+                    try{
+                        String text=Navigation.Bundle.export(store.dimension,folder,store.all());
+                        @show@(new GroupTransfer(manager,store,text,true));
+                    }catch(IllegalArgumentException ex){error=ex.getMessage();}
+                });
+            }
+            int third=(block-8)/3;
+            btn(0,206,third,19,"Cancel","Discard filter changes.",this::onClose);
+            btn(third+4,206,third,19,"Clear all","Clear search, group and all filters.",()->{manager.resetFilters();onClose();});
+            btn(2*third+8,206,third,19,"Apply","Show matching rows in this dimension.",()->{
+                manager.filters=draft();manager.folder=folder;manager.page=0;manager.error="";onClose();
+            });
+        }
+        @Override void drawPanel(Surface g){
+            heading(g,"FILTERS  /  "+dimensionLabel());
+            middle(g,"Filters change the list only.",160,MUTED);
+            middle(g,"Use Waypoints settings to hide looted HUD icons.",174,MUTED);
+        }
+    }
+    static final class BulkActions extends WayScreen {
+        final Manager manager;
+        EditBox group,color;
+        boolean confirming;
+        BulkActions(Manager m){super(m,m.store,"Selected waypoints");manager=m;}
+        void apply(Waypoints.Book.Action action,String value){
+            if(!validStore()){error="World changed. Reopen waypoints.";return;}
+            if(manager.snapshot!=store.all()){error="List changed. Select again.";return;}
+            try{
+                store.batch(manager.snapshot,manager.selected,action,value);
+                refreshProjection();manager.finishSelection();onClose();
+            }catch(IllegalArgumentException ex){error=ex.getMessage();}
+            catch(java.io.IOException ex){error="Could not save waypoints.";}
+        }
+        void action(int x,int y,int w,String label,Waypoints.Book.Action action){
+            btn(x,y,w,19,label,"Apply to all selected waypoints.",()->apply(action,""));
+        }
+        EditBox input(int y,int width,int max,String hint,EditBox old){
+            var box=new EditBox(Minecraft.getInstance().font,left+1,top+y+1,width-2,17,Component.literal(hint));
+            box.setMaxLength(max);box.setHint(Component.literal(hint));
+            if(old!=null)box.setValue(old.getValue());
+            addRenderableWidget(box);return box;
+        }
+        @Override public void init(){
+            layout();
+            int half=(block-4)/2;
+            if(confirming){
+                btn(0,206,half,19,"Cancel","Keep the selection.",()->{confirming=false;error="";init();});
+                btn(half+4,206,half,19,"Confirm delete","Delete only the selected waypoints.",()->apply(Waypoints.Book.Action.DELETE,""));
+                return;
+            }
+            action(0,34,half,"Show",Waypoints.Book.Action.SHOW);
+            action(half+4,34,half,"Hide",Waypoints.Book.Action.HIDE);
+            action(0,57,half,"Mark as looted",Waypoints.Book.Action.LOOT);
+            action(half+4,57,half,"Clear looted",Waypoints.Book.Action.UNLOOT);
+            group=input(85,block-102,20,"Group name",group);
+            btn(block-99,85,99,19,"Set group","Move to this group. Leave empty to remove the group.",()->apply(Waypoints.Book.Action.GROUP,group.getValue()));
+            color=input(109,block-102,7,"#RRGGBB",color);
+            btn(block-99,109,99,19,"Set color","Apply the color to the selection.",()->apply(Waypoints.Book.Action.COLOR,color.getValue()));
+            for(int i=0;i<Waypoints.COLORS.length;i++){
+                int j=i;
+                btn(i*block/10,132,(i+1)*block/10-i*block/10-1,18,"",Waypoints.hex(Waypoints.COLORS[i]),()->color.setValue(Waypoints.hex(Waypoints.COLORS[j])));
+            }
+            btn(0,206,half,19,"Back","Keep the selection.",this::onClose);
+            btn(half+4,206,half,19,"Delete selected","Review the number of waypoints before deleting.",()->{confirming=true;error="";init();});
+        }
+        @Override void drawPanel(Surface g){
+            heading(g,manager.selected.size()+" SELECTED  /  "+dimensionLabel());
+            if(confirming){
+                middle(g,"Delete "+manager.selected.size()+" selected waypoints?",65,BAD);
+                middle(g,"This includes selections on other pages.",87,MUTED);
+                middle(g,"Undo restores the last deletion in this dimension",115,MUTED);
+                middle(g,"until you disconnect.",127,MUTED);
+                return;
+            }
+            for(int i=0;i<Waypoints.COLORS.length;i++){
+                int x=i*block/10;
+                g.rect(left+x+3,top+135,(i+1)*block/10-x-7,12,0xff000000|Waypoints.COLORS[i]);
+            }
+            middle(g,"Each action applies immediately.",164,MUTED);
+            middle(g,"An empty group name removes the group.",177,MUTED);
         }
     }
     static long lastWaypointSend=System.nanoTime()-2_000_000_000L;
@@ -520,6 +682,7 @@ public abstract static class WayScreen extends Screen {
     }
     public static final class Editor extends WayScreen {
         private final int index;
+        private final Waypoints.Mark originalMark;
         private int icon;
         static final int MORE_SIZE=22;
         int quickEdge(int column){return column*(block-MORE_SIZE)/Waypoints.QUICK_ICONS.length;}
@@ -537,7 +700,11 @@ public abstract static class WayScreen extends Screen {
             init();
         }
         private EditBox nameField,fx,fy,fz,hex,folder;
-        public Editor(Screen parent,Waypoints.Book store,int index){super(parent,store,"Waypoint editor");this.index=index;}
+        public Editor(Screen parent,Waypoints.Book store,int index){super(parent,store,"Waypoint editor");this.index=index;originalMark=index<0?null:store.all().get(index);}
+        @Override boolean saveToDisk(int i,Waypoints.Mark mark){
+            if(i>=0&&(i>=store.all().size()||store.all().get(i)!=originalMark)){error="List changed. Reopen this waypoint.";return false;}
+            return super.saveToDisk(i,mark);
+        }
         private EditBox field(int x,int y,int w,int max,String hint,String value){
             var f=new EditBox(Minecraft.getInstance().font,left+x,top+y,w,18,Component.literal(hint));
             f.setMaxLength(max);f.setHint(Component.literal(hint));f.setValue(value);
@@ -552,12 +719,12 @@ public abstract static class WayScreen extends Screen {
         }
         private void saveMark(){
             try{
-                var entry=Waypoints.create(nameField.getValue(),fx.getValue(),fy.getValue(),fz.getValue(),hex.getValue(),icon,visible).grouped(folder.getValue()).looted(index>=0&&store.all().get(index).looted());
-                if(timer<0)entry=entry.until(store.all().get(index).expiresAt());
+                var entry=Waypoints.create(nameField.getValue(),fx.getValue(),fy.getValue(),fz.getValue(),hex.getValue(),icon,visible).grouped(folder.getValue()).looted(index>=0&&originalMark.looted());
+                if(timer<0)entry=entry.until(originalMark.expiresAt());
                 else if(timer>0)entry=entry.until(System.currentTimeMillis()+minutes[timer]*60000L);
                 if(saveToDisk(index,entry)){
                     if(index<0&&previous instanceof Manager m){
-                        m.page=0;m.search.setValue("");m.folder=null;
+                        m.page=0;m.search.setValue("");m.folder=null;m.filters=Waypoints.Book.Filter.ALL;
                     }
                     onClose();
                 }
@@ -566,7 +733,7 @@ public abstract static class WayScreen extends Screen {
         @Override public void init(){
             layout();
             boolean fresh=nameField==null;
-            var old=index<0?null:store.all().get(index);
+            var old=originalMark;
             if(fresh&&old!=null){icon=old.icon();visible=old.visible();if(old.expiresAt()>0)timer=-1;}
             String n=fresh?(old==null?"":old.name()):nameField.getValue();
             String x=fresh?(old==null?"":Integer.toString(old.x())):fx.getValue();

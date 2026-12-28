@@ -178,6 +178,7 @@ public final class Settings {
             o("markLabel","Labels","Choose what appears beneath saved markers.","Both|Name|Distance|Off"),
             o("markRange","Max distance","Limit ordinary waypoints. Focused destinations remain visible.","All|128|256|512|1000|5000|10000"),
             o("markArrival","Hide within","Hide waypoints closer than this distance. Focused waypoints stay visible.",HIDE_WITHIN),
+            o("hideLooted","Hide looted","Hide looted waypoints on the compass. Focused destinations remain visible.","Off|On"),
             o("markIcon","Default icon","Used for newly created and quick waypoints.","Flag|Home|Star"+EXTRA_ICONS),
             o("receiveShares","Receive waypoints","Show incoming waypoints in Review. Nothing is saved to your map without your approval.","On|Off"),
             o("pingTime","Ping lifetime","Pings disappear after this many seconds or on leaving the dimension.","15|5|10|30|60|120"),

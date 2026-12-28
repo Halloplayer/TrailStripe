@@ -522,7 +522,10 @@ public final class Client implements Wayfinder.Bridge {
         if(book!=null&&!finds.pending.isEmpty())finds.prune(book,config.n("near"));
         var screen=@screen@;
         if(screen instanceof PlayersView list)list.update();
-        if(screen instanceof Manager m&&m.search!=null&&!m.query.equals(m.search.getValue()))m.filterNow();
+        if(screen instanceof Manager m){
+            if(m.shown!=m.store.all())m.init();
+            else if(!m.selecting&&m.search!=null&&!m.query.equals(m.search.getValue()))m.filterNow();
+        }
         if(screen instanceof FindOptions f&&!f.friends&&f.input!=null&&!f.lastTerm.equals(f.input.getValue()))f.filterNow();
         if(screen instanceof Panel p&&p.searchBox!=null&&!p.searchBox.getValue().isBlank()){
             @show@(new FindOptions(p,false));

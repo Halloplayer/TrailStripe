@@ -162,6 +162,7 @@
   "trailstripe.option.delay": "冷却时间",
   "trailstripe.option.marks": "显示路径点",
   "trailstripe.option.marklabel": "标签",
+  "trailstripe.option.hidelooted": "隐藏已搜刮的路标",
   "trailstripe.option.markrange": "范围",
   "trailstripe.option.markarrival": "隐藏距离",
   "trailstripe.option.markicon": "默认图标",

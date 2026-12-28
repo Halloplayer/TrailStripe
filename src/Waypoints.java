@@ -338,12 +338,30 @@ public final class Waypoints {
             Order(String label){this.label=label;}
             public Order next(){return values()[(ordinal()+1)%values().length];}
         }
+        public record Filter(String visibility,String loot,String kind,int symbol){
+            public static final Filter ALL=new Filter("Any","Any","Any",-1);
+            public boolean matches(Mark m){
+                if(visibility.equals("Visible")&&!m.visible||visibility.equals("Hidden")&&m.visible)return false;
+                if(loot.equals("Looted")&&!m.looted||loot.equals("Unlooted")&&m.looted)return false;
+                if(symbol>=0&&m.icon!=symbol)return false;
+                return switch(kind){
+                    case "Death" -> m.deathTime>0;
+                    case "Temporary" -> m.expiresAt>0;
+                    case "Permanent" -> m.deathTime==0&&m.expiresAt==0;
+                    case "Custom icon" -> localId(m.icon);
+                    default -> true;
+                };
+            }
+        }
         public List<Integer> filtered(String query,String group,Order order,double x,double y,double z){
+            return filtered(query,group,order,x,y,z,Filter.ALL);
+        }
+        public List<Integer> filtered(String query,String group,Order order,double x,double y,double z,Filter filter){
             String term=query.strip().toLowerCase(Locale.ROOT);
             var results=new ArrayList<Integer>();
             for(int i=0;i<entries.size();i++){
                 Mark m=entries.get(i);
-                if(group!=null&&!group.equalsIgnoreCase(m.group))continue;
+                if(!filter.matches(m)||group!=null&&!group.equalsIgnoreCase(m.group))continue;
                 if((m.name+" "+m.group+(m.looted?" looted ":" ")+iconName(m.icon)+" "+m.xyz()).toLowerCase(Locale.ROOT).contains(term))results.add(i);
             }
             // Distance orders each tier. Preserve insertion order on ties.
@@ -447,6 +465,49 @@ public final class Waypoints {
         public List<Mark> all(){return entries;}
         public List<Dial.Point> points(){return visible;}
         public boolean readOnly(){return readOnly;}
+        public enum Action {SHOW,HIDE,LOOT,UNLOOT,GROUP,COLOR,DELETE}
+        private record Removed(int index,Mark mark){}
+        private List<Removed> deleted=List.of();
+        public int undoCount(){return deleted.size();}
+        // Use the immutable list the user selected from. Expiration and incoming
+        // changes can otherwise shift indices while a confirmation is open.
+        public void batch(List<Mark> snapshot,Set<Integer> indices,Action action,String value)throws IOException{
+            if(snapshot!=entries||indices.isEmpty()||indices.stream().anyMatch(i->i<0||i>=entries.size()))
+                throw new IllegalArgumentException("List changed. Select again.");
+            var next=new ArrayList<Mark>(entries.size());
+            var removed=new ArrayList<Removed>();
+            int color=action==Action.COLOR?parse(value):0;
+            for(int i=0;i<entries.size();i++){
+                Mark m=entries.get(i);
+                if(indices.contains(i)){
+                    if(action==Action.DELETE){removed.add(new Removed(i,m));continue;}
+                    m=switch(action){
+                        case SHOW,HIDE -> m.visible==(action==Action.SHOW)?m:m.toggle();
+                        case LOOT,UNLOOT -> m.looted(action==Action.LOOT);
+                        case GROUP -> m.grouped(value);
+                        case COLOR -> new Mark(m.name,m.x,m.y,m.z,color,m.icon,m.visible,m.focused,m.deathTime,m.group,m.expiresAt,m.looted);
+                        default -> throw new IllegalArgumentException("Unknown action");
+                    };
+                }
+                next.add(m);
+            }
+            if(!next.equals(entries))persist(next);
+            if(!removed.isEmpty())deleted=List.copyOf(removed);
+        }
+        public int undoDelete(long now)throws IOException{
+            var restored=new ArrayList<>(entries);
+            int count=0;
+            for(var item:deleted){
+                var mark=item.mark;
+                if(mark.expired(now)||duplicate(mark))continue;
+                // Keep any new destination active, including in another dimension.
+                restored.add(Math.min(item.index,restored.size()),mark.focus(false));
+                count++;
+            }
+            if(count>0)persist(restored);
+            deleted=List.of();
+            return count;
+        }
         // Negative index creates a waypoint. A null replacement deletes one.
         public void change(int index,Mark replacement) throws IOException{
             if(readOnly)throw new IOException("Unable to read existing waypoint file");
@@ -455,7 +516,7 @@ public final class Waypoints {
                 if(Objects.requireNonNull(replacement).focused)list.replaceAll(m->m.focused?m.focus(false):m);
                 list.add(0,replacement);
             }
-            else if(replacement==null)list.remove(index);
+            else if(replacement==null){batch(entries,Set.of(index),Action.DELETE,"");return;}
             else {
                 var old=list.get(index);
                 if(old.focused&&replacement.visible)replacement=replacement.focus(true);

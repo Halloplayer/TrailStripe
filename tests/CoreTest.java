@@ -127,7 +127,52 @@ public class CoreTest implements Dial.Canvas {
             assert Settings.read(profile).n("rows")==(count==2?3:count);
         }
     }
+    static void checkBatch(Path dir)throws Exception{
+        var book=new Waypoints.Book(dir,"here","minecraft:overworld");
+        var a=new Waypoints.Mark("Camp",3,60,45,0xaceee1,10,true).grouped("North");
+        var b=new Waypoints.Mark("Mine",7,20,45,0xff8844,3,false);
+        var c=new Waypoints.Mark("Camp 2",14,67,50,123,9,true).until(System.currentTimeMillis()+60000);
+        book.change(-1,c);book.change(-1,b);book.change(-1,a);
+        book.focus(0);
+        var targets=Set.of(0,2);
+        var stale=book.all();
+        book.batch(stale,targets,Waypoints.Book.Action.LOOT,"");
+        assert book.target().looted()&&book.all().get(2).looted()&&!book.all().get(1).looted();
+        var filter=new Waypoints.Book.Filter("Visible","Looted","Permanent",10);
+        assert book.filtered("camp","North",Waypoints.Book.Order.PRIORITY,0,0,0,filter).equals(List.of(0));
+        assert new Waypoints.Book.Filter("Hidden","Unlooted","Permanent",-1).matches(b);
+        assert new Waypoints.Book.Filter("Any","Any","Temporary",-1).matches(c);
+        try{book.batch(stale,targets,Waypoints.Book.Action.DELETE,"");throw new AssertionError();}
+        catch(IllegalArgumentException expected){}
+        assert book.undoCount()==0&&book.all().size()==3;
+        var settings=new Settings();
+        assert !settings.on("hideLooted");
+        settings.set("hideLooted","On");
+        var pins=Dial.arrange(settings,book.points(),0,64,0,0);
+        assert pins.size()==1&&pins.getFirst().point().icon()==book.target();
+        book.batch(book.all(),targets,Waypoints.Book.Action.COLOR,"#11CC88");
+        book.batch(book.all(),targets,Waypoints.Book.Action.GROUP,"Explored");
+        assert book.target().rgb()==0x11cc88&&book.target().icon()==10&&book.target().group().equals("Explored");
+        assert book.all().get(1).equals(b)&&book.all().get(2).expiresAt()==c.expiresAt();
+        book.batch(book.all(),targets,Waypoints.Book.Action.HIDE,"");
+        assert book.target()==null&&book.points().isEmpty();
+        book.batch(book.all(),targets,Waypoints.Book.Action.SHOW,"");
+        assert book.points().size()==2;
+        book.batch(book.all(),targets,Waypoints.Book.Action.UNLOOT,"");
+        var before=book.all();
+        book.batch(before,targets,Waypoints.Book.Action.DELETE,"");
+        assert book.all().equals(List.of(b))&&book.undoCount()==2;
+        assert book.undoDelete(0)==2&&book.all().equals(before);
+        book.change(1,null);book.change(-1,a);
+        assert book.undoDelete(0)==1&&book.all().contains(a)&&book.all().contains(b);
+        assert new Waypoints.Book(dir,"here","minecraft:overworld").all().equals(book.all());
+        book.change(book.all().indexOf(b),null);book.change(-1,b);
+        assert book.undoDelete(0)==0&&book.undoCount()==0;
+        book.change(book.all().size()-1,null);
+        assert book.undoDelete(Long.MAX_VALUE)==0;
+    }
     public static void main(String[] args)throws Exception{
+        checkBatch(Files.createTempDirectory("batch"));
         checkArt(Files.createTempDirectory("shared-icons"));
         CoreTest c=new CoreTest();c.w=320;c.h=240;
         var s=new Settings();
@@ -186,7 +231,7 @@ public class CoreTest implements Dial.Canvas {
         var controls=new HashSet<String>();
         for(var sections:List.of(Settings.OPT,Settings.STUDIO,new Settings.Opt[][]{Settings.DISCOVERY,Settings.GUIDE,Settings.SOCIAL}))
             for(var section:sections)for(var opt:section)assert controls.add(opt.key()):opt.key();
-        assert controls.size()==127&&!controls.contains("pingRange");
+        assert controls.size()==128&&!controls.contains("pingRange");
         assert controls.equals(Settings.FIELDS.keySet());
         var tabs=new Settings();
         tabs.set("discover","On");tabs.set("beds","Ignore");tabs.set("beacon","Off");

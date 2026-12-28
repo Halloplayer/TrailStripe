@@ -55,6 +55,7 @@ public final class Dial {
     static List<Pin> arrange(Settings s,List<Point> points,double x,double y,double z,double yaw){
         if(points.isEmpty())return List.of();
         List<Pin> pins=new ArrayList<>(points.size());
+        boolean skipLooted=s.on("hideLooted");
         int markLimit=limit(s,"markRange","All"),hide=s.is("markArrival","Off")?0:s.n("markArrival");
         double halfSpan=s.is("edge","Hide")?s.n("span")/2.0:180;
         String priority=s.get("overlap");
@@ -66,7 +67,7 @@ public final class Dial {
                 Math.sqrt(dx*dx+dz*dz+(p.player&&s.is("playerDist","3D")?dy*dy:0));
             if(!custom&&(p.player?(s.is("players","Off")||!p.following&&d>limit(s,"range","No Limit")):
                 (s.is("source","Off")||d>limit(s,"mapRange","All")||(!s.is("arrival","Off")&&d<s.n("arrival")))))continue;
-            if(custom&&!focused(p)&&(d>markLimit||d<hide))continue;
+            if(custom&&!focused(p)&&(d>markLimit||d<hide||skipLooted&&((Waypoints.Mark)p.icon).looted()))continue;
             double a=bearing(dx,dz,yaw);
             if(!Double.isFinite(a)||!Double.isFinite(d)||!focused(p)&&Math.abs(a)>halfSpan)continue;
             pins.add(new Pin(p,d,a,(int)Math.round(dy)));

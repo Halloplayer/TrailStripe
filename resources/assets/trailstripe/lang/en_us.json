@@ -140,6 +140,7 @@
   "trailstripe.option.delay": "Alert cooldown",
   "trailstripe.option.marks": "Show waypoints",
   "trailstripe.option.marklabel": "Labels",
+  "trailstripe.option.hidelooted": "Hide looted",
   "trailstripe.option.markrange": "Max distance",
   "trailstripe.option.markarrival": "Hide within",
   "trailstripe.option.markicon": "Default icon",

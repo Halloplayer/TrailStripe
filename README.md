@@ -1,10 +1,22 @@
-# TrailStripe 1.17.0
+# TrailStripe 1.18.0
 
 TrailStripe supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
 [Download latest release](https://github.com/Halloplayer/TrailStripe/releases/latest) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Test guide](TESTING.md) · [Report an issue](https://github.com/Halloplayer/TrailStripe/issues/new)
 
 ![A focused village on the compass](docs/focus.png)
+
+## Managing waypoints in 1.18.0
+
+Open **Y**, choose a dimension and narrow the list with search or **Filters**. Combine visibility, looted status, type, group and a built-in icon. **Clear all** resets the filters and search. Filters only change this list. To hide looted markers on the compass, enable **J → Waypoints → Hide looted**. It starts off. A focused destination always stays visible.
+
+![Waypoint list filters](docs/waypoint-filters.png)
+
+Choose **Select** and pick individual rows, or **Select all** to include every matching page in this dimension. **Actions** lets you show, hide, mark or clear looted status, change group or recolor the selection. Enter a group name or leave it empty to remove the group. Pick a swatch or type a hex color before **Set color**. Each action saves immediately. Deletion asks for confirmation.
+
+![Bulk actions for selected waypoints](docs/waypoint-actions.png)
+
+**Undo** restores the latest single or bulk deletion in the selected dimension until you disconnect or delete again there. Expired and recreated locations are skipped. Restored destinations do not replace your current focus.
 
 ## Multiplayer in 1.15.0
 
@@ -15,7 +27,7 @@ Open **J → Players → Social & pings**. The status line shows the active conn
 - **Y → Players** lists other players shown in the server’s tab list, even beyond entity tracking range. Search usernames or nicknames. **Friends** also includes saved names absent from the tab list, labeled **Not listed**. Select **Add friend** or **Remove friend** to change your own list. There is no invitation. Team uses the server’s scoreboard team, which a server operator can manage with the Minecraft team command.
 - **Focus** follows one player when their position is available. **Edit** sets a local nickname and marker color. Opening Players from Y saves changes immediately. From **J → Players → Social & pings**, use **Apply → Save & close**. You can also enter comma-separated usernames there. The list alone does not provide anyone’s coordinates.
 - **Pings** use your local symbol, color and optional sound. Ping sound defaults to **All** for your own and incoming pings. Choose **Received** or **Off** under **J → Players → Social & pings**. Ping lifetime and reach remain in Waypoints. No menu opens and no chat message is sent.
-- **Share a group** by opening Y, selecting a named group and choosing Share group → Copy group. Send the copied text privately. Each group can include up to 128 visible non-death locations from one dimension. The recipient uses Y → Import → Paste group with the matching dimension selected, reviews the list and selects Import group. TrailStripe backs up the current list and skips duplicates. Manual clipboard sharing is independent of the relay.
+- **Share a group** by opening Y, selecting a named group and choosing Filters → Share group → Copy group. Send the copied text privately. Each group can include up to 128 visible non-death locations from one dimension. The recipient uses Y → Import → Paste group with the matching dimension selected, reviews the list and selects Import group. TrailStripe backs up the current list and skips duplicates. Manual clipboard sharing is independent of the relay.
 
 [Social settings](docs/social.png) · [Players](docs/players.png) · [Group preview](docs/group-transfer.png)
 
@@ -169,7 +181,7 @@ Install 1.10.1 or later on the host and each participating guest. Invisible play
 
 ## Organizing and sharing
 
-**Organize locations with Y.** In the editor, enter a group name or use the arrows to cycle between Bases, Farms, Villages, Portals and existing custom groups. Use **All groups** to cycle filters. With a group selected, **Hide group** or **Show group** changes visibility for all members, including those outside the search results. Hiding a focused location clears its focus.
+**Organize locations with Y.** In the editor, enter a group name or use the arrows to cycle between Bases, Farms, Villages, Portals and existing custom groups. Use **All groups** to cycle filters. With a group selected, open **Filters**. **Hide group** or **Show group** changes visibility for all members, including those outside the search results. Hiding a focused location clears its focus.
 
 Click **Mark Looted** beside **Focus** or **Unfocus** in the waypoint list. Visible looted names turn muted blue-gray and their original icons gain a small minus badge. Hidden names stay gray. The button reads **Looted**. Click it again to clear the status. Both changes save immediately. Search for **looted** to find these locations. Old names ending in (Looted) convert automatically.
 

@@ -140,6 +140,7 @@
   "trailstripe.option.delay": "Wartezeit",
   "trailstripe.option.marks": "Wegpunkte",
   "trailstripe.option.marklabel": "Beschriftung",
+  "trailstripe.option.hidelooted": "Geplünderte ausblenden",
   "trailstripe.option.markrange": "Reichweite",
   "trailstripe.option.markarrival": "Ausblenden ab",
   "trailstripe.option.markicon": "Standardsymbol",

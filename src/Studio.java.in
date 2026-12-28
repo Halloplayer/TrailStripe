@@ -45,7 +45,7 @@
                     if(id==selected)g.rect(left+x,top+y+27,w,2,GOLD);
                 }
             }
-            middle(g,"Selected: "+(Waypoints.localId(selected)?Waypoints.iconName(selected):label(selected)),190,GOLD);
+            middle(g,"Selected: "+(selected<0?"Any":Waypoints.localId(selected)?Waypoints.iconName(selected):label(selected)),190,GOLD);
         }
     }
     static final class IconLibrary extends WayScreen {
