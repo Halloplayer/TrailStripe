@@ -170,7 +170,7 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;''',
    serverDimension='world.dimension().identifier().toString()')
  attr['listed']='connection.method_45732()' if i<8 else 'connection.getListedOnlinePlayers()'
  attr['profileName']='info.method_2966().getName()' if i<5 else 'info.method_2966().name()' if i<8 else 'info.getProfile().name()'
- attr['lootLabel']=attr['gold'].replace('0xffaa00','0xd0b894').replace('(label)','("Looted")')
+ attr['lootLabel']=attr['gold'].replace('0xffaa00','LOOTED_RGB').replace('(label)','("Looted")')
  attr['aimView']=attr['viewArgs'].rsplit(',',1)[0]
  attr['aimEntity']='mc.field_1765 instanceof class_3966 entityHit?entityHit.method_17782():null' if i<8 else 'mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult entityHit?entityHit.getEntity():null'
  attr['bindingName']='binding.method_1441()' if i<8 else 'binding.getName()'

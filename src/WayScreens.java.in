@@ -8,7 +8,7 @@ public abstract static class WayScreen extends Screen {
         WayScreen(Screen parent,Waypoints.Book store,String title){
             super(Component.literal(title));this.previous=parent;this.store=store;
         }
-        static final int GOLD=0xffffcd61, MUTED=0xffc2d0dd, GOOD=0xff95efc3, BAD=0xffff9696;
+        static final int LOOTED_RGB=0xaab3bc, GOLD=0xffffcd61, MUTED=0xffc2d0dd, GOOD=0xff95efc3, BAD=0xffff9696;
         boolean submitField(){return false;}
         @enterEvent@
         void layout(){
@@ -237,7 +237,7 @@ public abstract static class WayScreen extends Screen {
                 var entry=store.all().get(hits.get(page*capacity+i));
                 int y=46+i*ROW;
                 boolean muted=entry.visible()&&entry.looted()&&!entry.focused();
-                int ink=!entry.visible()?0xff93959b:muted?0xffd0b894:0xff000000|entry.rgb();
+                int ink=!entry.visible()?0xff93959b:muted?(0xff000000|LOOTED_RGB):0xff000000|entry.rgb();
                 g.rect(left,top+y,w,15,entry.focused()?0xe0443822:i%2==0?0xcf111822:0xcf1e2b3b);
                 if(entry.focused())g.rect(left,top+y,2,15,GOLD);
                 Waypoints.paintMark(g,left+3,top+y+2,11,entry,entry.visible()?entry.rgb():ink);
