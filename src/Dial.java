@@ -45,6 +45,13 @@ public final class Dial {
             && !s.is("players","Off");
     }
     static boolean focused(Point p){return p.following||p.icon instanceof Waypoints.Mark m&&m.focused();}
+    public static List<Point> eligiblePlayers(Settings s,List<Point> candidates,double x,double y,double z){
+        int range=limit(s,"range","No Limit");
+        return candidates.stream().filter(p->{
+            double dx=p.x-x,dz=p.z-z,dy=s.is("playerDist","3D")?p.y-y:0;
+            return p.player&&(s.focusName().equalsIgnoreCase(p.name)||dx*dx+dy*dy+dz*dz<=(double)range*range);
+        }).toList();
+    }
     static List<Pin> arrange(Settings s,List<Point> points,double x,double y,double z,double yaw){
         if(points.isEmpty())return List.of();
         List<Pin> pins=new ArrayList<>(points.size());
@@ -191,7 +198,7 @@ public final class Dial {
                     g.rect(x-diameter/2-2,mid-diameter/2-2,diameter+4,diameter+4,accent);
                     g.rect(x-diameter/2-1,mid-diameter/2-1,diameter+2,diameter+2,0xff151720);
                 }
-                Waypoints.paint(g,x-diameter/2,mid-diameter/2,diameter,mark.icon(),color);
+                Waypoints.paintMark(g,x-diameter/2,mid-diameter/2,diameter,mark,color);
             }else if(p.icon!=null&&(shape.equals("Head")||shape.equals("Sprite"))){
                 if(p.player)g.rect(x-size/2-1,y-1,size+2,size+2,color);
                 g.icon(p.icon,p.player,x-size/2,y,size);

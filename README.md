@@ -1,4 +1,4 @@
-# TrailStripe 1.16.2
+# TrailStripe 1.17.0 (in development)
 
 TrailStripe supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
@@ -33,7 +33,7 @@ Both values of the old count-badge setting upgrade to Smart for global and local
 
 - **Draw a waypoint icon.** Open **Y → Edit** or **+ New**, select a symbol, then choose **Edit icon**. Click squares to change pixels. Preview the design at different sizes and colors. Undo keeps the previous 64 edits. **Save icon** immediately updates all uses of that symbol in this Minecraft instance, even if you later cancel the waypoint. **Reset → Save icon** returns to the resource pack or built-in drawing.
 - **Fine-tune the HUD.** In **J → HUD Studio → Position & size → Move HUD**, drag the compass into place and use the four arrows to move one HUD pixel at a time. Apply the move, apply the position settings, then choose **Save & close**. Try TrailStripe, Evergreen or Sunset under Appearance.
-- **Choose optional shortcuts.** Page two of **J → Keybinds** opens HUD Studio, toggles biome display, cycles coordinates through Off, XZ and XYZ or toggles waypoint focus. These are unbound until assigned.
+- **Choose optional shortcuts.** Page two of **J → Keybinds** opens HUD Studio, toggles biome display, cycles coordinates through Off, XZ and XYZ or toggles focus for waypoints and players. These are unbound until assigned.
 - **Use localized controls.** Minecraft’s German and Simplified Chinese settings translate tab names, setting names, common values and shortcut labels. Some dialogs and tooltips still use English. Printable key names continue to follow the Windows keyboard layout.
 
 ![Local icon editor with a flag and three color previews](docs/icon-editor.png)
@@ -165,7 +165,7 @@ Install 1.10.1 or later on the host and each participating guest. Invisible play
 
 **Organize locations with Y.** In the editor, enter a group name or use the arrows to cycle between Bases, Farms, Villages, Portals and existing custom groups. Use **All groups** to cycle filters. With a group selected, **Hide group** or **Show group** changes visibility for all members, including those outside the search results. Hiding a focused location clears its focus.
 
-Click **Mark Looted** beside **Focus** or **Unfocus** in the waypoint list. The name and icon dim and the button reads **Looted**. Click it again to clear the status. Both changes save immediately. Search for **looted** to find these locations. Old names ending in (Looted) convert automatically.
+Click **Mark Looted** beside **Focus** or **Unfocus** in the waypoint list. Visible looted names turn warm beige and their original icons gain a small minus badge. Hidden names stay gray. The button reads **Looted**. Click it again to clear the status. Both changes save immediately. Search for **looted** to find these locations. Old names ending in (Looted) convert automatically.
 
 Type a name, group, icon or coordinate to filter as you type. Clear the field to see all results. **Priority** puts the focused waypoint first, followed by visible and then hidden waypoints. Within each group, the nearest entries come first. Newer entries win distance ties. Click to cycle through **Nearest**, **Newest** and **Priority**. The dimension button switches the list you edit. Create, import, edit, hide, focus, share or delete locations without traveling. Choosing a player, waypoint or death replaces the previous focus across dimensions. Remote entries omit direct distance. Nearest uses the 8:1 coordinate conversion between the Overworld and Nether. Other dimensions use your current coordinates.
 
@@ -179,7 +179,7 @@ The list adapts to your GUI scale. Scroll over the rows to change pages, or clic
 
 ![A received waypoint in the review inbox](docs/inbox.png)
 
-**Toggle waypoint focus** is unbound until assigned in **J → Keybinds**. Press it to clear a focused waypoint, then press again to restore it within the session. Without a previous focus, aim within 10° of a visible waypoint. The closest angle wins, with distance breaking ties.
+**Toggle focus** keeps your existing shortcut. Assign it under **J → Keybinds** if unbound. Aim at a player or within 10° of a visible waypoint and press once to switch directly to it. An eligible player under the crosshair takes priority over a waypoint behind them. Press again on the same target to unfocus. When aiming at neither, press to clear focus or, if already clear, restore the last available target from this session.
 
 **Share a location.** Choose **Share** and review the coordinates. **Copy** puts a readable message on the clipboard. **Chat draft** opens Minecraft chat. Only press Enter if everyone in that chat should see the coordinates. No group, world name or server address is included.
 

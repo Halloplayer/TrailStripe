@@ -1,5 +1,12 @@
 # Testing TrailStripe
 
+## 1.17.0 development
+
+- Compare visible, hidden, focused and looted rows side by side. Hidden names should stay gray, visible looted names warm beige, and focused rows gold.
+- With A active, aim at B and switch directly. Clear B, then aim at A and verify A wins over restoring B. Look away to clear and restore. Verify a player in front of a waypoint wins unless filtered. Test aliases and a previous target that was deleted or left the server.
+
+- Mark a destination looted and check the lower-right minus on its original colored icon in the waypoint list, compass and focused marker. Check the focused label, dimension changes and clearing the status.
+
 ## 1.16.2
 
 - Check Ping sound in Social & pings on fresh and upgraded profiles. Verify All for new profiles and the old Off default, preserve Received, then select Off and reopen. Reset should restore All.
@@ -87,6 +94,10 @@ The second command checks the packaged resources and version adapters, then comp
 ## Interface consistency on every release
 
 Run these checks on **every version**, including hotfixes. Record the version, GUI scales, screens tested, failures and any untested cases in the release notes or test log.
+
+Starting with 1.17.0, check that each settings tab keeps all options on one page at GUI scales 2 and 3. Verify that Toggle focus is reachable in Keybinds without switching pages. If scrolling is needed, check the scrollbar, mouse wheel and keyboard access to the first and last controls.
+
+On two clients, verify the existing shortcut survives the rename. Aim directly at a player with a waypoint behind them and test focus, unfocus and switching from an active or paused waypoint. Confirm filtered players are skipped and waypoint controls still work when aiming away.
 
 1. Run `python test.py`. The core suite checks every registered setting for unique choices, numeric order, both directions, wrapping, label formatting, picker capacity and the original default after Reset.
 2. In a disposable world at 960 x 720, compare GUI scales 2 and 3. Resize while a menu is open. Check alignment, readable values and units, hit areas, tooltips, and no overlapping or unreachable controls.

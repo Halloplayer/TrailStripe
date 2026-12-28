@@ -167,6 +167,7 @@ public final class Client implements Wayfinder.Bridge {
     static ShareInbox.Item recentShare(){return shares==null?null:shares.recent(System.nanoTime());}
     static int reviewCount(){return (shares==null?0:shares.entries().size())+inboxes.values().stream().mapToInt(d->d.pending.size()).sum();}
     static void resetSession(){
+        lastFocus=null;
         playerGoal=null;playerId="";remoteHint="";books.clear();shares=null;inboxes.clear();pendingLinks.clear();links.clear();
     }
     static Journey.Discoveries finds=new Journey.Discoveries();
@@ -340,7 +341,82 @@ public final class Client implements Wayfinder.Bridge {
         store.focus(index);
         refreshProjection();
     }
+    record LastFocus(Waypoints.Book store,Waypoints.Mark mark,String playerName){}
+    static LastFocus lastFocus;
+    static void collectPlayers(Minecraft mc,List<Dial.Point> points,long now,boolean raw){
+        var me=mc.player;
+        var far=snapshot;
+        boolean hosted=far!=null&&far.source()==host&&far.source().server()==mc.getSingleplayerServer()
+            &&far.source().dimension()==@localDim@&&!config.is("players","Off");
+        var extra=hosted?far.entries():received!=null&&received.current(mc.level,now)&&config.on("sharePlayers")
+            &&!config.is("players","Off")?received.frame().entries():List.<Distant>of();
+        Set<UUID> local=extra.isEmpty()?null:new HashSet<>();
+        if(!config.is("players","Off"))for(var other:mc.level.players()){
+            if(local!=null)local.add(other.getUUID());
+            if(config.is("players","Friends")&&!config.friend(other.getName().getString()))continue;
+            if(!Dial.accept(config,other==me,other.isAlive(),other.isSpectator(),other.isInvisible(),
+                    other.isShiftKeyDown()))continue;
+            var marker=new Dial.Point(true,other.getName().getString(),other.getX(),other.getY(),other.getZ(),
+                other.getTeam()==null?-1:other.getTeamColor()&0xffffff,other);
+            points.add(raw?marker:config.personalize(marker));
+        }
+        for(var remote:extra){
+            if(remote.id().equals(me.getUUID())||!local.add(remote.id())||config.is("players","Friends")&&!config.friend(remote.name()))continue;
+            if(!Dial.accept(config,false,remote.alive(),remote.spectator(),remote.invisible(),
+                    remote.sneaking()))continue;
+            var connection=mc.getConnection();
+            var info=connection==null?null:@info@;
+            var marker=new Dial.Point(true,remote.name(),remote.px(),remote.py(),remote.pz(),remote.color(),info);
+            points.add(raw?marker:config.personalize(marker));
+        }
+    }
+    static String toggleTarget(Minecraft mc)throws java.io.IOException{
+        var me=mc.player;
+        var candidates=new ArrayList<Dial.Point>();
+        collectPlayers(mc,candidates,System.nanoTime(),true);
+        var cam=@viewCam@;
+        var eye=@eye@;
+        double yaw=config.is("orientation","Player")?me.getYRot():@camera@;
+        String current=config.focusName();
+        var active=focusedBook();
+        var eligible=Dial.eligiblePlayers(config,candidates,me.getX(),me.getY(),me.getZ());
+        String name=Guide.aimedPlayer(eligible,@aimEntity@,@aimView@);
+        var store=book;
+        int index=name.isEmpty()?book.aimedIndex(config,me.getX(),me.getY(),me.getZ(),yaw):-1;
+        if(name.isEmpty()&&index<0){
+            if(active!=null||!current.isEmpty()){
+                clearPlayer();
+                clearOtherFocus(null);
+                return "Focus cleared";
+            }
+            if(lastFocus!=null){
+                if(lastFocus.store()!=null&&config.on("marks")){
+                    store=lastFocus.store();
+                    index=store.restorableIndex(lastFocus.mark());
+                }else for(var p:eligible)if(p.name().equalsIgnoreCase(lastFocus.playerName())){name=p.name();break;}
+            }
+        }
+        if(!name.isEmpty()){
+            if(name.equalsIgnoreCase(current)){
+                clearPlayer();refreshProjection();return "Player focus cleared";
+            }
+            var next=config.copy();next.follow(name);
+            if(next.focusName().equalsIgnoreCase(name)&&next.save(activeFile)){
+                config=next;playerGoal=null;playerId="";
+                clearOtherFocus(null);
+                return "Focused • "+name;
+            }
+            throw new java.io.IOException("Cannot save player focus");
+        }
+        if(index<0)return "Aim at a waypoint or player to focus";
+        var mark=store.all().get(index);
+        focusAt(store,index);
+        return (mark.focused()?"Unfocused • ":"Focused • ")+mark.name();
+    }
     static void refreshProjection(){
+        var activeFocus=focusedBook();
+        if(!config.focusName().isEmpty())lastFocus=new LastFocus(null,null,config.focusName());
+        else if(activeFocus!=null)lastFocus=new LastFocus(activeFocus,activeFocus.target(),"");
         projection=null;remoteHint="";
         guide.recover(null);
         if(book==null||!config.focusName().isEmpty())return;
@@ -478,18 +554,9 @@ public final class Client implements Wayfinder.Bridge {
         travel(mc,quick);
         boolean toggleFocus=false;
         while(focusKey.consumeClick())toggleFocus=true;
-        if(toggleFocus&&book!=null&&@screen@==null){
-            var me=mc.player;
-            double yaw=config.is("orientation","Player")?me.getYRot():@camera@;
-            try{
-                var other=focusedBook();
-                String message;
-                if(!config.focusName().isEmpty()){clearPlayer();message="Player focus cleared";}
-                else if(other!=null&&other!=book){other.clearFocus();message="Focus cleared";}
-                else message=book.toggleFocus(config,me.getX(),me.getY(),me.getZ(),config.is("orientation","North")?180:yaw);
-                refreshProjection();
-                notifyUser(message);
-            }catch(java.io.IOException e){notifyUser("Cannot save focus");}
+        if(toggleFocus&&book!=null&&mc.player!=null&&@screen@==null){
+            try{notifyUser(toggleTarget(mc));}
+            catch(java.io.IOException e){notifyUser("Cannot save focus");}
         }
         boolean review=false;
         while(reviewKey.consumeClick())review=true;
@@ -594,28 +661,7 @@ public final class Client implements Wayfinder.Bridge {
             if(config.on("marks")&&config.on("portalGuide")&&guide.target(book)==null&&projection!=null)points.add(projection);
         }
         if(mc.level==levelRef)points.addAll(maps);
-        var far=snapshot;
-        boolean hosted=far!=null&&far.source()==host&&far.source().server()==mc.getSingleplayerServer()
-            &&far.source().dimension()==@localDim@&&!config.is("players","Off");
-        var extra=hosted?far.entries():received!=null&&received.current(mc.level,now)&&config.on("sharePlayers")
-            &&!config.is("players","Off")?received.frame().entries():List.<Distant>of();
-        Set<UUID> local=extra.isEmpty()?null:new HashSet<>();
-        if(!config.is("players","Off"))for(var other:mc.level.players()){
-            if(local!=null)local.add(other.getUUID());
-            if(config.is("players","Friends")&&!config.friend(other.getName().getString()))continue;
-            if(!Dial.accept(config,other==me,other.isAlive(),other.isSpectator(),other.isInvisible(),
-                    other.isShiftKeyDown()))continue;
-            points.add(config.personalize(new Dial.Point(true,other.getName().getString(),other.getX(),other.getY(),other.getZ(),
-                other.getTeam()==null?-1:other.getTeamColor()&0xffffff,other)));
-        }
-        for(var remote:extra){
-            if(remote.id().equals(me.getUUID())||!local.add(remote.id())||config.is("players","Friends")&&!config.friend(remote.name()))continue;
-            if(!Dial.accept(config,false,remote.alive(),remote.spectator(),remote.invisible(),
-                    remote.sneaking()))continue;
-            var connection=mc.getConnection();
-            var info=connection==null?null:@info@;
-            points.add(config.personalize(new Dial.Point(true,remote.name(),remote.px(),remote.py(),remote.pz(),remote.color(),info)));
-        }
+        collectPlayers(mc,points,now,false);
         playerGoal=null;playerId="";
         if(!config.focusName().isEmpty())for(var player:points)if(player.following()){
             playerId=config.focusName();

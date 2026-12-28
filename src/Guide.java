@@ -35,6 +35,24 @@ public final class Guide {
         }
     }
 
+    // Use the actual entity hit at close range. Beyond interaction reach, test
+    // the camera ray against the body of eligible player markers.
+    public static String aimedPlayer(List<Dial.Point> players,Object hit,double x,double y,double z,double yaw,double pitch){
+        double a=Math.toRadians(yaw),b=Math.toRadians(pitch);
+        double vx=-Math.sin(a)*Math.cos(b),vy=-Math.sin(b),vz=Math.cos(a)*Math.cos(b);
+        double best=Double.POSITIVE_INFINITY;
+        String name="";
+        for(var p:players){
+            if(hit!=null&&p.icon()==hit)return p.name();
+            double dx=p.x()-x,dz=p.z()-z;
+            double height=Math.clamp(y+(dx*vx+dz*vz)*vy/Math.max(1e-10,vx*vx+vz*vz),p.y(),p.y()+1.8);
+            double dy=height-y,t=dx*vx+dy*vy+dz*vz;
+            if(t<=0||t>=best)continue;
+            double miss=dx*dx+dy*dy+dz*dz-t*t;
+            if(miss<=.30*.30){best=t;name=p.name();}
+        }
+        return name;
+    }
     public static Mark playerMark(Dial.Point p,int rgb){
         if(!Double.isFinite(p.x()+p.y()+p.z())||Math.abs(p.x())>30000000||Math.abs(p.y())>30000000||Math.abs(p.z())>30000000)return null;
         String name=p.name();
@@ -89,11 +107,11 @@ public final class Guide {
         }else{
             g.rect(x-7,y-7,15,15,0xd0121721);
             if(player!=null&&player.icon()!=null)g.icon(player.icon(),true,x-5,y-5,11);
-            else Waypoints.paint(g,x-5,y-5,11,m.icon(),ink);
+            else Waypoints.paintMark(g,x-5,y-5,11,m,ink);
         }
         String distance=Math.round(player==null?m.distance(cx,cy,cz):Math.sqrt(dx*dx+dy*dy+dz*dz))+"m";
         String suffix=distance+(s.on("eta")&&!g.eta().isEmpty()?" · ETA "+g.eta():"");
-        String label=progress+m.name()+"  "+suffix;
+        String label=progress+(m.looted()?"Looted / ":"")+m.name()+"  "+suffix;
         if(g.measure(label)>g.width()-10)label=suffix;
         if(g.measure(label)>g.width()-10)label=distance;
         int width=g.measure(label);

@@ -209,10 +209,11 @@ public abstract static class WayScreen extends Screen {
                         if(!validStore())return;
                         try{focusAt(store,index);if(previous instanceof Panel panel)panel.edit.follow("");if(order==Waypoints.Book.Order.PRIORITY)page=0;init();}catch(java.io.IOException e){error="Cannot save focus.";}
                     });
-                    btn(block-115-LOOT_WIDTH,y,LOOT_WIDTH-2,15,entry.looted()?"§7Looted":"Mark Looted",
+                    var value=btn(block-115-LOOT_WIDTH,y,LOOT_WIDTH-2,15,entry.looted()?"Looted":"Mark Looted",
                         entry.looted()?"Click to clear the looted status for "+entry.name():"Mark "+entry.name()+" as looted. Search for looted to find it.",()->{
                             if(saveToDisk(index,entry.looted(!entry.looted()))){error="";init();}
                         });
+                    if(entry.looted()){@lootLabel@}
                     btn(block-115,y,35,15,entry.visible()?"Hide":"Show","Change compass visibility.",()->{
                         if(saveToDisk(index,entry.toggle()))init();
                     });
@@ -235,11 +236,11 @@ public abstract static class WayScreen extends Screen {
             for(int i=0;i<capacity&&page*capacity+i<hits.size();i++){
                 var entry=store.all().get(hits.get(page*capacity+i));
                 int y=46+i*ROW;
-                boolean muted=entry.looted()&&!entry.focused();
-                int ink=!entry.visible()?0xff93959b:muted?0xffafb6be:0xff000000|entry.rgb();
+                boolean muted=entry.visible()&&entry.looted()&&!entry.focused();
+                int ink=!entry.visible()?0xff93959b:muted?0xffd0b894:0xff000000|entry.rgb();
                 g.rect(left,top+y,w,15,entry.focused()?0xe0443822:i%2==0?0xcf111822:0xcf1e2b3b);
                 if(entry.focused())g.rect(left,top+y,2,15,GOLD);
-                Waypoints.paint(g,left+3,top+y+2,11,entry.icon(),ink);
+                Waypoints.paintMark(g,left+3,top+y+2,11,entry,entry.visible()?entry.rgb():ink);
                 String distance=local&&store==book?Math.round(entry.distance(me.getX(),me.getY(),me.getZ()))+"m":"";
                 if(entry.expiresAt()>0){
                     long remaining=Math.max(0,entry.expiresAt()-System.currentTimeMillis());
