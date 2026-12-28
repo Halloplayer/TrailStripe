@@ -7,6 +7,8 @@ public final class Dial {
         default int bossTop(Frame box){return box.top();}
         default String biome(){return "Plains";}
         default String dimensionName(){return "Overworld";}
+        default boolean projected(Point p){return false;}
+        default String focusDimension(){return "";}
         default String eta(){return "";}
         default int subtitleBlack(){return 0xcc000000;}
         int width();
@@ -148,9 +150,10 @@ public final class Dial {
         }
     }
     String label(Pin pin){
+        if(g.projected(pin.point))return pin.point.name;
         boolean player=pin.point.player;
         boolean custom=pin.point.icon instanceof Waypoints.Mark;
-        String mode=pin.point.following?"Both":custom?(focused(pin.point)&&s.on("focusLabel")?"Both":s.get("markLabel")):s.get(player?"playerLabel":"mapLabel");
+        String mode=pin.point.following&&s.on("focusLabel")?"Both":custom?(focused(pin.point)&&s.on("focusLabel")?"Both":s.get("markLabel")):s.get(player?"playerLabel":"mapLabel");
         String d=Math.round(pin.distance)+"m";
         String t=switch(mode){
             case "Off"->"";
@@ -162,7 +165,7 @@ public final class Dial {
         if(custom&&!t.isEmpty()&&Math.abs(pin.dy)>=3)t+=" "+(pin.dy>0?"↑":"↓")+Math.abs(pin.dy);
         if(player&&!t.isEmpty()&&Math.abs(pin.dy)>=s.n("threshold")&&!s.is("vertical","Off"))
             t+=" "+(pin.dy>0?"↑":"↓")+(s.is("vertical","Blocks")?Math.abs(pin.dy):"");
-        if(!preview&&custom&&focused(pin.point)&&s.on("eta")&&!t.isEmpty()&&!g.eta().isEmpty()){
+        if(!preview&&focused(pin.point)&&s.on("eta")&&!t.isEmpty()&&!g.eta().isEmpty()){
             String extra=" · ETA "+g.eta();
             if(t.startsWith(pin.point.name)&&g.measure(t.substring(pin.point.name.length())+extra)+18<=w-4)t+=extra;
         }
@@ -293,7 +296,8 @@ public final class Dial {
         var lines=new ArrayList<String>();
         for(int i=0;i<count;i++){
             var pin=group.members.get(i);
-            String name=pin.point.name, suffix=" "+Math.round(pin.distance)+"m";
+            String name=pin.point.name, suffix=g.projected(pin.point)?"":" "+Math.round(pin.distance)+"m";
+            if(focused(pin.point)&&s.on("eta")&&!g.eta().isEmpty())suffix+=" · ETA "+g.eta();
             if(i==count-1&&count<group.members.size())suffix+=" …";
             int end=name.length();
             while(end>0&&g.measure(name.substring(0,end)+(end<name.length()?"…":"")+suffix)>w-21)
@@ -307,8 +311,6 @@ public final class Dial {
             var p=group.members.get(i).point;
             int ty=y+14*i;
             box(x,ty,width,14);
-            if(i>0&&Math.abs(group.members.get(i).distance-group.members.get(i-1).distance)>64)
-                g.rect(x+2,ty,width-4,1,0x88ffffff);
             symbol(p,x+7,ty+6,9,tracking);
             g.text(lines.get(i),x+16,ty+3,color(p),s.on("shadow"));
         }
@@ -396,7 +398,7 @@ public final class Dial {
             if(limit==0)continue;
             String t=label(pin);
             if(t.isEmpty())continue;
-            if(custom&&t.startsWith(p.name)&&g.measure(t)>w-4){
+            if((custom||p.following)&&t.startsWith(p.name)&&g.measure(t)>w-4){
                 String suffix=t.substring(p.name.length());
                 String shortName=p.name;
                 while(shortName.length()>1&&g.measure(shortName+"…"+suffix)>w-4)
@@ -444,6 +446,7 @@ public final class Dial {
         String xyz=s.is("coords","Off")?"":x+(s.is("coords","XYZ")?", "+y:"")+", "+z;
         String chunk=s.on("chunkInfo")?"Chunk "+(x>>4)+", "+(z>>4):"";
         String a=join(biome,dim),b=join(xyz,chunk);
+        if(!preview&&!g.focusDimension().isEmpty())a=join(g.focusDimension(),a);
         boolean swapped=s.is("infoLayout","Swapped");
         if(swapped){String temp=a;a=b;b=temp;}
         // Reserve a stable center slot even while turning through single-digit bearings.

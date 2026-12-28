@@ -81,7 +81,7 @@
             layout();
             for(int i=0;i<Settings.GUIDE.length;i++){
                 var opt=Settings.GUIDE[i];
-                int y=26+i*25;
+                int y=20+i*21;
                 settingRow(this,this::btn,panel.edit,opt,0,y,block,19,false,choice->{
                     panel.edit.set(opt.key(),choice);init();
                 });
@@ -90,8 +90,8 @@
         }
         @Override void drawPanel(Surface g){
             heading(g,"NAVIGATION");
-            middle(g,panel.edit.on("deathGuide")&&panel.edit.is("deathLimit","Off")?"Turn on Death history under Travel":"Focus a waypoint to see its beacon",156,0xffffcd61);
-            middle(g,"Use Save & close to apply changes",178,0xffdddddd);
+            middle(g,panel.edit.on("deathGuide")&&panel.edit.is("deathLimit","Off")?"Turn on Death history under Travel":"Shared by players and waypoints",171,0xffffcd61);
+            middle(g,"Use Save & close to apply changes",187,0xffdddddd);
         }
     }
 
@@ -110,13 +110,14 @@
             btn(0,206,half,19,"Back to chat","",this::onClose);
             btn(half+4,206,half,19,"Copy","Copy the shared location.",()->{@copy@;copied=true;});
             if(!share.dimension().equals(store.dimension)||store.duplicate(mark))return;
-            btn(0,161,half,20,"Save waypoint","Keep your current focus.",()->save(false));
-            btn(half+4,161,half,20,"Save & focus","Start guiding to this location.",()->save(true));
+            int third=(block-8)/3;
+            btn(0,161,third,20,"Save waypoint","Show on the compass.",()->save(false));
+            btn(third+4,161,third,20,"Save & Hide","Keep off the compass.",()->save(true));
+            btn(2*third+8,161,block-2*third-8,20,"Dismiss","Close without saving.",this::onClose);
         }
-        void save(boolean focus){
+        void save(boolean hide){
             if(!validStore()||!share.dimension().equals(store.dimension)||store.duplicate(share.mark()))return;
-            if(!saveToDisk(-1,share.mark().focus(focus)))return;
-            if(focus&&store==book)endRecovery();
+            if(!saveToDisk(-1,share.mark().forReview(hide)))return;
             var mc=Minecraft.getInstance();
             notifyUser("Saved • "+share.mark().name());@show@(null);
         }

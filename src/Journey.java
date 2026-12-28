@@ -5,18 +5,24 @@ import wayfinder.Waypoints.*;
 
 public final class Journey {
     private Mark last;
+    private String tracking="";
     private double x,y,z,distance,speed;
     private long time;
     private int samples;
     public String eta="";
     public void sample(Mark target,double px,double py,double pz,long now){
-        if(target==null){last=null;eta="";return;}
+        sample(target,"",px,py,pz,now);
+    }
+    public void sample(Mark target,String player,double px,double py,double pz,long now){
+        if(target==null){last=null;eta="";tracking="";return;}
+        boolean same=player.isEmpty()?tracking.isEmpty()&&target.equals(last):player.equals(tracking);
+        tracking=player;
         double dt=(now-time)/1e9;
-        if(target.equals(last)&&dt>=0&&dt<.24)return;
+        if(same&&dt>=0&&dt<.24)return;
         double d=target.distance(px,py,pz);
         double delta=distance-d;
         double shift=Math.hypot(Math.hypot(px-x,pz-z),py-y);
-        if(!target.equals(last)||dt<=0||dt>1||shift>Math.max(16,dt*100)||delta<.025||d<1){
+        if(!same||dt<=0||dt>1||shift>Math.max(16,dt*100)||delta<.025||d<1){
             samples=0;speed=0;eta="";
         }else{
             speed=samples==0?delta/dt:speed+(delta/dt-speed)*(1-Math.exp(-dt/1.6));

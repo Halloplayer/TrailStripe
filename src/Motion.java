@@ -5,6 +5,7 @@ public final class Motion {
     private long last,active,nextSound;
     private Waypoints.Mark target;
     private boolean inside;
+    private String tracking="";
     public double heading(Settings s,double yaw,double px,double py,double pz,long now){
         long dt=now-last;
         boolean reset=last==0||dt>1_000_000_000L||dt<0;
@@ -19,9 +20,12 @@ public final class Motion {
         return (float)(1-t*(1-s.n("idle")/100.0));
     }
     public boolean arrive(Settings s,Waypoints.Mark mark,double px,double py,double pz,long now){
+        return arrive(s,mark,"",px,py,pz,now);
+    }
+    public boolean arrive(Settings s,Waypoints.Mark mark,String player,double px,double py,double pz,long now){
         boolean near=mark!=null&&mark.distance(px,py,pz)<=s.n("radius");
-        boolean trigger=near&&!inside&&mark.equals(target)&&now>=nextSound&&!s.is("alert","Off");
-        target=mark;inside=near;
+        boolean trigger=near&&!inside&&(player.isEmpty()?tracking.isEmpty()&&mark.equals(target):player.equals(tracking)&&target!=null)&&now>=nextSound&&!s.is("alert","Off");
+        tracking=player;target=mark;inside=near;
         if(trigger){nextSound=now+s.n("delay")*1_000_000_000L;active=now;}
         return trigger;
     }

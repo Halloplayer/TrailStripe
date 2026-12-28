@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.16.0
+
+- Focus one player, waypoint or death at a time across dimensions. Navigation settings apply to both players and waypoints. Remote targets keep their icon and show their dimension.
+- Show ETA on the target icon and expanded group when closing speed supports an estimate. Remove the physical beam and group divider.
+- Rename suggestions and shares during review. Save, save hidden or dismiss a received location from any dimension.
+- Mark locations looted in the editor and search for looted entries. Existing (Looted) suffixes convert to check marks.
+- Keep five deaths per dimension by default. Enable screen arrows, the target icon and 50 ms smoothing by default. Save default values with profiles so updates can preserve overrides. Older files cannot distinguish an explicit choice equal to an old default from an untouched setting.
+
 ## 1.15.1
 
 - Aim at any icon in a Smart group to see the names and distances, including icons offset from the original bearing.

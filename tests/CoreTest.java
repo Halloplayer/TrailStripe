@@ -125,7 +125,7 @@ public class CoreTest implements Dial.Canvas {
         assert controls.size()==127&&!controls.contains("pingRange");
         assert controls.equals(Settings.FIELDS.keySet());
         var tabs=new Settings();
-        tabs.set("discover","On");tabs.set("beds","Ignore");tabs.set("beacon","Beam");
+        tabs.set("discover","On");tabs.set("beds","Ignore");tabs.set("beacon","Off");
         tabs.friends("Alex");
         assert tabs.changedCount(Settings.WAYPOINTS)==3&&tabs.changedCount(2)==1;
         tabs.reset(Settings.WAYPOINTS);
@@ -135,6 +135,35 @@ public class CoreTest implements Dial.Canvas {
         var marker=Waypoints.create("Camp","-13","78","-80","#ffaa00",1,true);
         var data=List.of(new Dial.Point(true,"Alex",9,85,-10,0x5577aa,"skin"),new Dial.Point(false,"Trial Chambers",-20,0,-12,-1,"sprite"),marker.point());
         var path=Files.createTempDirectory("wayfinder-test");
+        var profile=path.resolve("legacy-profile.json");
+        Files.writeString(profile,"""
+            {"beacon":"Beam","screenArrow":"Off","smooth":"Off","deathLimit":"Off","rows":"2","scale":"80"}
+            """);
+        var migratedDefaults=Settings.read(profile);
+        assert migratedDefaults.is("beacon","Icon")&&migratedDefaults.on("screenArrow")&&migratedDefaults.n("smooth")==50;
+        assert migratedDefaults.n("deathLimit")==5&&migratedDefaults.n("rows")==3&&migratedDefaults.n("scale")==80;
+        migratedDefaults.set("smooth","Off");migratedDefaults.set("screenArrow","Off");migratedDefaults.set("beacon","Off");
+        migratedDefaults.set("deathLimit","Off");migratedDefaults.set("rows","2");assert migratedDefaults.save(profile);
+        var chosen=Settings.read(profile);
+        assert chosen.is("smooth","Off")&&!chosen.on("screenArrow")&&chosen.is("beacon","Off");
+        assert chosen.is("deathLimit","Off")&&chosen.n("rows")==2;
+        var vault=new Waypoints.Book(path.resolve("loot"),"vault","minecraft:overworld");
+        vault.change(-1,marker.rename("Ancient City (Looted)").grouped("Finds").until(System.currentTimeMillis()+900000));
+        vault=new Waypoints.Book(path.resolve("loot"),"vault","minecraft:overworld");
+        var relic=vault.all().getFirst();
+        assert relic.name().equals("Ancient City")&&relic.looted()&&relic.group().equals("Finds")&&relic.expiresAt()>0;
+        assert relic.focus(true).toggle().looted()&&!relic.looted(false).looted();
+        assert vault.filtered("looted",null,Waypoints.Book.Order.PRIORITY,0,0,0).size()==1;
+        for(int death=0;death<7;death++)vault.death(death,90,3,5);
+        assert vault.all().size()==6&&vault.latestDeath().x()==6&&vault.all().get(4).x()==2;
+        vault.focus(0);
+        assert vault.target().deathTime()>0&&vault.target().project("minecraft:overworld").icon()==7;
+        assert vault.target().project("minecraft:overworld").name().startsWith("Overworld");
+        vault.clearFocus();assert vault.target()==null;
+        var moving=new Journey();
+        for(int step=0;step<6;step++)moving.sample(new Waypoints.Mark("Scout",100+step,64,0,1,1,true),"Scout",step*3,64,0,step*300000000L);
+        assert !moving.eta.isBlank();
+        moving.sample(marker,"",0,64,0,2000000000L);assert moving.eta.isEmpty();
         checkSocial(Files.createDirectory(path.resolve("social")));
         var icons=path.resolve("icons");
         int[] originalArt=Waypoints.pixels(1,true);
@@ -698,7 +727,7 @@ public class CoreTest implements Dial.Canvas {
         assert !Guide.project(320,240,0,0,100,0,0,70).outside();
         assert Guide.project(320,240,0,0,-100,0,0,70).outside();
         assert Guide.project(320,240,100,0,0,0,0,70).left()<20;
-        var nav=new Settings();nav.set("screenArrow","On");nav.set("beacon","Beam");
+        var nav=new Settings();nav.set("screenArrow","On");nav.set("beacon","Icon");
         for(int yaw=-180;yaw<180;yaw+=5)for(int pitch=-90;pitch<=90;pitch+=5)
             Guide.beacon(c,nav,goal,0,64,0,yaw,pitch,70,"",pitch>0?52:0);
         Random rng=new Random(234);

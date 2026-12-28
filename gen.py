@@ -71,7 +71,7 @@ def gen(v,relay=False):
   for k,n in [('mc.player',1724),('mc.level',1687),('mc.font',1772),('getInstance().font',1772),('state.scale',119),('tabButton.active',22763)]:
    code=code.replace(k,k.rsplit('.',1)[0]+'.field_'+str(n))
   for k,n in [('type',2405),('x',2406),('z',2407),('decorations',2404)]:code=code.replace('.'+k+'()','.comp_'+str(n)+'()')
-  for obj in ['entry','old','target']:
+  for obj in ['entry','old','target','player']:
    code=code.replace(obj+'.comp_2406()',obj+'.x()').replace(obj+'.comp_2407()',obj+'.z()')
   code=code.replace('g.method_51433(value,','g.text(value,')
   methods.update({k:'field_'+str(n) for k,n in fields.items()})

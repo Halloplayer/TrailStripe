@@ -27,8 +27,10 @@ public final class Settings {
     static Opt on(String k,String l,String h){return o(k,l,h,"On|Off");}
     static Opt color(String k,String l){return new Opt(k,l,"Choose a swatch or use the selected theme. Custom #RRGGBB values work in the JSON file.",SWATCHES);}
     public static final Opt[] GUIDE={
-        o("beacon","Target beacon","Project the focused waypoint over the world. Visible through terrain.","Off|Icon|Beam"),
-        o("screenArrow","Screen arrows","Point to the focused destination outside the camera view.","Off|On"),
+        o("focusMode","Focus mode","Prioritize the target, soften other labels or show only the target.","Dim|Priority|Solo"),
+        on("focusLabel","Focus distance","Reserve one label row for the target even when normal labels are off."),
+        o("beacon","Target beacon","Show the focused player or waypoint through terrain.","Icon|Off"),
+        o("screenArrow","Screen arrows","Point to the focused player or waypoint outside the camera view.","On|Off"),
         o("deathGuide","Death compass","Guide you after a recorded death. Enable Death history in Travel first.","Off|On"),
         o("recoveryRadius","Recovery radius","Finish death guidance within this distance.","5|8|12|16|2|3"),
         o("chatLinks","Chat links","Open shared waypoints and recognize legacy ping links. Nothing is saved automatically.","On|Off")
@@ -135,7 +137,7 @@ public final class Settings {
             on("north","Mark north","Use the north accent on the north label and tick."),
             o("orientation","Rotation","Follow camera rotation, player yaw or lock north in the middle.","Camera|Player|North"),
             on("line","Baseline","Draw a thin rail under the degree ticks."),
-            o("smooth","Smoothing","Compass response time in milliseconds.","Off|50|100|180|300")
+            o("smooth","Smoothing","Compass response time in milliseconds.","50|100|180|300|Off")
         },{
             o("players","Players","Track everyone visible in this dimension, limit markers to your friends or hide all player markers.","All|Friends|Off"),
             o("range","Range","No Limit tracks players across your hosted dimension. Remote servers control which positions they send.","No Limit|16|32|48|64|96|128|192|256|512"),
@@ -162,13 +164,11 @@ public final class Settings {
             o("minSize","Far size","Minimum icon size in pixels, capped by Icon size.","6|8|10|12|14"),
             o("shrink","Shrink by","Distance at which markers reach their minimum size. Focus stays full size.","Off|64|128|256|512|1000")
         },{
-            o("deathLimit","Death history","Save recent deaths per dimension. Off stops recording. Only automatic markers expire.","Off|1|3|5|10"),
+            o("deathLimit","Death history","Keep this many deaths per dimension. Off stops recording. Permanent waypoints are never pruned.","5|10|15|20|Off|1|2|3|4"),
             o("recover","Clear deaths within","Remove automatic death markers when you return within this 3D distance.","Off|2|4|8|16"),
-            o("focusMode","Focus mode","Prioritize the target, soften other labels or show only the target.","Dim|Priority|Solo"),
-            on("portalGuide","Portal guide","Project a focused waypoint into the other dimension when no local target is focused."),
-            on("focusLabel","Focus distance","Reserve one label row for the target even when normal labels are off."),
+            on("portalGuide","Dimension guide","Show the original icon and destination dimension. Nether and Overworld bearings use scaled coordinates."),
             o("focusQuick","Focus quick marks","Switch focus to a newly saved quick waypoint.","Off|On"),
-            o("alert","On arrival","Signal when entering the focused waypoint radius.","Off|Flash|Sound|Both"),
+            o("alert","On arrival","Signal when entering the focused target radius.","Off|Flash|Sound|Both"),
             o("radius","Arrival radius","Arrival distance in blocks.","5|2|8|16|32"),
             o("delay","Alert cooldown","Seconds between arrival alerts.","10|30|60|2|5")
         },{
@@ -179,7 +179,7 @@ public final class Settings {
             o("markIcon","Default icon","Used for newly created and quick waypoints.","Flag|Home|Star|Pickaxe|Gem|Portal|Chest|Skull|Tree|Heart"),
             o("receiveShares","Receive waypoints","Show incoming waypoints in Review. Nothing is saved to your map without your approval.","On|Off"),
             o("pingTime","Ping lifetime","Pings disappear after this many seconds or on leaving the dimension.","15|5|10|30|60|120"),
-            on("eta","Travel ETA","Show estimated time to a focused waypoint while approaching it.")
+            on("eta","Travel ETA","Show estimated time to a focused player or waypoint while approaching it.")
         },{
             o("infoLayout","Info placement","Swap the sides of the header or give details their own row above the heading.","Header|Swapped|Own row"),
             o("coords","Coordinates","Show your block position in the compass header.","Off|XZ|XYZ"),
@@ -361,6 +361,17 @@ public final class Settings {
         if(!Files.exists(file))return s;
         try{
             JsonObject obj=JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+            // A saved baseline lets future releases migrate defaults without changing overrides.
+            JsonObject previous=obj.has("_defaults")&&obj.get("_defaults").isJsonObject()
+                ?obj.getAsJsonObject("_defaults"):new JsonObject();
+            if(!obj.has("_defaults")){
+                for(String k:List.of("screenArrow","beacon","smooth","deathLimit"))previous.addProperty(k,"Off");
+                previous.addProperty("rows","2");
+            }
+            for(var e:previous.entrySet()){
+                String k=e.getKey();
+                if(FIELDS.containsKey(k)&&e.getValue().equals(obj.get(k)))obj.remove(k);
+            }
             // Older profiles used one rule for the six explorer-map destinations.
             if(obj.has("structures")&&obj.get("structures").isJsonPrimitive()){
                 String legacy=obj.get("structures").getAsString();
@@ -405,7 +416,14 @@ public final class Settings {
         }
         return draft;
     }
-    public boolean save(Path path){return write(path,new GsonBuilder().setPrettyPrinting().create().toJson(values));}
+    public boolean save(Path path){
+        var json=new GsonBuilder().setPrettyPrinting().create();
+        var profile=json.toJsonTree(values).getAsJsonObject();
+        var defaults=new JsonObject();
+        for(var opt:FIELDS.values())defaults.addProperty(opt.key,opt.values[0]);
+        profile.add("_defaults",defaults);
+        return write(path,json.toJson(profile));
+    }
     public static boolean write(Path path,String content){
         try{
             Files.createDirectories(path.getParent());

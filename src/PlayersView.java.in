@@ -52,6 +52,8 @@
                     else{
                         if(!next.save(activeFile)){error="Could not save player settings";return false;}
                         config=next;
+                        try{if(!config.focusName().isEmpty())clearOtherFocus(null);else refreshProjection();}
+                        catch(java.io.IOException ex){error="Cannot clear previous focus";return false;}
                     }
                     draft=next;
                 }

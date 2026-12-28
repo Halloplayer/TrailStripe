@@ -35,6 +35,12 @@ public final class Guide {
         }
     }
 
+    public static Mark playerMark(Dial.Point p,int rgb){
+        if(!Double.isFinite(p.x()+p.y()+p.z())||Math.abs(p.x())>30000000||Math.abs(p.y())>30000000||Math.abs(p.z())>30000000)return null;
+        String name=p.name();
+        if(name.isBlank()||name.length()>32||name.chars().anyMatch(Character::isISOControl))return null;
+        return new Mark(name,(int)Math.floor(p.x()),(int)Math.floor(p.y()),(int)Math.floor(p.z()),rgb&0xffffff,2,true);
+    }
     public record Aim(int left,int top,boolean outside,double angle){}
     public static Aim project(int w,int h,double dx,double dy,double dz,double yaw,double pitch,double fov){
         double a=Math.toRadians(yaw),b=Math.toRadians(pitch);
@@ -51,8 +57,12 @@ public final class Guide {
         return new Aim((int)Math.round(w*.5+rx),(int)Math.round(h*.5+ry),outside,Math.atan2(ry,rx));
     }
     public static void beacon(Dial.Canvas g,Settings s,Mark m,double cx,double cy,double cz,double yaw,double pitch,double fov,String progress,int bossEnd){
+        beacon(g,s,m,cx,cy,cz,yaw,pitch,fov,progress,bossEnd,null);
+    }
+    public static void beacon(Dial.Canvas g,Settings s,Mark m,double cx,double cy,double cz,double yaw,double pitch,double fov,String progress,int bossEnd,Dial.Point player){
         if(m==null||g.width()<100||g.height()<100)return;
         double dx=m.x()+.5-cx,dz=m.z()+.5-cz,dy=m.y()==null?0:m.y()+.5-cy;
+        if(player!=null){dx=player.x()-cx;dy=player.y()+1.8-cy;dz=player.z()-cz;}
         var aim=project(g.width(),g.height(),dx,dy,dz,yaw,pitch,fov);
         if(aim.outside&&!s.on("screenArrow"))return;
         if(!aim.outside&&s.is("beacon","Off"))return;
@@ -77,17 +87,16 @@ public final class Guide {
                 g.rect(x+(int)Math.round(ox)-1,y+(int)Math.round(oy)-1,3,3,ink);
             }
         }else{
-            if(s.is("beacon","Beam")){
-                int height=Math.max(0,Math.min(64,y-(aligned&&y>end?end+2:18)));
-                g.rect(x-3,y-height,7,height,0x50000000|m.rgb());
-                g.rect(x,y-height,1,height,ink);
-            }
             g.rect(x-7,y-7,15,15,0xd0121721);
-            Waypoints.paint(g,x-5,y-5,11,m.icon(),ink);
+            if(player!=null&&player.icon()!=null)g.icon(player.icon(),true,x-5,y-5,11);
+            else Waypoints.paint(g,x-5,y-5,11,m.icon(),ink);
         }
-        String label=progress+m.name()+"  "+Math.round(m.distance(cx,cy,cz))+"m";
+        String distance=Math.round(player==null?m.distance(cx,cy,cz):Math.sqrt(dx*dx+dy*dy+dz*dz))+"m";
+        String suffix=distance+(s.on("eta")&&!g.eta().isEmpty()?" · ETA "+g.eta():"");
+        String label=progress+m.name()+"  "+suffix;
+        if(g.measure(label)>g.width()-10)label=suffix;
+        if(g.measure(label)>g.width()-10)label=distance;
         int width=g.measure(label);
-        if(width>g.width()-10){label=progress+Math.round(m.distance(cx,cy,cz))+"m";width=g.measure(label);}
         int left=Math.clamp(x-width/2,4,g.width()-width-4);
         int top=above||(y>g.height()-44&&y-24>end)?y-22:y+11;
         g.rect(left-3,top-2,width+6,12,0xd0121721);

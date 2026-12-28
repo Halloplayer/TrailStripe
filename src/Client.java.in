@@ -167,7 +167,7 @@ public final class Client implements Wayfinder.Bridge {
     static ShareInbox.Item recentShare(){return shares==null?null:shares.recent(System.nanoTime());}
     static int reviewCount(){return (shares==null?0:shares.entries().size())+inboxes.values().stream().mapToInt(d->d.pending.size()).sum();}
     static void resetSession(){
-        books.clear();shares=null;inboxes.clear();pendingLinks.clear();links.clear();
+        playerGoal=null;playerId="";remoteHint="";books.clear();shares=null;inboxes.clear();pendingLinks.clear();links.clear();
     }
     static Journey.Discoveries finds=new Journey.Discoveries();
     record Visit(String id,int bx,int by,int bz){}
@@ -221,9 +221,8 @@ public final class Client implements Wayfinder.Bridge {
     static void observe(Minecraft mc){
         var me=mc.player;
         if(book==null||me==null)return;
-        var target=guide.target(book);
-        if(target==null&&projection!=null&&config.on("portalGuide"))target=(Waypoints.Mark)projection.icon();
-        route.sample(config.on("eta")&&config.on("enabled")&&config.on("marks")?target:null,
+        var target=currentTarget();
+        route.sample(config.on("eta")&&config.on("enabled")?target:null,config.focusName(),
             me.getX(),me.getY(),me.getZ(),System.nanoTime());
         if(config.is("discover","Off")||me.isSpectator()){visits=null;return;}
         if(!config.is("beds","Ignore")){
@@ -305,36 +304,60 @@ public final class Client implements Wayfinder.Bridge {
         dimensionName=Dial.title(book.dimension);
         biomeName="";infoTick=0;
         finds=inboxes.computeIfAbsent(book.dimension,k->new Journey.Discoveries());
-        if(config.on("deathGuide")&&!config.is("deathLimit","Off")&&book.latestDeath()!=null)guideForDeath(book.latestDeath());
+        for(String dim:List.of("minecraft:overworld","minecraft:the_nether","minecraft:the_end"))dimensionBook(dim);
+        var chosen=book.target()!=null?book:focusedBook();
+        try{clearOtherFocus(config.focusName().isEmpty()?chosen:null);}
+        catch(java.io.IOException e){notifyUser("Cannot update focus");}
+        playerGoal=null;playerId="";
         refreshProjection();
         groupLook.clear();waypointLevel=mc.level;
     }
+    static Waypoints.Mark playerGoal;
+    static String playerId="",remoteHint="";
+    static Waypoints.Mark currentTarget(){
+        if(!config.focusName().isEmpty())return config.focusName().equalsIgnoreCase(playerId)?playerGoal:null;
+        return config.on("marks")?book.target():null;
+    }
+    static Waypoints.Book focusedBook(){
+        for(var data:books.values())if(data.target()!=null)return data;
+        return null;
+    }
+    static void clearOtherFocus(Waypoints.Book keep)throws java.io.IOException{
+        for(var data:books.values())if(data!=keep)data.clearFocus();
+        refreshProjection();
+    }
+    static void clearPlayer()throws java.io.IOException{
+        if(!config.focusName().isEmpty()){
+            var next=config.copy();next.follow("");
+            if(!next.save(activeFile))throw new java.io.IOException("Cannot clear player focus");
+            config=next;
+        }
+        playerGoal=null;playerId="";
+    }
+    static void focusAt(Waypoints.Book store,int index)throws java.io.IOException{
+        clearPlayer();
+        clearOtherFocus(store);
+        store.focus(index);
+        refreshProjection();
+    }
     static void refreshProjection(){
-        projection=null;
-        if(book==null)return;
-        String other=switch(book.dimension){
-            case "minecraft:overworld"->"minecraft:the_nether";
-            case "minecraft:the_nether"->"minecraft:overworld";
-            default->null;
-        };
-        if(other!=null){
-            var target=dimensionBook(other).target();
-            if(target!=null){
-                var projected=target.project(other);
-                if(projected!=null)projection=projected.point();
-            }
-        }
-    }
-    static long recovered;
-    static void endRecovery(){
-        if(book!=null&&guide.recovering()){
-            var death=guide.target(book);
-            if(death!=null&&death.deathTime()>0)recovered=death.deathTime();
-        }
+        projection=null;remoteHint="";
         guide.recover(null);
-    }
-    static void guideForDeath(Waypoints.Mark death){
-        if(death!=null&&death.deathTime()!=recovered)guide.recover(death);
+        if(book==null||!config.focusName().isEmpty())return;
+        var local=book.target();
+        if(local!=null){
+            if(local.deathTime()>0)guide.recover(local);
+            return;
+        }
+        var remote=focusedBook();
+        if(remote==null)return;
+        String from=remote.dimension,to=book.dimension;
+        boolean scaled=from.equals("minecraft:overworld")&&to.equals("minecraft:the_nether")
+            ||from.equals("minecraft:the_nether")&&to.equals("minecraft:overworld");
+        var target=remote.target();
+        var projected=scaled?target.project(from):null;
+        if(projected!=null)projection=projected.point();
+        else remoteHint=Dial.title(from)+" · "+target.name();
     }
     static void travel(Minecraft mc,boolean quick){
         if(noticeTicks>0)noticeTicks--;
@@ -348,22 +371,22 @@ public final class Client implements Wayfinder.Bridge {
         try{
             if(justDied&&!config.is("deathLimit","Off")){
                 book.death(x,y,z,config.n("deathLimit"));
-                if(config.on("deathGuide"))guideForDeath(book.latestDeath());
+                if(config.on("deathGuide"))focusAt(book,0);
                 notifyUser("Death saved: "+x+", "+y+", "+z);
             }
             if(dead||@screen@!=null)return;
             long now=System.currentTimeMillis();
             if(now>=expiryCheck){
                 expiryCheck=now+1000;
-                for(var data:books.values())if(data.expire(now)>0&&data!=book)refreshProjection();
+                for(var data:books.values())if(data.expire(now)>0)refreshProjection();
             }
-            var destination=guide.target(book);
-            if(config.on("enabled")&&config.on("marks")&&motion.arrive(config,destination,me.getX(),me.getY(),me.getZ(),System.nanoTime())){
+            var destination=currentTarget();
+            if(config.on("enabled")&&motion.arrive(config,destination,config.focusName(),me.getX(),me.getY(),me.getZ(),System.nanoTime())){
                 if(!config.is("alert","Sound")){notifyUser("Arrived • "+destination.name());noticeTicks=35;}
                 if(!config.is("alert","Flash"))@sound@;
             }
-            if(guide.recovering()&&destination.distance(me.getX(),me.getY(),me.getZ())<=config.n("recoveryRadius")){
-                endRecovery();
+            if(guide.recovering()&&destination!=null&&destination.distance(me.getX(),me.getY(),me.getZ())<=config.n("recoveryRadius")){
+                book.clearFocus();refreshProjection();
                 notifyUser("Death location reached");
             }
             if(quick){
@@ -372,7 +395,7 @@ public final class Client implements Wayfinder.Bridge {
                 var mark=book.quick(target.bx(),target.by(),target.bz(),config.defaultIcon());
                 if(config.on("focusQuick")&&!mark.focused()){
                     int index=book.all().indexOf(mark);
-                    book.focus(index);
+                    focusAt(book,index);
                 }
                 notifyUser("Saved: "+mark.xyz());
             }
@@ -459,8 +482,12 @@ public final class Client implements Wayfinder.Bridge {
             var me=mc.player;
             double yaw=config.is("orientation","Player")?me.getYRot():@camera@;
             try{
-                var message=book.toggleFocus(config,me.getX(),me.getY(),me.getZ(),config.is("orientation","North")?180:yaw);
-                if(book.target()!=null)endRecovery();
+                var other=focusedBook();
+                String message;
+                if(!config.focusName().isEmpty()){clearPlayer();message="Player focus cleared";}
+                else if(other!=null&&other!=book){other.clearFocus();message="Focus cleared";}
+                else message=book.toggleFocus(config,me.getX(),me.getY(),me.getZ(),config.is("orientation","North")?180:yaw);
+                refreshProjection();
                 notifyUser(message);
             }catch(java.io.IOException e){notifyUser("Cannot save focus");}
         }
@@ -589,6 +616,19 @@ public final class Client implements Wayfinder.Bridge {
             var info=connection==null?null:@info@;
             points.add(config.personalize(new Dial.Point(true,remote.name(),remote.px(),remote.py(),remote.pz(),remote.color(),info)));
         }
+        playerGoal=null;playerId="";
+        if(!config.focusName().isEmpty())for(var player:points)if(player.following()){
+            playerId=config.focusName();
+            int rgb=player.tint()>=0?player.tint():config.rgb("person",4)&0xffffff;
+            playerGoal=Guide.playerMark(player,rgb);
+            if(playerGoal==null)break;
+            if(!config.is("beacon","Off")||config.on("screenArrow")){
+                var cam=@viewCam@;
+                var eye=@eye@;
+                Guide.beacon(new Surface(gui,mc,1f,opacity),config,playerGoal,@viewArgs@,"",BossBars.peek(gui),player);
+            }
+            break;
+        }
         drawScaled(gui,mc,config,me.getX(),me.getY(),me.getZ(),bearing,points,-1,config.n("scale")/100f,opacity);
     }
     static void drawScaled(Graphics gui,Minecraft mc,Settings s,double x,double y,double z,double yaw,List<Dial.Point> points,int previewTop,float scale,float opacity){
@@ -604,6 +644,8 @@ public final class Client implements Wayfinder.Bridge {
         public int width(){return (int)(g.guiWidth()/factor);}
         public int height(){return (int)(g.guiHeight()/factor);}
         public String eta(){return route.eta;}
+        public boolean projected(Dial.Point p){return p==projection;}
+        public String focusDimension(){return config.on("marks")&&config.on("portalGuide")?remoteHint:"";}
         public String biome(){return biomeName;}
         public String dimensionName(){return dimensionName;}
         public int bossTop(Dial.Frame box){
@@ -797,7 +839,7 @@ public final class Client implements Wayfinder.Bridge {
                 int w=cols==2?block/2-3:block;
                 int first=Settings.OPT[tab].length-part*rows;
                 settingsGroup(left+(first%cols)*(w+6),start+first/cols*pitch,w,
-                    "Navigation","Beacon, recovery and chat links.",Settings.GUIDE,()->@show@(new GuideOptions(this)));
+                    "Navigation","Shared player and waypoint focus, recovery and chat links.",Settings.GUIDE,()->@show@(new GuideOptions(this)));
                 settingsGroup(left+((first+1)%cols)*(w+6),start+(first+1)/cols*pitch,w,
                     "Discovery settings","Choose Ignore, Suggest or Auto-save for each source.",Settings.DISCOVERY,()->@show@(new Review(this)));
             }
@@ -818,7 +860,12 @@ public final class Client implements Wayfinder.Bridge {
             reset.active=changed>0;
             button(left+k+4,footer,k,19,ui("Cancel"),"Discard all unsaved changes.",this::onClose);
             button(left+2*k+8,footer,block-2*k-8,19,failed?"Retry save":ui("Save & close"),failed?"Save failed. Check the profile and file permissions.":"Apply and save your changes.",()->{
-                if(commit()){if(config.on("deathGuide")&&!edit.on("deathGuide"))guide.recover(null);saveKeys();config=edit;cooldown=0;onClose();}else {failed=true;init();}
+                if(commit()){
+                    saveKeys();config=edit;
+                    try{if(!config.focusName().isEmpty())clearOtherFocus(null);else refreshProjection();}
+                    catch(java.io.IOException e){failed=true;init();return;}
+                    cooldown=0;onClose();
+                }else {failed=true;init();}
             });
             if(tab==KEYS||cols==1&&Settings.OPT[tab].length>rows)button(left,top,45,16,part==0?"1/2 >":"< 2/2","Switch pages of this tab.",()->{part=1-part;init();});
             int sx=left+(tab==KEYS||cols==1&&Settings.OPT[tab].length>rows?47:0);

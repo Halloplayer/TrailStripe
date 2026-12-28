@@ -1,4 +1,4 @@
-# TrailStripe 1.15.1
+# TrailStripe 1.16.0
 
 TrailStripe supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
@@ -21,7 +21,7 @@ Open **J → Players → Social & pings**. The status line shows the active conn
 
 ## Smart marker groups in 1.13.0
 
-Look toward overlapping players, waypoints or map markers for 300 ms to read their names and distances. Turn away to return to a compact strip. The lead icon stays on its bearing and a focused waypoint comes first. Dots mean more markers are present than fit. A divider separates consecutive entries more than 64 blocks apart in distance.
+Look toward overlapping players, waypoints or map markers for 300 ms to read their names and distances. Turn away to return to a compact strip. The lead icon stays on its bearing and a focused waypoint comes first. Dots mean more markers are present than fit. The focused entry can show an ETA as you approach.
 
 Open **J → HUD Studio → Marker groups**. Choose **Smart** for automatic expansion, **Strip** for icons only with the usual lead label, or **Off** for the lead marker alone. Set priority, strip size (2–6 icons), delay (0–1,000 ms), aim tolerance (2–12°) and list size (2–8 rows). Choose **Apply**, then **Save & close** in settings. The list uses the available space above or below the compass.
 
@@ -60,9 +60,9 @@ Press **J** to edit settings. The line above the tabs identifies the active prof
 
 ## Navigate to a waypoint
 
-Press **Y** and choose **Focus** beside a location. Under **J → Waypoints → Navigation**, turn on **Target beacon** for an icon or beam with distance. **Screen arrows** point toward targets outside your view. These overlays show through terrain and use your configured field of view, so zoom can shift the marker.
+Press **Y** and choose **Focus** beside a location. Under **J → Waypoints → Navigation**, choose how to highlight the active player or waypoint. **Target beacon** shows an icon and **Screen arrows** point toward targets outside your view. Both are on by default. These overlays show through terrain and use your configured field of view, so zoom can shift the marker.
 
-To find your items after dying, enable **Death history** under Travel and **Death compass** under Navigation. Your previous focus returns when you reach the recovery radius or select **End recovery**. Use **Y → Last death** for manual guidance when a visible death is saved.
+**Death history** in Travel keeps five deaths per dimension by default. Turn on **Death compass** in Navigation to switch focus to your latest death automatically. Choose **Unfocus** to stop. Use **Y → Last death** for manual guidance when a visible death is saved.
 
 In the editor, **Expires** defaults to Never. Click it for a list of durations or step through them with the arrows. Keep timer preserves the original deadline. Timed waypoints use real time, including time away from the game.
 
@@ -93,13 +93,13 @@ Beds are suggested or saved only after you sleep in one or Minecraft confirms th
 
 **Map destinations** starts off, including on upgrade. Turn it on to allow suggestions and automatic saves from maps before visiting. Ordinary map icons on the compass are independent. This option also works on remote servers, where TrailStripe cannot check structure boundaries. It uses markers from your configured map source, including village, mansion, monument, trial chamber, jungle temple, swamp hut and red X treasure markers. Map and visit detections share the rule for that structure type. Check the map in its home dimension.
 
-**Travel ETA** is on by default under J → Waypoints. Focus a waypoint with Y. The label shows estimated time from recent closing speed when it fits. The estimate clears when you stop or move away and resets after a large jump, a target change or a dimension change. It cannot predict detours.
+**Travel ETA** is on by default under J → Waypoints. Focus a waypoint or player with Y. The label shows estimated time from recent closing speed when it fits. The estimate clears when you stop or move away and resets after a large jump, a target change or a dimension change. It cannot predict detours.
 
 ## Review suggestions
 
 When a suggestion appears in the upper left, press **N** within eight seconds to review that location. The shortcut follows the newest suggestion. If the prompt disappears, open **Y → Review** for the queue. Rebind or clear **Review latest waypoint** under **J → Keybinds**.
 
-The Review button counts pending locations across all dimensions of the current world. Each card identifies its dimension. Save and Save & Hide write to that dimension even while you are elsewhere. The main waypoint list still browses one dimension at a time. Each preview displays the waypoint icon, color, name and coordinates. Choosing Save waypoint or Dismiss advances the queue. A confirmation beneath the preview names the location you just handled.
+The Review button counts pending locations across all dimensions of the current world. Each card identifies its dimension. Save and Save & Hide write to that dimension even while you are elsewhere. The main waypoint list still browses one dimension at a time. Edit the name in Review before saving. The preview also shows the icon, color and coordinates. Choosing Save waypoint or Dismiss advances the queue. A confirmation beneath the preview names the location you just handled.
 
 ![Waypoint review](docs/review.png)
 
@@ -140,7 +140,7 @@ Choose **Apply** to review your edits, then **Back to settings → Save & close*
 
 | Where | What to adjust |
 | --- | --- |
-| Compass | Smoothing follows the shortest turn across north. Idle delay in Misc starts a half-second fade when you stop moving and turning. Both start off. |
+| Compass | Smoothing follows the shortest turn across north. Idle delay in Misc starts a half-second fade when you stop moving and turning. Smoothing starts at 50 ms and idle delay starts off. |
 | Appearance | Idle opacity sets the remaining visibility. During a fade, simple colored symbols replace skin and map textures. |
 | General | Icon size sets the upper size. Boss bar gap keeps the compass clear of raid bars. |
 | HUD Studio → Marker groups | Adjust how overlapping icons appear and how long to look before names and distances open. |
@@ -165,7 +165,9 @@ Install 1.10.1 or later on the host and each participating guest. Invisible play
 
 **Organize locations with Y.** In the editor, enter a group name or use the arrows to cycle between Bases, Farms, Villages, Portals and existing custom groups. Use **All groups** to cycle filters. With a group selected, **Hide group** or **Show group** changes visibility for all members, including those outside the search results. Hiding a focused location clears its focus.
 
-Type a name, group, icon or coordinate to filter as you type. Clear the field to see all results. **Priority** puts the focused waypoint first, followed by visible and then hidden waypoints. Within each group, the nearest entries come first. Newer entries win distance ties. Click to cycle through **Nearest**, **Newest** and **Priority**. The dimension button switches the list you edit. Create, import, edit, hide, focus, share or delete locations without traveling. Each dimension keeps its own focus. Remote entries omit direct distance. Nearest uses the 8:1 coordinate conversion between the Overworld and Nether. Other dimensions use your current coordinates.
+Choose **Edit → Mark Looted** and save to add a check mark. Search for **looted** to find these locations. Old names ending in (Looted) convert automatically.
+
+Type a name, group, icon or coordinate to filter as you type. Clear the field to see all results. **Priority** puts the focused waypoint first, followed by visible and then hidden waypoints. Within each group, the nearest entries come first. Newer entries win distance ties. Click to cycle through **Nearest**, **Newest** and **Priority**. The dimension button switches the list you edit. Create, import, edit, hide, focus, share or delete locations without traveling. Choosing a player, waypoint or death replaces the previous focus across dimensions. Remote entries omit direct distance. Nearest uses the 8:1 coordinate conversion between the Overworld and Nether. Other dimensions use your current coordinates.
 
 The list adapts to your GUI scale. Scroll over the rows to change pages, or click **Previous** and **Next**. On narrow screens, hover over **Focus** or **Share** to read the full name, coordinates and group.
 
@@ -189,7 +191,7 @@ Example message
 
 ![Shared waypoint preview](docs/shared.png)
 
-**Import a location.** Open **Y → Import**, paste the message, press Enter or click **Preview**, then **Save waypoint**. A tilde means the height was omitted. The name, icon, coordinates and color transfer. The location is saved in this world only. An existing name at the same coordinates blocks a duplicate. Select **Edit** to move an imported marker into a group or delete it.
+**Import a location.** Open **Y → Import**, paste the message, press Enter or click **Preview**, then choose **Save waypoint**, **Save & Hide** or **Dismiss**. A tilde means the height was omitted. The name, icon, coordinates and color transfer. The location is saved in this world only. An existing name at the same coordinates blocks a duplicate. Select **Edit** to move an imported marker into a group or delete it.
 
 ![A waypoint ready for review](docs/import.png)
 
@@ -208,8 +210,8 @@ Up to eight pings can be active. A repeated ping refreshes its timer. They expir
 
 ## Travel
 
-- Press **Y** and select **Focus**. A gold outline marks the active target. Choose **Unfocus** to end navigation. The list shows the estimated X/Z in the paired dimension. A purple portal marker guides you there after crossing dimensions if you have no local focus.
-- Press **J → Travel**. Choose Dim, Priority or Solo for nearby markers. Portal guide and Focus distance are enabled by default. Change Death history from Off to a count to save deaths. Enable Clear deaths within only if you want automatic removal. This uses distance, not item pickup. Save a death marker with Keep permanently to protect it.
+- Press **Y** and select **Focus**. A gold outline marks the active target. Choose **Unfocus** to end navigation. The list shows the estimated X/Z in the paired dimension. The compass keeps your target’s icon and shows its dimension. A bearing is available between the Overworld and Nether.
+- In **J → Waypoints → Navigation**, choose Dim, Priority or Solo and adjust Focus distance. In **J → Travel**, configure Dimension guide and Death history. Enable Clear deaths within only if you want automatic removal. This uses distance, not item pickup. Save a death marker with Keep permanently to protect it.
 - Press **J → Keybinds** and assign **Quick waypoint** to save the block under your crosshair as a cyan marker. **New waypoint** opens the full editor. Use **Save & close** to apply key changes. On narrow displays the tab is labeled Keys.
 - Death markers use the position observed by the client when it detects death. A server that respawns players instantly may skip this state. Portal targets assume standard Overworld and Nether scaling. Actual portal links can vary.
 

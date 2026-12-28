@@ -1,5 +1,13 @@
 # Testing TrailStripe
 
+## 1.16.0
+
+- Switch focus between a remote waypoint, a player and a death. Check Solo, Dim, Unfocus, Last death, reconnect and the original icon across dimensions. Check that the End has no fabricated bearing.
+- Approach a target, stop and retreat. Verify ETA on the icon and expanded group, no divider or physical beam, and legibility at compact GUI scales.
+- With two clients, review and rename a remote share. Exercise Save waypoint, Save & Hide and Dismiss for inbox, chat and pasted shares. Check the destination book.
+- Toggle Mark Looted, save, reopen and search. Check suffix migration twice against a backup. Record six deaths with the default limit and verify the newest five remain per dimension.
+- Load an older profile and check 50 ms smoothing, screen arrows and Icon. Save custom settings, reload, and confirm overrides survive a changed baseline.
+
 ## 1.15.1
 
 - Aim at each offset player and waypoint icon, including a waypoint-only strip. Check dwell, collapse, fixed north, small screens and GUI scales 2 and 3.

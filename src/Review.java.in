@@ -12,7 +12,13 @@
         int cursor,rulePage;
         Review(Panel p,int index){this(p);rulePage=index/ROWS;}
         void turn(int by){rulePage=Math.floorMod(rulePage+by,PAGES);init();}
-        EditBox input;
+        EditBox input,rename;
+        final Map<Suggestion,String> names=new IdentityHashMap<>();
+        Suggestion editing;
+        void remember(){
+            if(editing!=null&&rename!=null)names.put(editing,rename.getValue());
+            editing=null;rename=null;
+        }
         String path="";
         WaypointFiles.Preview preview;
         java.util.concurrent.CompletableFuture<WaypointFiles.Preview> task;
@@ -43,10 +49,14 @@
             if(files&&!input.getValue().equals(path)){error="Preview the new path first";return;}
             error="";
             if(save){
-                if(!row.dim().equals(destination().dimension)||destination().duplicate(row.mark()))return;
+                if(!row.dim().equals(destination().dimension))return;
+                var mark=row.mark();
+                try{if(!files)mark=mark.rename(rename.getValue());}
+                catch(IllegalArgumentException ex){error=ex.getMessage();return;}
+                if(destination().duplicate(mark)){error="Already saved. Choose another name.";return;}
                 try{
                     if(files)store.importOne(row.mark());
-                    else destination().change(-1,row.mark().forReview(hide));
+                    else destination().change(-1,mark.forReview(hide));
                 }catch(java.io.IOException ex){error="Cannot save waypoint or backup";return;}
             }
             status=(save?(files?"Imported ":hide?"Saved and hidden ":"Saved "):files?"Skipped ":"Dismissed ")+row.mark().name();
@@ -58,6 +68,7 @@
             init();
         }
         @Override boolean submitField(){
+            if(!files&&rename!=null&&rename.isFocused()){advance(true,false);return true;}
             if(!files||input==null||!input.isFocused())return false;
             read();return true;
         }
@@ -72,6 +83,7 @@
             });
         }
         @Override public void init(){
+            remember();
             layout();
             var mc=Minecraft.getInstance();
             cursor=Math.clamp(cursor,0,Math.max(0,count()-1));
@@ -109,17 +121,19 @@
                 if(canSave)btn(0,145,count()==1?block:half,19,"Import one","Back up this list and add one waypoint.",()->advance(true,false));
                 if(count()>1)btn(half+4,145,half,19,"Skip","",()->advance(false,false));
             }else{
+                editing=queue.get(cursor);
+                rename=new EditBox(mc.font,left+44,top+113,block-46,18,Component.literal("Waypoint name"));
+                rename.setMaxLength(32);rename.setValue(names.getOrDefault(editing,row.mark().name()));
+                addRenderableWidget(rename);
                 int third=(block-8)/3;
-                if(canSave){
-                    btn(0,145,third,19,"Save waypoint","Save and show on the compass.",()->advance(true,false));
-                    btn(third+4,145,third,19,"Save & Hide","Save without showing on the compass. Use Show in Waypoints to reveal it.",()->advance(true,true));
-                }
-                int leftX=canSave?2*third+8:0;
+                btn(0,145,third,19,"Save waypoint","Save and show on the compass.",()->advance(true,false));
+                btn(third+4,145,third,19,"Save & Hide","Save without showing on the compass. Use Show in Waypoints to reveal it.",()->advance(true,true));
+                int leftX=2*third+8;
                 btn(leftX,145,block-leftX,19,"Dismiss","Skip this suggestion without saving.",()->advance(false,false));
             }
             if(count()<2)return;
-            btn(0,168,65,18,"Previous","",()->{cursor=Math.floorMod(cursor-1,count());init();});
-            btn(block-65,168,65,18,"Next","",()->{cursor=(cursor+1)%count();init();});
+            btn(0,168,65,18,"Previous","",()->{cursor=Math.floorMod(cursor-1,count());error="";init();});
+            btn(block-65,168,65,18,"Next","",()->{cursor=(cursor+1)%count();error="";init();});
         }
         void change(Settings.Opt opt,String choice){
             if(panel!=null){
@@ -169,9 +183,9 @@
                 default->row.dim();
             };
             location(g,m,files?row.dim():"Dimension: "+label,files?62:44);
-            String hint=files?"Preview  /  "+preview.invalid()+" invalid":"Save to the dimension shown above";
-            if(!files&&!note.isEmpty())middle(g,note,111,GOLD);
-            middle(g,files&&!note.isEmpty()?note:hint,130,note.isEmpty()?MUTED:GOLD);
+            String hint=files?"Preview  /  "+preview.invalid()+" invalid":"";
+            if(!files)write(g,"Name",1,118,GOLD);
+            else middle(g,!note.isEmpty()?note:hint,130,note.isEmpty()?MUTED:GOLD);
             middle(g,(cursor+1)+" / "+count(),173,0xffffffff);
         }
     }

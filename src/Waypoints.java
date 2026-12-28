@@ -87,16 +87,26 @@ public final class Waypoints {
             }
         }
     }
-    public record Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible,boolean focused,long deathTime,String group,long expiresAt){
+    public record Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible,boolean focused,long deathTime,String group,long expiresAt,boolean looted){
+        public Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible,boolean focused,long deathTime,String group,long expiresAt){
+            this(name,x,y,z,rgb,icon,visible,focused,deathTime,group,expiresAt,false);
+        }
+        public Mark looted(boolean value){return new Mark(name,x,y,z,rgb,icon,visible,focused,deathTime,group,expiresAt,value);}
+        public Mark rename(String value){return new Mark(value,x,y,z,rgb,icon,visible,focused,deathTime,group,expiresAt,looted);}
+        public Mark migrateLooted(){
+            if(!name.toLowerCase(Locale.ROOT).endsWith("(looted)"))return this;
+            String cleaned=name.substring(0,name.length()-8).strip();
+            return cleaned.isEmpty()?this:rename(cleaned).looted(true);
+        }
         public Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible,boolean focused,long deathTime,String group){
             this(name,x,y,z,rgb,icon,visible,focused,deathTime,group,0);
         }
-        public Mark until(long end){return new Mark(name,x,y,z,rgb,icon,visible,focused,deathTime,group,end);}
+        public Mark until(long end){return new Mark(name,x,y,z,rgb,icon,visible,focused,deathTime,group,end,looted);}
         public boolean expired(long now){return expiresAt>0&&now>=expiresAt;}
         public Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible,boolean focused,long deathTime){
             this(name,x,y,z,rgb,icon,visible,focused,deathTime,"");
         }
-        public Mark grouped(String folder){return new Mark(name,x,y,z,rgb,icon,visible,focused,deathTime,folder,expiresAt);}
+        public Mark grouped(String folder){return new Mark(name,x,y,z,rgb,icon,visible,focused,deathTime,folder,expiresAt,looted);}
         public Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible){
             this(name,x,y,z,rgb,icon,visible,false,0);
         }
@@ -114,15 +124,18 @@ public final class Waypoints {
         }
         public String xyz(){return x+", "+(y==null?"—":y)+", "+z;}
         public Mark forReview(boolean hide){return visible!=hide?this:toggle();}
-        public Mark toggle(){return new Mark(name,x,y,z,rgb,icon,!visible,false,deathTime,group,expiresAt);}
-        public Mark focus(boolean selected){return new Mark(name,x,y,z,rgb,icon,visible||selected,selected,deathTime,group,expiresAt);}
+        public Mark toggle(){return new Mark(name,x,y,z,rgb,icon,!visible,false,deathTime,group,expiresAt,looted);}
+        public Mark focus(boolean selected){return new Mark(name,x,y,z,rgb,icon,visible||selected,selected,deathTime,group,expiresAt,looted);}
         public Mark project(String source){
             long tx,tz;
             if(source.equals("minecraft:overworld")){tx=Math.floorDiv(x,8);tz=Math.floorDiv(z,8);}
             else if(source.equals("minecraft:the_nether")){tx=x*8L;tz=z*8L;}
             else return null;
             if(Math.abs(tx)>30000000||Math.abs(tz)>30000000)return null;
-            return new Mark("Portal ~ "+tx+", "+tz,(int)tx,null,(int)tz,0xc088ff,5,true,true,0);
+            String dim=source.equals("minecraft:overworld")?"Overworld":"Nether";
+            String title=dim+" · "+(deathTime>0?"Death":name);
+            if(title.length()>32)title=title.substring(0,Character.isHighSurrogate(title.charAt(30))?30:31)+"…";
+            return new Mark(title,(int)tx,null,(int)tz,rgb,icon,true,true,0);
         }
         public double distance(double px,double py,double pz){
             double dx=x+.5-px,dz=z+.5-pz,dy=y==null?0:y-py;
@@ -173,7 +186,7 @@ public final class Waypoints {
             for(int i=0;i<entries.size();i++){
                 Mark m=entries.get(i);
                 if(group!=null&&!group.equalsIgnoreCase(m.group))continue;
-                if((m.name+" "+m.group+" "+ICONS[m.icon]+" "+m.xyz()).toLowerCase(Locale.ROOT).contains(term))results.add(i);
+                if((m.name+" "+m.group+(m.looted?" looted ":" ")+ICONS[m.icon]+" "+m.xyz()).toLowerCase(Locale.ROOT).contains(term))results.add(i);
             }
             // Distance orders each tier. Preserve insertion order on ties.
             if(order==Order.PRIORITY)results.sort(Comparator.comparingInt((Integer i)->{
@@ -194,6 +207,9 @@ public final class Waypoints {
         public boolean duplicate(Mark incoming){
             return entries.stream().anyMatch(m->m.x==incoming.x&&m.z==incoming.z&&Objects.equals(m.y,incoming.y)
                 &&m.name.equalsIgnoreCase(incoming.name));
+        }
+        public void clearFocus()throws IOException{
+            if(target!=null)persist(entries.stream().map(m->m.focused?m.focus(false):m).toList());
         }
         public void focus(int index)throws IOException{
             var list=new ArrayList<>(entries);
@@ -261,7 +277,10 @@ public final class Waypoints {
             try{
                 Mark[] loaded=JSON.fromJson(Files.readString(file),Mark[].class);
                 long now=System.currentTimeMillis();
-                install(List.of(loaded).stream().filter(m->!m.expired(now)).toList());
+                var current=Arrays.stream(loaded).filter(m->!m.expired(now)).toList();
+                install(current);
+                var migrated=current.stream().map(Mark::migrateLooted).toList();
+                if(!current.equals(migrated)){backup();persist(migrated);}
             }catch(RuntimeException|IOException e){
                 readOnly=true;
                 System.err.println("[TrailStripe] Could not load "+file+": "+e);
