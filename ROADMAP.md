@@ -2,6 +2,14 @@
 
 TrailStripe keeps directions, players and destinations in a narrow compass bar. The design goal is to let players navigate without opening a map or keeping a minimap on screen.
 
+## 1.17.0 — Focus and custom icons
+
+- Create named waypoint icons and share the drawing by itself, with a waypoint or in a group. Preview incoming art before saving.
+- Find every shortcut on one Keybinds page and scroll through discovery rules without changing pages.
+- Use Toggle focus to switch directly to an aimed player or waypoint, clear focus or restore the previous target.
+- Spot looted destinations by the small minus badge and muted name. The focused label also says Looted.
+- Upgrade profiles using two detail rows to three once. You can switch back to two and keep that choice.
+
 ## 1.16.1 — Looted waypoints
 
 Mark a waypoint as looted directly in the list. A muted Looted label replaces the check mark. Click it again to clear the status.
@@ -90,6 +98,8 @@ From 1.11.0 use the same Fabric JAR for both platforms and identify the optional
 Compare the [previous settings](https://github.com/Halloplayer/TrailStripe/blob/v1.7.2/docs/layout.png) and [previous chat preview](https://github.com/Halloplayer/TrailStripe/blob/v1.7.2/docs/shared.png) with the [1.8.0 settings](https://github.com/Halloplayer/TrailStripe/blob/v1.8.0/docs/layout.png) and [updated preview](docs/shared.png). Repeat the [interface checks](TESTING.md#interface-consistency-on-every-release) for every later release.
 
 ## Design rules
+
+- Keep all options in each settings tab on one page in every release. Preserve readable labels and accessible controls at large GUI scales.
 
 - Keep navigation client-side. Players can use the compass without a server plugin.
 - Leave additional keybinds unbound until the player assigns them. Keep individual resets and gold text for changed values.

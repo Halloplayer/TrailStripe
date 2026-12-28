@@ -1,4 +1,4 @@
-# TrailStripe 1.17.0 (in development)
+# TrailStripe 1.17.0
 
 TrailStripe supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
@@ -33,12 +33,16 @@ Both values of the old count-badge setting upgrade to Smart for global and local
 
 - **Draw a waypoint icon.** Open **Y → Edit** or **+ New**, select a symbol, then choose **Edit icon**. Click squares to change pixels. Preview the design at different sizes and colors. Undo keeps the previous 64 edits. **Save icon** immediately updates all uses of that symbol in this Minecraft instance, even if you later cancel the waypoint. **Reset → Save icon** returns to the resource pack or built-in drawing.
 - **Fine-tune the HUD.** In **J → HUD Studio → Position & size → Move HUD**, drag the compass into place and use the four arrows to move one HUD pixel at a time. Apply the move, apply the position settings, then choose **Save & close**. Try TrailStripe, Evergreen or Sunset under Appearance.
-- **Choose optional shortcuts.** Page two of **J → Keybinds** opens HUD Studio, toggles biome display, cycles coordinates through Off, XZ and XYZ or toggles focus for waypoints and players. These are unbound until assigned.
+- **Choose optional shortcuts.** Use **J → Keybinds** to open HUD Studio, toggle biome display, cycle coordinates through Off, XZ and XYZ or toggle focus for waypoints and players. These are unbound until assigned.
 - **Use localized controls.** Minecraft’s German and Simplified Chinese settings translate tab names, setting names, common values and shortcut labels. Some dialogs and tooltips still use English. Printable key names continue to follow the Windows keyboard layout.
 
 ![Local icon editor with a flag and three color previews](docs/icon-editor.png)
 
-Icon designs live in `config/trailstripe-icons`. They override resource packs locally. Only the original symbol name travels with a shared waypoint, so friends see their own drawing. Existing waypoint files need no conversion.
+**Make a new icon.** Choose **Create icon** in the waypoint editor. Draw on the blank grid or use **Copy selected** to start with a symbol you already like. Name it and choose **Save icon**. Reuse it from **Library**. Back up `config/trailstripe-icons` with your waypoints.
+
+**Share a drawing.** Select your custom icon, open **Library → Copy icon** and send the code to a friend. They can choose **Library → Paste icon**, preview or edit the drawing, and save it under a new name. The code contains only the name and pixels.
+
+Named custom icons also travel with shared waypoints and groups. Review shows the drawing before you save. Matching drawings reuse an existing icon and name conflicts get a numbered suffix. Use 1.17.0 on both clients and the host or relay for direct sharing. Older clients can read the waypoint from pasted text with a Flag fallback. Edits to the ten built-in symbols stay local. To share one, use **Create icon → Copy selected**.
 
 ## Misc
 
@@ -68,7 +72,7 @@ In the editor, **Expires** defaults to Never. Click it for a list of durations o
 
 ## Travel and discovery
 
-Press **Y → Review → Discovery settings**. Discovery starts off. Turn it on and choose a rule independently for beds, portals, lodestones, bells, spawners and each structure type. Changes here save immediately to the active profile. Use **J → Waypoints → Discovery settings** to try several changes before saving. Choose **Save & close** to apply them or **Cancel** to discard them. On narrow screens open page two of **Waypoints**. Use **Next** and **Previous** to browse rules or the search bar in **J** to jump directly to a rule such as Village.
+Press **Y → Review → Discovery settings**. Discovery starts off. Turn it on and choose a rule independently for beds, portals, lodestones, bells, spawners and each structure type. Changes here save immediately to the active profile. Use **J → Waypoints → Discovery settings** to try several changes before saving. Choose **Save & close** to apply them or **Cancel** to discard them. Use the mouse wheel or arrow buttons to browse rules or the search bar in **J** to jump directly to a rule such as Village.
 
 | Rule | Result |
 | --- | --- |
@@ -201,7 +205,7 @@ Without a compatible relay, pings stay local. Players on 1.10.4 or 1.10.5 can st
 
 Up to eight pings can be active. A repeated ping refreshes its timer. They expire after 15 seconds by default and clear on dimension change or disconnect. Change lifetime (5–120 seconds) under **J → Waypoints**. Pings and quick waypoints target the first block under the crosshair in loaded terrain. Aiming at empty sky creates nothing. For pings beyond the old reach limit, update the sender and host or dedicated relay to 1.15.1 or later. This tab also controls saved marker visibility, labels, range, arrival hiding and the default icon. Arrival hiding preserves the saved location.
 
-**Choose friends.** Open **J → Players → Social & pings**. On a narrow window use page two. Enter comma-separated Minecraft usernames, click Apply, set Players to Friends and choose Save & close. Matching ignores case. Choosing Friends as your outgoing audience sends your list to the relay. Visibility, range and sneaking rules still apply. Reset tab on Players clears the list when saved.
+**Choose friends.** Open **J → Players → Social & pings**. Enter comma-separated Minecraft usernames, click Apply, set Players to Friends and choose Save & close. Matching ignores case. Choosing Friends as your outgoing audience sends your list to the relay. Visibility, range and sneaking rules still apply. Reset tab on Players clears the list when saved.
 
 **Search settings.** Type a keyword in the top-left search field in J. Pick a result to open its tab. A chevron marks the matching option.
 

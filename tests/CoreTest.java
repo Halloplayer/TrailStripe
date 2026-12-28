@@ -65,7 +65,45 @@ public class CoreTest implements Dial.Canvas {
             catch(IllegalArgumentException expected){}
         }
     }
+    static void checkArt(Path dir)throws Exception{
+        var first=dir.resolve("sender");
+        Waypoints.loadLocal(first);
+        var bits=new int[]{0,0,273,443,511,511,511,0,0};
+        int id=Waypoints.createIcon(first,"Crown",bits);
+        Waypoints.loadLocal(first);
+        var art=Waypoints.artwork(id);
+        assert Waypoints.Artwork.parse(art.code()).equals(art);
+        for(String bad:List.of("",art.code()+"!",art.code().replace("111","fff"),"[TSI1:"+"0".repeat(27)+":YQ]")){
+            try{Waypoints.Artwork.parse(bad);throw new AssertionError(bad);}catch(IllegalArgumentException expected){}
+        }
+        var mark=new Waypoints.Mark("Camp",3,4,5,123,id,true);
+        String dim="minecraft:overworld";
+        String wire=new Navigation.Share(dim,mark).text();
+        String group=Navigation.Bundle.export(dim,"Camp",List.of(mark.grouped("Camp")));
+        var dest=dir.resolve("receiver");
+        Waypoints.loadLocal(dest);
+        int prior=Waypoints.createIcon(dest,"Crown",new int[]{1,0,0,0,0,0,0,0,0});
+        var received=PlayerSync.parseShare(wire,dim);
+        assert received!=null&&received.mark().art().equals(art);
+        assert Waypoints.libraryIds().size()==1;
+        var book=new Waypoints.Book(dir,"world",dim);
+        book.change(-1,received.mark().rename("Mine").forReview(true));
+        var accepted=book.all().getFirst();
+        assert !accepted.visible()&&accepted.art()==null&&accepted.iconLabel().equals("Crown 2");
+        assert java.util.Arrays.equals(bits,Waypoints.pixels(accepted.icon(),false));
+        assert Waypoints.pixels(prior,false)[0]==1;
+        assert book.importGroup(Navigation.Bundle.preview(group,dim))==1;
+        assert Waypoints.libraryIds().size()==2;
+        Waypoints.loadLocal(dest);
+        assert Waypoints.iconName(accepted.icon()).equals("Crown 2");
+        var profile=dir.resolve("settings.json");
+        for(int count:new int[]{0,1,2,3}){
+            Files.writeString(profile,"{\"rows\":\""+count+"\",\"_defaults\":{\"rows\":\"3\"}}");
+            assert Settings.read(profile).n("rows")==(count==2?3:count);
+        }
+    }
     public static void main(String[] args)throws Exception{
+        checkArt(Files.createTempDirectory("shared-icons"));
         CoreTest c=new CoreTest();c.w=320;c.h=240;
         var s=new Settings();
         for(var page:Settings.OPT) for(var opt:page){
@@ -105,10 +143,10 @@ public class CoreTest implements Dial.Canvas {
         // Exercise both panel layouts at the column breakpoint and across GUI scales.
         for(int width:new int[]{320,356,357,386,465,466,480,640,854,1280})
             for(int height=240;height<=1080;height++){
-                for(int rows:new int[]{UiLayout.PAGE_ROWS,7}){
+                for(int rows:new int[]{UiLayout.PAGE_ROWS,7,10,11,12}){
                     var panel=UiLayout.panel(width,height,rows);
                     assert panel.width()<=width-12&&panel.top()>=2;
-                    assert panel.tabs()-panel.top()>=74&&panel.pitch()>=16;
+                    assert panel.tabs()-panel.top()>=(rows<=7?74:25)&&panel.pitch()>=(rows<=7?16:14);
                     assert panel.footer()==panel.tabs()+22+rows*panel.pitch();
                     assert panel.footer()+19<=height;
                     assert panel.width()/panel.columns()-3-82>=140;

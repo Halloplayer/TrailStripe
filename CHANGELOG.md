@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.17.0
+
+- Create named waypoint icons and share the drawing by itself, with a waypoint or in a group. Preview incoming art before saving.
+- Find every shortcut on one Keybinds page and scroll through discovery rules without changing pages.
+- Use Toggle focus to switch directly to an aimed player or waypoint, clear focus or restore the previous target.
+- Spot looted destinations by the small minus badge and muted name. The focused label also says Looted.
+- Upgrade profiles using two detail rows to three once. You can switch back to two and keep that choice.
+
 ## 1.16.2
 
 - Ping sound now defaults to All for both your own and incoming pings. Existing Received settings stay in place. Profiles using the previous Off default switch to All. Select Off again to keep pings silent.

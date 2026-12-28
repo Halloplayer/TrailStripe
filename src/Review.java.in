@@ -7,11 +7,17 @@
         Panel panel;
         Review(Panel p){super(p,null,"Discovery settings");panel=p;controls=true;}
         Settings rules(){return panel==null?config:panel.edit;}
-        static final int ROWS=6;
-        static final int PAGES=(Settings.DISCOVERY.length+ROWS-1)/ROWS;
-        int cursor,rulePage;
-        Review(Panel p,int index){this(p);rulePage=index/ROWS;}
-        void turn(int by){rulePage=Math.floorMod(rulePage+by,PAGES);init();}
+        static final int ROWS=8;
+        int cursor,firstRule,highlight=-1;
+        Review(Panel p,int index){this(p);highlight=index;firstRule=Math.clamp(index-3,0,Settings.DISCOVERY.length-ROWS);}
+        void scrollRules(int by){
+            firstRule=Math.clamp(firstRule+by,0,Settings.DISCOVERY.length-ROWS);
+            init();
+        }
+        @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical){
+            if(!controls||vertical==0)return false;
+            scrollRules(vertical<0?1:-1);return true;
+        }
         EditBox input,rename;
         final Map<Suggestion,String> names=new IdentityHashMap<>();
         Suggestion editing;
@@ -98,13 +104,12 @@
             }
             back(panel!=null?"Back to settings":previous==null?"Done":"Back");
             if(controls){
-                btn(0,164,68,18,"Previous","Previous discovery rules",()->turn(-1));
-                btn(block-68,164,68,18,"Next","Next discovery rules",()->turn(1));
-                int first=rulePage*ROWS;
-                for(int i=0;i<ROWS&&first+i<Settings.DISCOVERY.length;i++){
-                    var opt=Settings.DISCOVERY[first+i];
-                    int y=35+i*21;
-                    settingRow(this,this::btn,rules(),opt,0,y,block,19,false,choice->change(opt,choice));
+                int max=Settings.DISCOVERY.length-ROWS;
+                var up=btn(block-16,35,16,16,"↑","Scroll up",()->scrollRules(-1));up.active=firstRule>0;
+                var down=btn(block-16,161,16,16,"↓","Scroll down",()->scrollRules(1));down.active=firstRule<max;
+                for(int i=0;i<ROWS;i++){
+                    var opt=Settings.DISCOVERY[firstRule+i];
+                    settingRow(this,this::btn,rules(),opt,0,35+i*18,block-20,16,highlight==firstRule+i,choice->change(opt,choice));
                 }
                 return;
             }
@@ -162,7 +167,9 @@
             if(controls){
                 if(panel!=null)heading(g,"DISCOVERY");
                 else middle(g,"DISCOVERY",24,GOLD);
-                middle(g,(rulePage+1)+" / "+PAGES,169,GOLD);
+                int thumb=106*ROWS/Settings.DISCOVERY.length;
+                g.rect(left+block-10,top+53,4,106,0xbb101722);
+                g.rect(left+block-10,top+53+firstRule*(106-thumb)/(Settings.DISCOVERY.length-ROWS),4,thumb,GOLD);
                 if(error.isEmpty())middle(g,panel==null?"Changes save immediately to this profile":"Use Save & close to apply changes",190,0xffeeeeee);
                 return;
             }

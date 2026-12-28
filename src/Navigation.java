@@ -20,8 +20,9 @@ public final class Navigation {
         }
         // The name is last so separators in user names cannot change other fields.
         public String text(){
-            return "[TS1] "+dimension+" | "+mark.x()+", "+(mark.y()==null?"~":mark.y())+", "+mark.z()
-                +" | "+hex(mark.rgb())+" | "+ICONS[mark.icon()]+" | "+mark.name();
+            var art=mark.art()!=null?mark.art():artwork(mark.icon());
+            return (art==null?"":art.code()+" ")+"[TS1] "+dimension+" | "+mark.x()+", "+(mark.y()==null?"~":mark.y())+", "+mark.z()
+                +" | "+hex(mark.rgb())+" | "+ICONS[localId(mark.icon())?1:mark.icon()]+" | "+mark.name();
         }
         public static Share parseText(String text){
             if(text==null||text.length()>512||text.chars().anyMatch(Character::isISOControl))
@@ -32,8 +33,11 @@ public final class Navigation {
             if(fields.length!=5)throw new IllegalArgumentException("Incomplete waypoint");
             var xyz=fields[1].split(",",-1);
             if(xyz.length!=3||xyz[1].isBlank())throw new IllegalArgumentException("Invalid coordinates");
+            int start=text.lastIndexOf("[TSI1:",prefix);
+            var art=start<0?null:Artwork.parse(text.substring(start,prefix).strip());
+            if(art!=null&&!fields[3].equals("Flag"))throw new IllegalArgumentException("Invalid icon fallback");
             return new Share(fields[0],create(fields[4],xyz[0],xyz[1].strip().equals("~")?"":xyz[1],
-                    xyz[2],fields[2],Arrays.asList(ICONS).indexOf(fields[3]),true));
+                    xyz[2],fields[2],Arrays.asList(ICONS).indexOf(fields[3]),true).withArt(art));
         }
     }
     public static final class Bundle {
@@ -55,7 +59,7 @@ public final class Navigation {
             if(group.isEmpty()||group.codePoints().anyMatch(c->Character.getType(c)==Character.FORMAT)||lines.length<2||lines.length>129)throw new IllegalArgumentException("Invalid group size or name");
             var out=new ArrayList<Mark>();
             for(int i=1;i<lines.length;i++){
-                if(!lines[i].startsWith("[TS1] "))throw new IllegalArgumentException("Invalid group entry");
+                if(!lines[i].startsWith("[TS1] ")&&!lines[i].startsWith("[TSI1:"))throw new IllegalArgumentException("Invalid group entry");
                 var share=Share.parseText(lines[i]);
                 if(!share.dimension().equals(dimension))throw new IllegalArgumentException("Open the matching dimension first");
                 out.add(share.mark().grouped(group));

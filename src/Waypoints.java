@@ -32,12 +32,112 @@ public final class Waypoints {
     }
     private static final int[][] custom=new int[ICONS.length][];
     private static final int[][] local=new int[ICONS.length][];
-    public static boolean edited(int i){return local[i]!=null;}
-    public static int[] pixels(int i,boolean original){
-        return (!original&&edited(i)?local[i]:packed(i)?custom[i]:SHAPES[i]).clone();
+    private record Symbol(String name,int[] rows){}
+    private static Path iconDirectory;
+    public record Artwork(String name,String bits){
+        public Artwork{
+            if(!validName(name)||!name.equals(name.strip())||bits==null||!bits.matches("[01][0-9a-f]{2}([01][0-9a-f]{2}){8}")||bits.equals("0".repeat(27)))
+                throw new IllegalArgumentException("Invalid icon drawing");
+        }
+        public int[] rows(){
+            int[] out=new int[9];
+            for(int i=0;i<9;i++)out[i]=Integer.parseInt(bits,i*3,i*3+3,16);
+            return out;
+        }
+        public String code(){
+            return "[TSI1:"+bits+":"+Base64.getUrlEncoder().withoutPadding().encodeToString(name.getBytes(StandardCharsets.UTF_8))+"]";
+        }
+        public static Artwork parse(String code){
+            if(code==null||code.length()>115||!code.startsWith("[TSI1:")||!code.endsWith("]")||code.length()<37||code.charAt(33)!=':')
+                throw new IllegalArgumentException("Copy a TrailStripe icon first");
+            String name=new String(Base64.getUrlDecoder().decode(code.substring(34,code.length()-1)),StandardCharsets.UTF_8);
+            var art=new Artwork(name,code.substring(6,33));
+            if(!art.code().equals(code))throw new IllegalArgumentException("Invalid icon code");
+            return art;
+        }
+        public String availableName(){
+            String candidate=name;
+            for(int n=2;usedName(candidate);n++){
+                String suffix=" "+n;
+                int end=Math.min(name.length(),20-suffix.length());
+                if(Character.isHighSurrogate(name.charAt(end-1)))end--;
+                candidate=name.substring(0,end).stripTrailing()+suffix;
+            }
+            return candidate;
+        }
+        int install()throws IOException{
+            int[] pixels=rows();
+            for(var entry:library.entrySet())if(Arrays.equals(entry.getValue().rows,pixels))return entry.getKey();
+            if(iconDirectory==null)throw new IOException("Icon library unavailable");
+            try{return createIcon(iconDirectory,availableName(),pixels);}
+            catch(IllegalArgumentException ex){throw new IOException(ex.getMessage(),ex);}
+        }
     }
+    public static Artwork artwork(int id){
+        var symbol=library.get(id);
+        if(symbol==null)return null;
+        var bits=new StringBuilder();
+        for(int row:symbol.rows)bits.append(Integer.toHexString(row+4096).substring(1));
+        return new Artwork(symbol.name,bits.toString());
+    }
+    private static boolean usedName(String name){
+        return Arrays.stream(ICONS).anyMatch(name::equalsIgnoreCase)||library.values().stream().anyMatch(s->name.equalsIgnoreCase(s.name));
+    }
+    private static final Map<Integer,Symbol> library=new TreeMap<>();
+    private static final int FIRST_LOCAL=10000, END_LOCAL=11000;
+    public static boolean localId(int i){return i>=FIRST_LOCAL&&i<END_LOCAL;}
+    public static List<Integer> libraryIds(){return List.copyOf(library.keySet());}
+    public static String iconName(int i){
+        if(!localId(i))return ICONS[i];
+        var symbol=library.get(i);
+        return symbol==null?"Missing icon":symbol.name;
+    }
+    private static boolean validArt(int[] rows){
+        return rows!=null&&rows.length==9&&Arrays.stream(rows).allMatch(v->v>=0&&v<=511)&&Arrays.stream(rows).anyMatch(v->v!=0);
+    }
+    private static boolean validName(String name){
+        return name!=null&&!name.isBlank()&&name.length()<=20&&!name.contains("§")&&
+            name.codePoints().noneMatch(c->Character.isISOControl(c)||Character.getType(c)==Character.FORMAT);
+    }
+    private static Path symbolFile(Path dir,int i){return dir.resolve("custom").resolve(i+".json");}
+    private static boolean writeSymbol(Path dir,int i,String name,int[] rows){
+        var symbol=new Symbol(name,rows.clone());
+        if(!Settings.write(symbolFile(dir,i),new Gson().toJson(symbol)))return false;
+        library.put(i,symbol);return true;
+    }
+    public static int createIcon(Path dir,String title,int[] rows){
+        String name=title.strip();
+        if(!validName(name))throw new IllegalArgumentException("Use a name of 1 to 20 characters.");
+        if(!validArt(rows))throw new IllegalArgumentException("Draw at least one pixel.");
+        if(usedName(name))
+            throw new IllegalArgumentException("That icon name is already in use.");
+        for(int i=FIRST_LOCAL;i<END_LOCAL;i++)if(!library.containsKey(i)&&Files.notExists(symbolFile(dir,i))){
+            if(writeSymbol(dir,i,name,rows))return i;
+            throw new IllegalArgumentException("Could not save this icon.");
+        }
+        throw new IllegalArgumentException("Icon library is full.");
+    }
+    public static boolean edited(int i){return localId(i)?library.containsKey(i):local[i]!=null;}
+    private static int[] drawing(int i,boolean original){
+        if(localId(i)){
+            var symbol=library.get(i);
+            return symbol==null?SHAPES[1]:symbol.rows;
+        }
+        return !original&&edited(i)?local[i]:packed(i)?custom[i]:SHAPES[i];
+    }
+    public static int[] pixels(int i,boolean original){return drawing(i,original).clone();}
     private static Path iconFile(Path dir,int i){return dir.resolve(ICONS[i].toLowerCase(Locale.ROOT)+".txt");}
     public static void loadLocal(Path dir){
+        iconDirectory=dir;library.clear();
+        Path folder=dir.resolve("custom");
+        if(Files.isDirectory(folder))try(var files=Files.newDirectoryStream(folder,"10???.json")){
+            for(var file:files)try{
+                int id=Integer.parseInt(file.getFileName().toString().substring(0,5));
+                if(!localId(id)||Files.size(file)>2048)continue;
+                var icon=new Gson().fromJson(Files.readString(file),Symbol.class);
+                if(icon!=null&&validName(icon.name)&&validArt(icon.rows))library.put(id,icon);
+            }catch(IOException|RuntimeException ex){System.err.println("[TrailStripe] Unreadable custom icon "+file.getFileName());}
+        }catch(IOException ex){System.err.println("[TrailStripe] Cannot read custom icons");}
         for(int i=0;i<local.length;i++){
             Path f=iconFile(dir,i);
             local[i]=null;
@@ -47,7 +147,8 @@ public final class Waypoints {
         }
     }
     public static boolean savePixels(Path dir,int i,int[] rows){
-        if(rows.length!=9||Arrays.stream(rows).anyMatch(n->n<0||n>511)||Arrays.stream(rows).allMatch(n->n==0))return false;
+        if(!validArt(rows))return false;
+        if(localId(i))return library.containsKey(i)&&writeSymbol(dir,i,iconName(i),rows);
         boolean reset=Arrays.equals(rows,pixels(i,true));
         StringBuilder text=new StringBuilder();
         if(!reset)for(int row:rows){
@@ -73,10 +174,11 @@ public final class Waypoints {
         return bits;
     }
     public static void paint(Dial.Canvas g,int x,int y,int size,int icon,int rgb){
-        paintPixels(g,x,y,size,edited(icon)?local[icon]:packed(icon)?custom[icon]:SHAPES[icon],rgb);
+        paintPixels(g,x,y,size,drawing(icon,false),rgb);
     }
     public static void paintMark(Dial.Canvas g,int x,int y,int size,Mark mark,int rgb){
-        paint(g,x,y,size,mark.icon(),rgb);
+        if(mark.art==null)paint(g,x,y,size,mark.icon(),rgb);
+        else paintPixels(g,x,y,size,mark.art.rows(),rgb);
         if(!mark.looted())return;
         int right=x+size,bottom=y+size;
         g.rect(right-6,bottom-4,7,5,0xff121922);
@@ -95,12 +197,22 @@ public final class Waypoints {
             }
         }
     }
-    public record Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible,boolean focused,long deathTime,String group,long expiresAt,boolean looted){
+    public record Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible,boolean focused,long deathTime,String group,long expiresAt,boolean looted,Artwork art){
+        public Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible,boolean focused,long deathTime,String group,long expiresAt,boolean looted){
+            this(name,x,y,z,rgb,icon,visible,focused,deathTime,group,expiresAt,looted,null);
+        }
+        public Mark withArt(Artwork drawing){
+            return new Mark(name,x,y,z,rgb,icon,visible,focused,deathTime,group,expiresAt,looted,drawing);
+        }
+        public String iconLabel(){return art==null?iconName(icon):art.name;}
+        Mark materialize()throws IOException{
+            return art==null?this:new Mark(name,x,y,z,rgb,art.install(),visible,focused,deathTime,group,expiresAt,looted);
+        }
         public Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible,boolean focused,long deathTime,String group,long expiresAt){
             this(name,x,y,z,rgb,icon,visible,focused,deathTime,group,expiresAt,false);
         }
-        public Mark looted(boolean value){return new Mark(name,x,y,z,rgb,icon,visible,focused,deathTime,group,expiresAt,value);}
-        public Mark rename(String value){return new Mark(value,x,y,z,rgb,icon,visible,focused,deathTime,group,expiresAt,looted);}
+        public Mark looted(boolean value){return new Mark(name,x,y,z,rgb,icon,visible,focused,deathTime,group,expiresAt,value,art);}
+        public Mark rename(String value){return new Mark(value,x,y,z,rgb,icon,visible,focused,deathTime,group,expiresAt,looted,art);}
         public Mark migrateLooted(){
             if(!name.toLowerCase(Locale.ROOT).endsWith("(looted)"))return this;
             String cleaned=name.substring(0,name.length()-8).strip();
@@ -109,12 +221,12 @@ public final class Waypoints {
         public Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible,boolean focused,long deathTime,String group){
             this(name,x,y,z,rgb,icon,visible,focused,deathTime,group,0);
         }
-        public Mark until(long end){return new Mark(name,x,y,z,rgb,icon,visible,focused,deathTime,group,end,looted);}
+        public Mark until(long end){return new Mark(name,x,y,z,rgb,icon,visible,focused,deathTime,group,end,looted,art);}
         public boolean expired(long now){return expiresAt>0&&now>=expiresAt;}
         public Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible,boolean focused,long deathTime){
             this(name,x,y,z,rgb,icon,visible,focused,deathTime,"");
         }
-        public Mark grouped(String folder){return new Mark(name,x,y,z,rgb,icon,visible,focused,deathTime,folder,expiresAt,looted);}
+        public Mark grouped(String folder){return new Mark(name,x,y,z,rgb,icon,visible,focused,deathTime,folder,expiresAt,looted,art);}
         public Mark(String name,int x,Integer y,int z,int rgb,int icon,boolean visible){
             this(name,x,y,z,rgb,icon,visible,false,0);
         }
@@ -128,12 +240,12 @@ public final class Waypoints {
             if(Math.abs((long)x)>30000000||Math.abs((long)z)>30000000)
                 throw new IllegalArgumentException("X and Z must be within 30 million blocks");
             if(y!=null&&Math.abs((long)y)>30000000)throw new IllegalArgumentException("Y is out of range");
-            if(rgb<0||rgb>0xffffff||icon<0||icon>=ICONS.length)throw new IllegalArgumentException("Invalid icon or color");
+            if(rgb<0||rgb>0xffffff||icon<0||icon>=ICONS.length&&!localId(icon))throw new IllegalArgumentException("Invalid icon or color");
         }
         public String xyz(){return x+", "+(y==null?"—":y)+", "+z;}
         public Mark forReview(boolean hide){return visible!=hide?this:toggle();}
-        public Mark toggle(){return new Mark(name,x,y,z,rgb,icon,!visible,false,deathTime,group,expiresAt,looted);}
-        public Mark focus(boolean selected){return new Mark(name,x,y,z,rgb,icon,visible||selected,selected,deathTime,group,expiresAt,looted);}
+        public Mark toggle(){return new Mark(name,x,y,z,rgb,icon,!visible,false,deathTime,group,expiresAt,looted,art);}
+        public Mark focus(boolean selected){return new Mark(name,x,y,z,rgb,icon,visible||selected,selected,deathTime,group,expiresAt,looted,art);}
         public Mark project(String source){
             long tx,tz;
             if(source.equals("minecraft:overworld")){tx=Math.floorDiv(x,8);tz=Math.floorDiv(z,8);}
@@ -194,7 +306,7 @@ public final class Waypoints {
             for(int i=0;i<entries.size();i++){
                 Mark m=entries.get(i);
                 if(group!=null&&!group.equalsIgnoreCase(m.group))continue;
-                if((m.name+" "+m.group+(m.looted?" looted ":" ")+ICONS[m.icon]+" "+m.xyz()).toLowerCase(Locale.ROOT).contains(term))results.add(i);
+                if((m.name+" "+m.group+(m.looted?" looted ":" ")+iconName(m.icon)+" "+m.xyz()).toLowerCase(Locale.ROOT).contains(term))results.add(i);
             }
             // Distance orders each tier. Preserve insertion order on ties.
             if(order==Order.PRIORITY)results.sort(Comparator.comparingInt((Integer i)->{
@@ -343,6 +455,11 @@ public final class Waypoints {
         }
         private void persist(List<Mark> list)throws IOException{
             if(readOnly)throw new IOException("Unable to read existing waypoint file");
+            if(list.stream().anyMatch(m->m.art()!=null)){
+                var resolved=new ArrayList<Mark>();
+                for(var m:list)resolved.add(m.materialize());
+                list=resolved;
+            }
             Files.createDirectories(file.getParent());
             Path tmp=Files.createTempFile(file.getParent(),"waypoint-",".tmp");
             try{

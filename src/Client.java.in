@@ -739,13 +739,12 @@ public final class Client implements Wayfinder.Bridge {
             return true;
         }
         private String found="";
-        private int tab,part,tabY,block,left,top,pitch,bh,underline,lineWidth;
+        private int tab,tabY,block,left,top,pitch,bh,underline,lineWidth;
         private boolean failed;
         private String sectionHint;
         Settings localDraft,globalDraft;
         private static final int KEYS=Settings.PAGES.length, TABS=KEYS+1;
         private final KeyMapping[] actions={settingsKey,toggleKey,listKey,newKey,quickKey,pingKey,reviewKey,studioKey,biomeKey,coordsKey,focusKey};
-        private static final int KEY_ROWS=7;
         private final String[] names=Arrays.stream(actions).map(action->Component.translatableWithFallback(action.getName(),action.getName()).getString()).toArray(String[]::new);
         private final InputKey[] pending=new InputKey[actions.length];
         private int listening=-1;
@@ -783,12 +782,12 @@ public final class Client implements Wayfinder.Bridge {
             }
             return "";
         }
-        private void keyRows(int start){
+        private void keyRows(int start,int cols){
             keyLayout=KeyLabels.layout();
-            int w=Math.min(block,390), x=left+(block-w)/2;
-            int from=part*KEY_ROWS;
-            for(int i=from;i<Math.min(actions.length,from+KEY_ROWS);i++){
-                int y=start+(i-from)*pitch;
+            int w=cols==2?block/2-3:Math.min(block,390);
+            for(int i=0;i<actions.length;i++){
+                int x=cols==1?left+(block-w)/2:left+(i%cols)*(w+6);
+                int y=start+(i/cols)*pitch;
                 final int n=i;
                 var original=actions[i].getDefaultKey();
                 boolean modified=!pending[i].equals(original);
@@ -814,6 +813,15 @@ public final class Client implements Wayfinder.Bridge {
             });
             reset.active=changed;
         }
+        private void socialRow(int friendX,int y,int w){
+                String label="Social & pings"+" ("+(edit.friendNames().isEmpty()?0:edit.friendNames().split(",").length)+")";
+                var value=button(friendX,y,w-42,bh,label,"Friends, player focus, sharing permissions and ping settings.",()->{
+                    var mc=Minecraft.getInstance();@show@(new FindOptions(this,true));
+                });
+                if(edit.socialChanged())@gold@
+                var reset=button(friendX+w-40,y,40,bh,ui("Reset"),"Reset friends, personal markers, audience and ping options.",()->{edit.resetSocial();init();});
+                reset.active=edit.socialChanged();
+            }
         private void resetPage(){
             if(tab==KEYS)for(int i=0;i<actions.length;i++)pending[i]=actions[i].getDefaultKey();
             else edit.reset(tab);
@@ -832,10 +840,11 @@ public final class Client implements Wayfinder.Bridge {
             previewPlayer=detected.get(previewName);
             if(previewName.isEmpty())previewName="Player preview";
             int sw=this.WIDTH, sh=this.HEIGHT;
-            int rows=tab==KEYS?KEY_ROWS:UiLayout.PAGE_ROWS;
+            int cols=tab==0?1:tab==KEYS?(sw>=620?2:1):(sw>=466?2:1);
+            int total=tab==KEYS?actions.length:Settings.OPT[tab].length+(tab==Settings.WAYPOINTS?2:tab==Settings.PLAYERS?1:0);
+            int rows=Math.max(UiLayout.PAGE_ROWS,(total+cols-1)/cols);
             var layout=UiLayout.panel(sw,sh,rows);
-            int cols=layout.columns();
-            block=layout.width();left=(sw-block)/2;
+            block=tab==KEYS&&cols==2?Math.min(sw-12,790):layout.width();left=(sw-block)/2;
             pitch=layout.pitch();bh=pitch-2;
             top=layout.top();tabY=layout.tabs();
             int changed=0;
@@ -859,46 +868,33 @@ public final class Client implements Wayfinder.Bridge {
                 int a=cursor;
                 cursor+=font.width(headers[i])+extra*(i+1)/TABS-extra*i/TABS;
                 int b=cursor;
-                var tabButton=button(left+a,tabY,b-a-1,18,headers[i],i==KEYS?"Keybinds":Settings.PAGES[i],()->{tab=page;part=0;found="";init();});
+                var tabButton=button(left+a,tabY,b-a-1,18,headers[i],i==KEYS?"Keybinds":Settings.PAGES[i],()->{tab=page;found="";init();});
                 tabButton.active=i!=tab;
                 if(i==tab){underline=a;lineWidth=b-a-1;}
             }
             int start=tabY+21;
-            if((cols==2&&tab!=KEYS)||tab==0)part=0;
-            if(tab==KEYS)keyRows(start);
+            if(tab==KEYS)keyRows(start,cols);
             else {
             var options=Settings.OPT[tab];
-            int count=Math.min(options.length-part*rows,rows*cols);
-            for(int i=0;i<count;i++){
-                var opt=options[part*rows+i];
-                int columns=tab==0?1:cols;
-                int w=columns==2?block/2-3:Math.min(390,block);
-                int x=columns==1?left+(block-w)/2:left+(i%columns)*(block/columns+3);
-                int y=start+(i/columns)*pitch;
+            for(int i=0;i<total;i++){
+                int w=cols==2?block/2-3:Math.min(390,block);
+                int x=cols==1?left+(block-w)/2:left+(i%cols)*(w+6);
+                int y=start+(i/cols)*pitch;
+                if(i>=options.length){
+                    if(tab==Settings.PLAYERS)socialRow(x,y,w);
+                    else if(i==options.length)settingsGroup(x,y,w,"Navigation","Shared player and waypoint focus, recovery and chat links.",Settings.GUIDE,()->{
+                        var mc=Minecraft.getInstance();@show@(new GuideOptions(this));
+                    });
+                    else settingsGroup(x,y,w,"Discovery settings","Choose Ignore, Suggest or Auto-save for each source.",Settings.DISCOVERY,()->{
+                        var mc=Minecraft.getInstance();@show@(new Review(this));
+                    });
+                    continue;
+                }
+                var opt=options[i];
                 settingRow(this,this::button,edit,opt,x,y,w,bh,found.equals(opt.key()),choice->{
                     edit.set(opt.key(),choice);init();
                 });
             }
-            }
-            if(tab==Settings.WAYPOINTS&&(cols==2||part==1)){
-                var mc=Minecraft.getInstance();
-                int w=cols==2?block/2-3:block;
-                int first=Settings.OPT[tab].length-part*rows;
-                settingsGroup(left+(first%cols)*(w+6),start+first/cols*pitch,w,
-                    "Navigation","Shared player and waypoint focus, recovery and chat links.",Settings.GUIDE,()->@show@(new GuideOptions(this)));
-                settingsGroup(left+((first+1)%cols)*(w+6),start+(first+1)/cols*pitch,w,
-                    "Discovery settings","Choose Ignore, Suggest or Auto-save for each source.",Settings.DISCOVERY,()->@show@(new Review(this)));
-            }
-            if(tab==Settings.PLAYERS&&(cols==2||part==1)){
-                int y=start+5*pitch,w=cols==2?block/2-3:block;
-                int friendX=cols==2?left+w+6:left;
-                String label="Social & pings"+" ("+(edit.friendNames().isEmpty()?0:edit.friendNames().split(",").length)+")";
-                var value=button(friendX,y,w-42,bh,label,"Friends, player focus, sharing permissions and ping settings.",()->{
-                    var mc=Minecraft.getInstance();@show@(new FindOptions(this,true));
-                });
-                if(edit.socialChanged())@gold@
-                var reset=button(friendX+w-40,y,40,bh,ui("Reset"),"Reset friends, personal markers, audience and ping options.",()->{edit.resetSocial();init();});
-                reset.active=edit.socialChanged();
             }
             int footer=layout.footer();
             int k=(block-8)/3;
@@ -913,8 +909,7 @@ public final class Client implements Wayfinder.Bridge {
                     cooldown=0;onClose();
                 }else {failed=true;init();}
             });
-            if(tab==KEYS||cols==1&&Settings.OPT[tab].length>rows)button(left,top,45,16,part==0?"1/2 >":"< 2/2","Switch pages of this tab.",()->{part=1-part;init();});
-            int sx=left+(tab==KEYS||cols==1&&Settings.OPT[tab].length>rows?47:0);
+            int sx=left;
             searchBox=new EditBox(Minecraft.getInstance().font,sx+1,top+1,left+block/2-56-sx,14,Component.literal("Search settings"));
             searchBox.setHint(Component.literal("Search…"));
             searchBox.setMaxLength(48);
@@ -932,7 +927,7 @@ public final class Client implements Wayfinder.Bridge {
             @superdraw@
             var mc=Minecraft.getInstance();
             Surface canvas=new Surface(gui,mc);
-            if(failed){
+            if(failed&&tabY-top>=55){
                 String msg="Save failed. Check profile or file permissions.";
                 canvas.rect(left,top+27,block,12,0xdb101722);
                 canvas.rect(left,top+27,2,12,0xffff9696);
@@ -946,7 +941,9 @@ public final class Client implements Wayfinder.Bridge {
             preview.add(new Dial.Point(false,"Treasure",Math.sin(b)*96,0,-Math.cos(b)*96,-1,null));
             int previewHeight=(edit.is("heading","Off")?19:30)+Math.max(9,edit.n("size"))+3+(edit.n("rows")==0?0:12)+(!edit.is("coords","Off")||edit.on("chunkInfo")||edit.on("biome")||edit.on("dimInfo")?22:0);
             float scale=Math.min(edit.n("scale")/100f,(tabY-top-37f)/previewHeight);
-            if(!failed)drawScaled(gui,mc,edit,0,64,0,angle-180,preview,top+18,scale,1);
+            if(!failed&&scale>=.5f)drawScaled(gui,mc,edit,0,64,0,angle-180,preview,top+18,scale,1);
+            canvas.rect(left+underline,tabY+18,lineWidth,2,edit.rgb("accent",3));
+            if(tabY-top<34)return;
             String help=tab==KEYS?ui(listening<0?"Select a key. * Shared shortcut.":"Press a key or mouse button. Esc cancels."):sectionHint;
             int center=this.WIDTH/2, textWidth=canvas.measure(help);
             int wing=(block-textWidth)/2-8;
@@ -955,7 +952,6 @@ public final class Client implements Wayfinder.Bridge {
                 canvas.rect(left+block-wing,tabY-10,wing,1,0x88ffcd61);
             }
             canvas.text(help,center-textWidth/2,tabY-14,0xffffcd61,true);
-            canvas.rect(left+underline,tabY+18,lineWidth,2,edit.rgb("accent",3));
         }
     }
 }

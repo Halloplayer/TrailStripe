@@ -66,7 +66,7 @@ public final class Settings {
     public static final Opt[] DISCOVERY;
     static {
         var rules=new ArrayList<>(List.of(
-            o("discover","Discovery","Enable the discovery rules below and on the next pages.","Off|On"),
+            o("discover","Discovery","Enable the discovery rules below.","Off|On"),
             o("near","Merge within","Ignore nearby repeats in each coordinate.","5|8|12|16|24|32|0|1|2|3"),
             rule("beds","Beds","Sleep in a bed or set your spawn there."),
             rule("portals","Portals","Enter or aim at a Nether or End portal."),
@@ -361,6 +361,9 @@ public final class Settings {
         if(!Files.exists(file))return s;
         try{
             JsonObject obj=JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+            // 1.17 moves every two-row profile once, including explicit overrides.
+            if(obj.remove("_rowsV117")==null&&obj.has("rows")&&obj.get("rows").isJsonPrimitive()
+                &&obj.get("rows").getAsString().equals("2"))obj.remove("rows");
             // A saved baseline lets future releases migrate defaults without changing overrides.
             JsonObject previous=obj.has("_defaults")&&obj.get("_defaults").isJsonObject()
                 ?obj.getAsJsonObject("_defaults"):new JsonObject();
@@ -422,6 +425,7 @@ public final class Settings {
         var defaults=new JsonObject();
         for(var opt:FIELDS.values())defaults.addProperty(opt.key,opt.values[0]);
         profile.add("_defaults",defaults);
+        profile.addProperty("_rowsV117",true);
         return write(path,json.toJson(profile));
     }
     public static boolean write(Path path,String content){

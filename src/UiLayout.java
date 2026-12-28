@@ -8,7 +8,9 @@ public final class UiLayout {
     public static Panel panel(int w,int h,int rows){
         int columns=w>=466?2:1;
         int width=Math.min(columns==2?566:386,w-12);
-        int pitch=Math.clamp((h-128)/rows,16,24);
+        // Fit the controls first. Compact screens can omit the live preview.
+        int pitch=Math.clamp((h-122)/rows,Math.min(17,(h-82)/rows),24);
+        pitch=Math.max(14,pitch);
         int preview=Math.min(164,h-rows*pitch-47);
         int top=Math.max(2,(h-(preview+rows*pitch+43))/2);
         int tabs=top+preview;

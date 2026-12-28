@@ -52,12 +52,12 @@ public abstract static class WayScreen extends Screen {
             g.rect(left,top+y,block,62,0xe5101722);
             g.rect(left,top+y,3,62,ink);
             g.rect(left+10,top+y+12,36,36,0xff293647);
-            Waypoints.paint(g,left+16,top+y+18,24,mark.icon(),ink);
+            Waypoints.paintMark(g,left+16,top+y+18,24,mark,ink);
             int w=block-62;
             write(g,fit(g,mark.name(),w),54,y+6,0xffffffff);
             write(g,fit(g,mark.xyz(),w),54,y+20,0xffdfebef);
             write(g,fit(g,dim+(mark.visible()?"":"  (hidden)"),w),54,y+33,0xffb7d8ff);
-            write(g,Waypoints.ICONS[mark.icon()]+"   "+Waypoints.hex(mark.rgb()),54,y+46,MUTED);
+            write(g,mark.iconLabel()+"   "+Waypoints.hex(mark.rgb()),54,y+46,MUTED);
         }
         void back(String label){
             btn(0,206,block,19,label,"Return to the previous screen.",this::onClose);
@@ -379,7 +379,7 @@ public abstract static class WayScreen extends Screen {
             middle(g,dimensionLabel()+" · "+(outgoing?"Visible locations only":"Review before importing"),22,MUTED);
             for(int i=page*8;i<Math.min(marks.size(),page*8+8);i++){
                 var m=marks.get(i);int y=39+(i%8)*14;
-                Waypoints.paint(g,left+3,top+y,9,m.icon(),0xff000000|m.rgb());
+                Waypoints.paintMark(g,left+3,top+y,9,m,0xff000000|m.rgb());
                 String xyz=m.xyz();
                 write(g,fit(g,m.name(),block-g.measure(xyz)-25),17,y,0xffffffff);
                 write(g,xyz,block-g.measure(xyz)-3,y,MUTED);
@@ -444,10 +444,10 @@ public abstract static class WayScreen extends Screen {
                     var option=Settings.OPT[i][j];
                     String label=Settings.PAGES[i]+" / "+optionName(option);
                     if((label+" "+option.label()+" "+option.help()).toLowerCase(Locale.ROOT).contains(needle)){
-                        final int section=i,part=j/UiLayout.PAGE_ROWS;
+                        final int section=i;
                         int pos=results.size()%6;
                         results.add(()->btn(0,51+pos*23,block,20,label,option.help(),()->{
-                            panel.tab=section;panel.part=part;panel.found=option.key();onClose();
+                            panel.tab=section;panel.found=option.key();onClose();
                         }));
                     }
                 }
@@ -488,16 +488,15 @@ public abstract static class WayScreen extends Screen {
             if("players friends allowlist social audience share with permissions player marker focus nickname ping sound ping color ping icon connection status".contains(needle)||Arrays.stream(Settings.SOCIAL).anyMatch(o->optionName(o).toLowerCase(Locale.ROOT).contains(needle))){
                 int pos=results.size()%6;
                 results.add(()->btn(0,51+pos*23,block,20,"Players / Social & pings","",()->{
-                    panel.tab=Settings.PLAYERS;panel.part=1;@show@(new FindOptions(panel,true));
+                    panel.tab=Settings.PLAYERS;@show@(new FindOptions(panel,true));
                 }));
             }
             for(int k=0;k<panel.names.length;k++){
                 String name=panel.names[k];
-                int keyPage=k/Panel.KEY_ROWS;
                 if(("keybinds "+name).toLowerCase(Locale.ROOT).contains(needle)){
                     int pos=results.size()%6;
                     results.add(()->btn(0,51+pos*23,block,20,"Keybinds / "+name,"",()->{
-                        panel.tab=Panel.KEYS;panel.part=keyPage;onClose();
+                        panel.tab=Panel.KEYS;onClose();
                     }));
                 }
             }
@@ -607,9 +606,15 @@ public abstract static class WayScreen extends Screen {
                 int j=i;
                 btn(i*block/10,143,(i+1)*block/10-i*block/10-1,22,"",Waypoints.ICONS[i]+(Waypoints.edited(i)?" (custom)":Waypoints.packed(i)?" (resource pack)":" (built-in)"),()->icon=j);
             }
-            btn(block-86,126,86,16,"Edit icon","Change this symbol everywhere on this device.",()->{
-                var mc=Minecraft.getInstance();
-                @show@(new PixelEditor(this,icon));
+            var library=btn(block-207,126,56,16,"Library","Pick a saved custom icon.",()->{
+                var mc=Minecraft.getInstance();@show@(new IconLibrary(this));
+            });
+
+            btn(block-149,126,78,16,"Create icon","Draw a new symbol or copy the selected one.",()->{
+                var mc=Minecraft.getInstance();@show@(new PixelEditor(this,icon,true));
+            });
+            btn(block-69,126,69,16,"Edit icon","Change this symbol everywhere on this device.",()->{
+                var mc=Minecraft.getInstance();@show@(new PixelEditor(this,icon,false));
             });
             btn(block-166,169,62,20,visible?"Visible":"Hidden","Show this marker on your compass.",()->{visible=!visible;init();});
             if(index>=0)btn(block-101,169,101,20,confirm?"Confirm delete":"Delete","Remove this waypoint permanently.",()->{
@@ -630,7 +635,7 @@ public abstract static class WayScreen extends Screen {
             write(g,"X",0,58,0xffedf6ff);write(g,"Y (optional)",cw+6,58,0xffedf6ff);write(g,"Z",2*(cw+6),58,0xffedf6ff);
             write(g,"Group",0,175,0xffedf6ff);
             write(g,"Color",0,94,0xffedf6ff);
-            write(g,fit(g,"Icon   "+Waypoints.ICONS[icon],block-185),0,131,0xffedf6ff);
+            write(g,fit(g,"Icon   "+Waypoints.iconName(icon),block-210),0,131,0xffedf6ff);
             for(int i=0;i<10;i++){
                 int a=71+(block-71)*i/10,b=71+(block-71)*(i+1)/10;
                 g.rect(left+a+4,top+109,b-a-9,11,0xff000000|Waypoints.COLORS[i]);

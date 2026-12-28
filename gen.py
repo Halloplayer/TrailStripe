@@ -113,7 +113,7 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;''',
   attr.update(push="var pose=gui."+("method_51448()" if i<8 else "pose()")+";pose.pushMatrix();",scale="pose.scale(scale,scale);",pop="pose.popMatrix();")
  if i<8:
   attr.update(gold="value.method_25355(class_2561.method_43470(label).method_54663(0xffaa00));",subtitle="mc.field_1690.method_19345(0.8f)")
-  code=code.replace("reset.active","reset.field_22763")
+  code=code.replace("reset.active","reset.field_22763").replace("up.active","up.field_22763").replace("down.active","down.field_22763")
  else:
   attr.update(gold="value.setMessage(Component.literal(label).withColor(0xffaa00));",subtitle="mc.options.getBackgroundColor(0.8f)")
  if i<8:

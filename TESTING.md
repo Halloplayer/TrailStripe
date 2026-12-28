@@ -1,6 +1,10 @@
 # Testing TrailStripe
 
-## 1.17.0 development
+## 1.17.0
+
+- Check every tab at compact and wide GUI scales for overlaps, clipped controls and missing shortcuts. Scroll Discovery from first to last and jump to a rule from search.
+- Create a named drawing, copy and paste it in Library, then send a waypoint to another client with a different drawing of the same name. Check Review, Save & Hide, group import, restart and reuse. Reject malformed drawings and verify that preview alone leaves the library untouched.
+- Upgrade global and world profiles from two detail rows. Select two again, save and reload. Other row counts should stay unchanged.
 
 - Compare visible, hidden, focused and looted rows side by side. Hidden names should stay gray, visible looted names warm beige, and focused rows gold.
 - With A active, aim at B and switch directly. Clear B, then aim at A and verify A wins over restoring B. Look away to clear and restore. Verify a player in front of a waypoint wins unless filtered. Test aliases and a previous target that was deleted or left the server.
