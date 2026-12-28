@@ -7,6 +7,10 @@
             super(source,null,"Waypoint icons");
             this.selected=selected;this.rgb=rgb;this.choose=choose;
         }
+        void pick(int id){
+            onClose();
+            if(selected!=id)choose.accept(id);
+        }
         int edge(int col){return 50+(block-50)*col/8;}
         String label(int id){
             return tr("value."+translationId(Waypoints.iconName(id)),Waypoints.iconName(id));
@@ -17,13 +21,17 @@
                 int col=0;
                 for(int id:Waypoints.GALLERY[row]){
                     int x=edge(col++);
-                    btn(x,26+row*32,edge(col)-x-2,29,"",label(id),()->{
-                        onClose();
-                        if(selected!=id)choose.accept(id);
-                    });
+                    btn(x,26+row*32,edge(col)-x-2,29,"",label(id),()->pick(id));
                 }
             }
-            back("Back");
+            if(previous instanceof Editor owner){
+                var mc=Minecraft.getInstance();
+                int w=(block-12)/4;
+                btn(0,206,w,19,"Back","Keep the current icon.",this::onClose);
+                btn(w+4,206,w,19,"Library","Pick, copy or paste a custom icon.",()->@show@(new IconLibrary(this,owner)));
+                btn(2*w+8,206,w,19,"Create","Draw a new icon or copy the selection.",()->@show@(new PixelEditor(this,selected,true)));
+                btn(3*w+12,206,block-3*w-12,19,"Edit","Edit "+Waypoints.iconName(selected)+" everywhere on this device.",()->@show@(new PixelEditor(this,selected,false)));
+            }else back("Back");
         }
         @Override void drawPanel(Surface g){
             heading(g,"CHOOSE ICON");
@@ -46,8 +54,8 @@
         String notice="";
         int first;
         static final int COLUMNS=3,LINES=7;
-        IconLibrary(Editor owner){
-            super(owner,null,"Custom icons");this.owner=owner;
+        IconLibrary(IconGallery gallery,Editor owner){
+            super(gallery,null,"Custom icons");this.owner=owner;
             first=Math.max(0,ids.indexOf(owner.icon)/COLUMNS-3);
         }
         int last(){return Math.max(0,(ids.size()+COLUMNS-1)/COLUMNS-LINES);}
@@ -61,7 +69,7 @@
             int w=(block-20)/COLUMNS;
             for(int i=0;i<COLUMNS*LINES&&first*COLUMNS+i<ids.size();i++){
                 int id=ids.get(first*COLUMNS+i);
-                btn(i%COLUMNS*w,26+i/COLUMNS*23,w-3,20,"",Waypoints.iconName(id),()->{owner.icon=id;onClose();});
+                btn(i%COLUMNS*w,26+i/COLUMNS*23,w-3,20,"",Waypoints.iconName(id),()->((IconGallery)previous).pick(id));
             }
             if(last()>0){
                 var up=btn(block-17,26,17,18,"↑","Scroll up",()->moveRows(-1));up.active=first>0;
@@ -77,7 +85,7 @@
             btn(2*third+8,206,third,19,"Paste icon","Preview a copied drawing before saving.",()->{
                 try{
                     var art=Waypoints.Artwork.parse(@paste@.strip());
-                    var editor=new PixelEditor(owner,owner.icon,true);
+                    var editor=new PixelEditor((IconGallery)previous,owner.icon,true);
                     editor.pixels=art.rows();editor.initialName=art.availableName();
                     @show@(editor);
                 }catch(IllegalArgumentException ex){error="Copy a valid TrailStripe icon first.";}
@@ -107,7 +115,7 @@
         final boolean creating;
         EditBox titleField;
         String initialName="";
-        PixelEditor(Editor source,int i,boolean create){
+        PixelEditor(IconGallery source,int i,boolean create){
             super(source,null,create?"Create icon":"Edit icon");index=i;creating=create;
             pixels=create?new int[9]:Waypoints.pixels(i,false);
         }
@@ -120,7 +128,7 @@
             if(creating){
                 try{
                     int id=Waypoints.createIcon(ICON_DIR,titleField.getValue(),pixels);
-                    ((Editor)previous).icon=id;onClose();
+                    ((IconGallery)previous).pick(id);
                 }catch(IllegalArgumentException ex){error=ex.getMessage();}
                 return;
             }

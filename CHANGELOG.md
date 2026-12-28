@@ -2,7 +2,7 @@
 
 ## 1.17.0
 
-- Keep Crown in the quick picker and open More icons for 40 built-in waypoint and ping symbols across five categories.
+- Use + beside the nine quick icons to browse 40 built-in symbols, including Tree and Crown, or open Library, Create and Edit.
 - Create named waypoint icons and share the drawing by itself, with a waypoint or in a group. Preview incoming art before saving.
 - Find every shortcut on one Keybinds page and scroll through discovery rules without changing pages.
 - Use Toggle focus to switch directly to an aimed player or waypoint, clear focus or restore the previous target.

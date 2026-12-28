@@ -10,7 +10,7 @@ import static java.nio.file.StandardCopyOption.*;
 
 public final class Waypoints {
     public static final String[] ICONS={"Home","Flag","Star","Pickaxe","Gem","Portal","Chest","Skull","Tree","Heart","Crown","Bed","Tent","Castle","Tower","Village","Temple","Pin","Compass","Boat","Rail","Wings","Anchor","Mountain","Sword","Shield","Key","Potion","Book","Leaf","Wheat","Flower","Mushroom","Fish","Water","Fire","Warning","Bolt","Eye","Target"};
-    public static final int QUICK_ICONS=11;
+    public static final int[] QUICK_ICONS={0,1,2,3,4,5,6,7,9};
     public static final int[][] GALLERY={
         {0,11,12,13,14,15,16,5},
         {1,17,18,19,20,21,22,23},

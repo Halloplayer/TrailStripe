@@ -71,6 +71,8 @@ public class CoreTest implements Dial.Canvas {
         var bits=new int[]{0,0,273,443,511,511,511,0,0};
         assert Waypoints.iconName(9).equals("Heart")&&Waypoints.iconName(10).equals("Crown");
         assert java.util.Arrays.equals(bits,Waypoints.pixels(10,false));
+        assert java.util.Arrays.stream(Waypoints.QUICK_ICONS).mapToObj(Waypoints::iconName).toList().equals(
+            List.of("Home","Flag","Star","Pickaxe","Gem","Portal","Chest","Skull","Heart"));
         var seen=new java.util.HashSet<Integer>();
         var shapes=new java.util.HashSet<String>();
         for(var row:Waypoints.GALLERY){

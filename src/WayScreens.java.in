@@ -521,6 +521,8 @@ public abstract static class WayScreen extends Screen {
     public static final class Editor extends WayScreen {
         private final int index;
         private int icon;
+        static final int MORE_SIZE=22;
+        int quickEdge(int column){return column*(block-MORE_SIZE)/Waypoints.QUICK_ICONS.length;}
         private int timer;
         private final int[] minutes={0,5,15,30,60,180,1440};
         private boolean visible=true,confirm;
@@ -602,24 +604,14 @@ public abstract static class WayScreen extends Screen {
                     hex.setValue(Waypoints.hex(Waypoints.COLORS[j]));error="";
                 });
             }
-            int count=Waypoints.QUICK_ICONS;
+            int count=Waypoints.QUICK_ICONS.length;
             for(int i=0;i<count;i++){
-                int j=i;
-                btn(i*block/count,143,(i+1)*block/count-i*block/count-1,22,"",Waypoints.ICONS[i]+(Waypoints.edited(i)?" (custom)":Waypoints.packed(i)?" (resource pack)":" (built-in)"),()->icon=j);
+                int j=Waypoints.QUICK_ICONS[i];
+                btn(quickEdge(i),143,quickEdge(i+1)-quickEdge(i)-1,22,"",Waypoints.ICONS[j]+(Waypoints.edited(j)?" (custom)":Waypoints.packed(j)?" (resource pack)":" (built-in)"),()->icon=j);
             }
-            btn(block-242,126,72,16,"More icons","Browse all built-in icons in this waypoint's color.",()->{
+            btn(block-MORE_SIZE,143,MORE_SIZE,MORE_SIZE,"+","More icons - browse, create or edit icons.",()->{
                 var mc=Minecraft.getInstance();
                 @show@(new IconGallery(this,icon,previewColor(),id->icon=id));
-            });
-            btn(block-168,126,56,16,"Library","Pick a saved custom icon.",()->{
-                var mc=Minecraft.getInstance();@show@(new IconLibrary(this));
-            });
-
-            btn(block-110,126,58,16,"Create","Draw a new symbol or copy the selected one.",()->{
-                var mc=Minecraft.getInstance();@show@(new PixelEditor(this,icon,true));
-            });
-            btn(block-50,126,50,16,"Edit","Change this symbol everywhere on this device.",()->{
-                var mc=Minecraft.getInstance();@show@(new PixelEditor(this,icon,false));
             });
             btn(block-166,169,62,20,visible?"Visible":"Hidden","Show this marker on your compass.",()->{visible=!visible;init();});
             if(index>=0)btn(block-101,169,101,20,confirm?"Confirm delete":"Delete","Remove this waypoint permanently.",()->{
@@ -642,18 +634,18 @@ public abstract static class WayScreen extends Screen {
             write(g,"X",0,58,0xffedf6ff);write(g,"Y (optional)",cw+6,58,0xffedf6ff);write(g,"Z",2*(cw+6),58,0xffedf6ff);
             write(g,"Group",0,175,0xffedf6ff);
             write(g,"Color",0,94,0xffedf6ff);
-            write(g,fit(g,(block>=350?"Icon   ":"")+Waypoints.iconName(icon),block-245),0,131,0xffedf6ff);
+            write(g,fit(g,"Icon   "+Waypoints.iconName(icon),block-4),0,131,0xffedf6ff);
             for(int i=0;i<10;i++){
                 int a=71+(block-71)*i/10,b=71+(block-71)*(i+1)/10;
                 g.rect(left+a+4,top+109,b-a-9,11,0xff000000|Waypoints.COLORS[i]);
                 if(rgb==Waypoints.COLORS[i])g.rect(left+a,top+124,b-a-1,2,0xffffffff);
             }
-            int count=Waypoints.QUICK_ICONS;
+            int count=Waypoints.QUICK_ICONS.length;
             for(int i=0;i<count;i++){
-                int a=i*block/count,b=(i+1)*block/count;
+                int a=quickEdge(i),b=quickEdge(i+1);
                 g.rect(left+a+2,top+145,b-a-5,17,0xff172332);
-                Waypoints.paint(g,left+(a+b)/2-7,top+147,13,i,rgb);
-                if(i==icon)g.rect(left+a,top+164,b-a-1,2,0xff000000|rgb);
+                Waypoints.paint(g,left+(a+b)/2-7,top+147,13,Waypoints.QUICK_ICONS[i],rgb);
+                if(Waypoints.QUICK_ICONS[i]==icon)g.rect(left+a,top+164,b-a-1,2,0xff000000|rgb);
             }
             Waypoints.paint(g,left+block-16,top+1,13,icon,rgb);
         }

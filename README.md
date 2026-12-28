@@ -31,20 +31,20 @@ Both values of the old count-badge setting upgrade to Smart for global and local
 
 ## Added in 1.12.0
 
-- **Draw a waypoint icon.** Open **Y → Edit** or **+ New**, select a symbol, then choose **Edit** beside the icon name. Click squares to change pixels. Preview the design at different sizes and colors. Undo keeps the previous 64 edits. **Save icon** immediately updates all uses of that symbol in this Minecraft instance, even if you later cancel the waypoint. **Reset → Save icon** returns to the resource pack or built-in drawing.
+- **Draw a waypoint icon.** Open **Y → Edit** or **+ New**, select a symbol, then choose **+ → Edit**. Click squares to change pixels. Preview the design at different sizes and colors. Undo keeps the previous 64 edits. **Save icon** immediately updates all uses of that symbol in this Minecraft instance, even if you later cancel the waypoint. **Reset → Save icon** returns to the resource pack or built-in drawing.
 - **Fine-tune the HUD.** In **J → HUD Studio → Position & size → Move HUD**, drag the compass into place and use the four arrows to move one HUD pixel at a time. Apply the move, apply the position settings, then choose **Save & close**. Try TrailStripe, Evergreen or Sunset under Appearance.
 - **Choose optional shortcuts.** Use **J → Keybinds** to open HUD Studio, toggle biome display, cycle coordinates through Off, XZ and XYZ or toggle focus for waypoints and players. These are unbound until assigned.
 - **Use localized controls.** Minecraft’s German and Simplified Chinese settings translate tab names, setting names, common values and shortcut labels. Some dialogs and tooltips still use English. Printable key names continue to follow the Windows keyboard layout.
 
 ![Local icon editor with a flag and three color previews](docs/icon-editor.png)
 
-**Browse all 40 icons.** The quick row keeps the original eleven symbols, ending with Crown. Choose **More icons** to see Places, Travel, Gear, Nature and Symbols in your waypoint color. Hover for names, select a drawing to return to the editor or use **Back** to keep your selection. The same gallery opens from **Default icon** and **Ping icon**.
+**Browse all 40 icons.** The quick row has nine symbols. Click **+** beside Heart to see Places, Travel, Gear, Nature and Symbols in your waypoint color. Find Tree under **Nature** and Crown under **Symbols**. Hover for names, select a drawing to return to the editor or use **Back** to keep your selection. The same gallery opens from **Default icon** and **Ping icon**.
 
-**Make a new icon.** Choose **Create** in the waypoint editor. Draw on the blank grid or use **Copy selected** to start with a symbol you already like. Name it and choose **Save icon**. Reuse it from **Library**. Back up `config/trailstripe-icons` with your waypoints.
+**Make a new icon.** Choose **+ → Create** in the waypoint editor. Draw on the blank grid or use **Copy selected** to start with a symbol you already like. Name it and choose **Save icon**. Reuse it from **+ → Library**. Back up `config/trailstripe-icons` with your waypoints.
 
-**Share a drawing.** Select your custom icon, open **Library → Copy icon** and send the code to a friend. They can choose **Library → Paste icon**, preview or edit the drawing, and save it under a new name. The code contains only the name and pixels.
+**Share a drawing.** Select your custom icon, open **+ → Library → Copy icon** and send the code to a friend. They can choose **+ → Library → Paste icon**, preview or edit the drawing, and save it under a new name. The code contains only the name and pixels.
 
-Named custom icons also travel with shared waypoints and groups. Review shows the drawing before you save. Matching drawings reuse an existing icon and name conflicts get a numbered suffix. Use 1.17.0 on both clients and the host or relay for direct sharing. Older clients can read the waypoint from pasted text with a Flag fallback. Edits to the 40 built-in symbols stay local. To share one, use **Create → Copy selected**.
+Named custom icons also travel with shared waypoints and groups. Review shows the drawing before you save. Matching drawings reuse an existing icon and name conflicts get a numbered suffix. Use 1.17.0 on both clients and the host or relay for direct sharing. Older clients can read the waypoint from pasted text with a Flag fallback. Edits to the 40 built-in symbols stay local. To share one, use **+ → Create → Copy selected**.
 
 ## Misc
 
