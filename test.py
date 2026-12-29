@@ -12,6 +12,9 @@ meta = json.loads((root / "resources/fabric.mod.json").read_text(encoding="utf-8
 version = meta["version"]
 gson = sorted((cache / "com/google/code/gson/gson").glob("*/*.jar"))[0]
 jar = root / f"trailstripe-{version}-fabric.jar"
+# All settings tabs must use the shared panel width, including Keybinds.
+panel = (root / "src/Client.java.in").read_text(encoding="utf-8").split("var layout=UiLayout.panel(sw,sh,rows);", 1)[1]
+assert panel.lstrip().startswith("block=layout.width();"), "Settings width varies by tab"
 with zipfile.ZipFile(jar) as archive:
     assert json.loads(archive.read("dev-preset.json"))["version"] == version, "Review Dev's Preset for this release"
     assert archive.read("LICENSE") == (root / "LICENSE").read_bytes()

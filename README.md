@@ -1,4 +1,4 @@
-# TrailStripe 1.17.0
+# TrailStripe 1.17.1
 
 TrailStripe supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 

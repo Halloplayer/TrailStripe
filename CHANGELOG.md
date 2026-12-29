@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.17.1
+
+- Keep Keybinds the same width as the other settings tabs. All 11 shortcuts stay on one screen.
+
 ## 1.17.0
 
 - Select waypoints across pages and change visibility, looted status, group or color together. Confirm before deleting a selection.

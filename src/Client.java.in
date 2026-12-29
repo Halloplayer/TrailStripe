@@ -847,7 +847,7 @@ public final class Client implements Wayfinder.Bridge {
             int total=tab==KEYS?actions.length:Settings.OPT[tab].length+(tab==Settings.WAYPOINTS?2:tab==Settings.PLAYERS?1:0);
             int rows=Math.max(UiLayout.PAGE_ROWS,(total+cols-1)/cols);
             var layout=UiLayout.panel(sw,sh,rows);
-            block=tab==KEYS&&cols==2?Math.min(sw-12,790):layout.width();left=(sw-block)/2;
+            block=layout.width();left=(sw-block)/2;
             pitch=layout.pitch();bh=pitch-2;
             top=layout.top();tabY=layout.tabs();
             int changed=0;

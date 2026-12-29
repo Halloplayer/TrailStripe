@@ -1,5 +1,9 @@
 # Testing TrailStripe
 
+## 1.17.1
+
+- At 2560 × 1440 and GUI scale 3, switch from Misc to Keybinds and back. Verify the search field, tabs, Manage and footer stay aligned. Check all 11 bindings, Clear and Reset on one screen. Repeat at compact width.
+
 ## 1.17.0
 
 - Check compact and wide list controls, Filters, Select, Actions and confirmation for clipping or overlaps, including Last death, Undo and pagination together.
