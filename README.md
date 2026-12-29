@@ -2,11 +2,11 @@
 
 TrailStripe supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
-[Download latest release](https://github.com/Halloplayer/TrailStripe/releases/latest) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Test guide](TESTING.md) · [Report an issue](https://github.com/Halloplayer/TrailStripe/issues/new)
+[Download the latest release · 1.17.1](https://github.com/Halloplayer/TrailStripe/releases/latest) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Test guide](TESTING.md) · [Report an issue](https://github.com/Halloplayer/TrailStripe/issues/new)
 
 ![A focused village on the compass](docs/focus.png)
 
-## Managing waypoints in 1.17.0
+## Managing waypoints
 
 Open **Y**, choose a dimension and narrow the list with search or **Filters**. Combine visibility, looted status, type, group and a built-in icon. **Clear all** resets the filters and search. Filters only change this list. To hide looted markers on the compass, enable **J → Waypoints → Hide looted**. It starts off. A focused destination always stays visible.
 
@@ -26,7 +26,7 @@ Open **J → HUD Studio → Presets → Dev’s Preset** to apply the developer�
 
 [See the compass without focus](docs/compass.png)
 
-## Multiplayer in 1.15.0
+## Multiplayer
 
 Open **J → Players → Social & pings**. The status line shows the active connection. Changes save automatically.
 
@@ -39,7 +39,7 @@ Open **J → Players → Social & pings**. The status line shows the active conn
 
 [Social settings](docs/social.png) · [Players](docs/players.png) · [Group preview](docs/group-transfer.png)
 
-## Smart marker groups in 1.13.0
+## Smart marker groups
 
 Look toward overlapping players, waypoints or map markers for 300 ms to read their names and distances. Turn away to return to a compact strip. The lead icon stays on its bearing and a focused waypoint comes first. Dots mean more markers are present than fit. The focused entry can show an ETA as you approach.
 
@@ -268,7 +268,7 @@ Existing Wayfinder HUD profiles keep using config/wayfinder-hud.json and config/
 
 ## Downloads and automated builds
 
-Download the Fabric JAR from the [latest release](https://github.com/Halloplayer/TrailStripe/releases/latest). The source ZIP is for development. SHA256SUMS.txt lists checksums for both downloads and the release notes.
+Download the 1.17.1 Fabric JAR from the [latest release](https://github.com/Halloplayer/TrailStripe/releases/latest). The source ZIP is for development. SHA256SUMS.txt lists checksums for both downloads and the release notes.
 
 [Build and release](https://github.com/Halloplayer/TrailStripe/actions/workflows/build.yml) runs on pushes to main, pull requests to main and manual runs. Successful runs keep a downloadable TrailStripe artifact for 14 days.
 

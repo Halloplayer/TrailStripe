@@ -2,6 +2,10 @@
 
 TrailStripe keeps directions, players and destinations in a narrow compass bar. The design goal is to let players navigate without opening a map or keeping a minimap on screen.
 
+## 1.17.1 — Latest release
+
+[Download TrailStripe 1.17.1](https://github.com/Halloplayer/TrailStripe/releases/tag/v1.17.1). Settings save automatically, Keybinds keeps the same width as the other tabs, and Toggle focus can target player markers on the compass.
+
 ## 1.17.0 - Waypoint management, focus and custom icons
 
 - Select waypoints across pages and change visibility, looted status, group or color together. Confirm before deleting a selection.
