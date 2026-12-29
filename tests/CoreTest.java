@@ -353,6 +353,31 @@ public class CoreTest implements Dial.Canvas {
                 }
             }
         }
+        // A displayed slot, including an aliased player, stays targetable across toggles.
+        for(var mode:List.of("Smart","Strip"))for(var rotation:List.of("North","Player"))
+        for(var priority:List.of("Players","Waypoints")){
+            var options=new Settings();
+            options.set("orientation",rotation);options.set("groupMode",mode);options.set("overlap",priority);
+            options.customize("Guest","Scout","");
+            var guest=new Dial.Point(true,"Guest",0,64,-50,-1,"skin");
+            var home=new Waypoints.Mark("Home",0,null,-75,0xffcf70,1,true);
+            var dwell=new Dial.Look();
+            boolean playerSlot=priority.equals("Waypoints");
+            long tick=1_000_000_000L;
+            for(boolean on:new boolean[]{false,true,false}){
+                options.follow(on&&playerSlot?"Guest":"");
+                var pair=List.of(options.personalize(guest),home.focus(on&&!playerSlot).point());
+                Dial.render(options,c,0,64,0,190,pair,-1,dwell,tick);
+                var hit=dwell.hovered(tick);
+                assert hit!=null && (playerSlot?hit.playerName().equals("Guest"):hit.mark().equals(home.focus(on))):hit;
+                assert dwell.hovered(tick+300_000_000L)==null;
+                tick+=100_000_000L;
+            }
+            Dial.render(options,c,0,64,0,170,crowded,-1,dwell,tick);
+            assert dwell.hovered(tick)!=null;
+            Dial.render(options,c,0,64,0,170,List.of(),-1,dwell,tick+1);
+            assert dwell.hovered(tick+1)==null;
+        }
         var homes=crowded.subList(2,4);
         var houseLook=new Dial.Look();
         for(int ms:new int[]{0,300}){
@@ -389,7 +414,7 @@ public class CoreTest implements Dial.Canvas {
         withFocus.add(new Waypoints.Mark("Goal",0,null,-88,0xffff88,1,true).focus(true).point());
         c.texts.clear();
         Dial.render(settings,c,0,64,0,180,withFocus,-1,look,950000000L);
-        assert c.positions.get("Goal 88m")[1]<c.positions.get("Rin 82m")[1]:c.texts;
+        assert c.positions.get("Goal 88m")[1]>c.positions.get("Rin 82m")[1]:c.texts;
         settings.set("focusMode","Solo");
         c.texts.clear();
         Dial.render(settings,c,0,64,0,180,withFocus,-1,look,990000000L);

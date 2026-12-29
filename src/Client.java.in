@@ -380,10 +380,21 @@ public final class Client implements Wayfinder.Bridge {
         String current=config.focusName();
         var active=focusedBook();
         var eligible=Dial.eligiblePlayers(config,candidates,me.getX(),me.getY(),me.getZ());
-        String name=Guide.aimedPlayer(eligible,@aimEntity@,@aimView@);
+        var hovered=config.on("enabled")&&waypointLevel==mc.level?groupLook.hovered(System.nanoTime()):null;
+        String name="";
         var store=book;
         int index=-1;
-        if(name.isEmpty()){
+        if(hovered!=null){
+            if(!hovered.playerName().isEmpty()){
+                for(var player:eligible)if(player.name().equalsIgnoreCase(hovered.playerName())){name=player.name();break;}
+            }else if(hovered.mark()!=null&&config.on("marks")){
+                index=book.all().indexOf(hovered.mark());
+                if(index<0)index=book.restorableIndex(hovered.mark());
+                if(index>=0&&book.all().get(index).expired(System.currentTimeMillis()))index=-1;
+            }
+            if(name.isEmpty()&&index<0)return "Aim at a waypoint or player to focus";
+        }else name=Guide.aimedPlayer(eligible,@aimEntity@,@aimView@);
+        if(name.isEmpty()&&index<0){
             var pin=book.aimedMarker(config,eligible,me.getX(),me.getY(),me.getZ(),yaw);
             if(pin!=null){
                 if(pin.player())name=pin.name();

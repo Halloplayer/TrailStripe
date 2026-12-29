@@ -1,4 +1,4 @@
-# TrailStripe 1.17.1
+# TrailStripe 1.17.2
 
 TrailStripe supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
@@ -205,7 +205,7 @@ The list adapts to your GUI scale. Scroll over the rows to change pages, or clic
 
 ![A received waypoint in the review inbox](docs/inbox.png)
 
-**Toggle focus** keeps your existing shortcut. Assign it under **J → Keybinds** if unbound. Aim at a player or within 10° of a visible waypoint and press once to switch directly to it. An eligible player under the crosshair takes priority. Otherwise aim within 10 degrees of a player or waypoint on the compass. The closest direction wins, with distance breaking ties. Press again on the same target to unfocus. When aiming at neither, press to clear focus or, if already clear, restore the last available target from this session.
+**Toggle focus** keeps your existing shortcut. Assign it under **J → Keybinds** if unbound. For a group, line up the compass pointer with the icon you want. A short underline shows which player or waypoint will receive focus. Press the shortcut to focus it without moving it within the group. Outside grouped icons, an eligible player under the crosshair takes priority. Otherwise aim within 10 degrees of a player or waypoint on the compass. The closest direction wins, with distance breaking ties. Press again on the same target to unfocus. When aiming at neither, press to clear focus or, if already clear, restore the last available target from this session.
 
 **Share a location.** Choose **Share** and review the coordinates. **Copy** puts a readable message on the clipboard. **Chat draft** opens Minecraft chat. Only press Enter if everyone in that chat should see the coordinates. No group, world name or server address is included.
 

@@ -1,5 +1,9 @@
 # Testing TrailStripe
 
+## 1.17.2
+
+- Stack two waypoints and a nicknamed player at the same bearing. Try Smart and Strip with rotating and north-locked compasses. Aim at each displayed icon and toggle twice. Check the underline, target identity, stable icon positions and detail order. Move away and verify direct player targeting still works.
+
 ## 1.17.1
 
 - Read the active profile before closing settings after each toggle, reset, picker, preset, swatch and drag release. Check options.txt after rebinding. Reopen after Escape. Verify canceled custom icons and incomplete HEX text stay unchanged. Test a read-only profile and Retry save.

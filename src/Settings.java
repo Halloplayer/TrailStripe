@@ -114,7 +114,7 @@ public final class Settings {
     };
     public static final Opt[] GROUPS={
             o("groupMode","Grouping","Smart opens the strip when you look at it. Strip stays compact. Off keeps only the lead marker.","Smart|Strip|Off"),
-            o("overlap","Priority","Choose the first marker and label. Focus always comes first.","Waypoints|Nearest|Maps|Players"),
+            o("overlap","Priority","Choose the first marker and label. Focus prioritizes labels and keeps grouped icons in place.","Waypoints|Nearest|Maps|Players"),
             o("stripIcons","Strip icons","Maximum icons per group. Dots indicate more markers.","4|2|3|5|6"),
             o("lookDelay","Look delay","How long to aim at the group before showing names and distances.","300|0|150|500|750|1000"),
             o("lookAngle","Aim tolerance","How close your view must be to a marker in the group.","4|2|6|8|12"),
@@ -248,7 +248,7 @@ public final class Settings {
         boolean follow=!focusName().isEmpty()&&focusName().equalsIgnoreCase(name);
         if(nick.isEmpty()&&color.isEmpty()&&!follow)return p;
         return new Dial.Point(true,nick.isEmpty()?name:nick,p.x(),p.y(),p.z(),p.teamColor(),p.icon(),
-            follow,color.isEmpty()?-1:Integer.parseInt(color.substring(1),16));
+            follow,color.isEmpty()?-1:Integer.parseInt(color.substring(1),16),name);
     }
     public boolean socialChanged(){
         return !friends.isEmpty()||!focusName().isEmpty()||Arrays.stream(SOCIAL).anyMatch(this::changed)

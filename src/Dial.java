@@ -18,7 +18,10 @@ public final class Dial {
         void text(String text,int x,int y,int argb,boolean shadow);
         void icon(Object icon,boolean player,int x,int y,int size);
     }
-    public record Point(boolean player,String name,double x,double y,double z,int teamColor,Object icon,boolean following,int tint) {
+    public record Point(boolean player,String name,double x,double y,double z,int teamColor,Object icon,boolean following,int tint,String playerName) {
+        public Point(boolean player,String name,double x,double y,double z,int teamColor,Object icon,boolean following,int tint){
+            this(player,name,x,y,z,teamColor,icon,following,tint,player?name:"");
+        }
         public Point(boolean player,String name,double x,double y,double z,int teamColor,Object icon){
             this(player,name,x,y,z,teamColor,icon,false,-1);
         }
@@ -72,7 +75,9 @@ public final class Dial {
             if(!Double.isFinite(a)||!Double.isFinite(d)||!focused(p)&&Math.abs(a)>halfSpan)continue;
             pins.add(new Pin(p,d,a,(int)Math.round(dy)));
         }
-        if(pins.size()>1)pins.sort(Comparator.comparingInt((Pin p)->p.point.following?-2:focused(p.point)?-1:priority.equals("Nearest")?0:
+        // Group anchors and sibling order must not depend on focus.
+        boolean single=s.is("groupMode","Off");
+        if(pins.size()>1)pins.sort(Comparator.comparingInt((Pin p)->single&&focused(p.point)?-1:priority.equals("Nearest")?0:
                 priority.equals(p.point.player?"Players":p.point.icon instanceof Waypoints.Mark?"Waypoints":"Maps")?0:1)
             .thenComparingDouble(Pin::distance));
         return pins;
@@ -217,6 +222,9 @@ public final class Dial {
     private static final class Group {
         final int x,r;
         int stripLeft,stripRight;
+        Pin selected;
+        int selectedX;
+        boolean selectedDrawn;
         final List<Pin> members=new ArrayList<>();
         Group(int x,int r){this.x=x;this.r=r;stripLeft=x-r;stripRight=x+r;}
         Pin lead(){return members.getFirst();}
@@ -227,9 +235,19 @@ public final class Dial {
         private boolean player,open;
         private long since,last,closing;
         private int maxRows;
-        public void clear(){name=null;open=false;closing=0;}
+        public record Hit(String playerName,Waypoints.Mark mark){}
+        private Hit hit;
+        private long frameTime;
+        public Hit hovered(long now){
+            return now>=frameTime&&now-frameTime<=250_000_000L?hit:null;
+        }
+        private void resetDwell(){name=null;open=false;closing=0;}
+        public void clear(){resetDwell();hit=null;}
+        private void record(Point point){
+            hit=new Hit(point.playerName,point.icon instanceof Waypoints.Mark m?m:null);
+        }
         private Group choose(List<Group> groups,Settings s,double turn,long now,int center,double pixelsPerDegree){
-            if(now-last>500_000_000L)clear();
+            if(now-last>500_000_000L)resetDwell();
             last=now;
             Group best=null,previous=null;
             Point target=null;
@@ -266,7 +284,7 @@ public final class Dial {
                 }
             }
             closing=0;
-            if(best==null){clear();return null;}
+            if(best==null){resetDwell();return null;}
             if(best!=previous){
                 name=target.name;player=target.player;since=now;open=false;
             }
@@ -274,7 +292,18 @@ public final class Dial {
             return open?best:null;
         }
     }
-    private void strip(Group group,int lo,int hi,int mid,int base,boolean tracking){
+    private void groupedIcon(Group group,Pin pin,int x,int mid,int size,boolean tracking,Look look,double aim){
+        if(group.selected==pin){group.selectedX=x;group.selectedDrawn=true;}
+        else if(tracking&&s.is("focusMode","Solo"))return;
+        symbol(pin.point,x,mid,size,tracking);
+        if(look!=null&&group.members.size()>1&&Math.abs(pin.angle)<=span/2.0
+                &&Math.abs(aim-x)<=(Math.max(9,size)+1)/2+1){
+            look.record(pin.point);
+            if(pin.point.player||pin.point.icon instanceof Waypoints.Mark)
+                g.rect(x-3,mid+Math.max(9,s.n("size"))/2+2,7,1,accent);
+        }
+    }
+    private void strip(Group group,int lo,int hi,int mid,int base,boolean tracking,Look look,double aim){
         int step=Math.max(9,base)+5;
         int n=Math.min(group.members.size(),s.n("stripIcons"));
         int a=group.x-step,b=group.x+step;
@@ -290,9 +319,9 @@ public final class Dial {
             int radius=(Math.max(9,size)+1)/2;
             group.stripLeft=Math.min(group.stripLeft,x-radius);
             group.stripRight=Math.max(group.stripRight,x+radius);
-            symbol(pin.point,x,mid,size,tracking);
+            groupedIcon(group,pin,x,mid,size,tracking,look,aim);
         }
-        if(i<group.members.size()){
+        if(i<group.members.size()&&!(tracking&&s.is("focusMode","Solo"))){
             int x=b-step/2+1;
             if(x+5>hi)x=a+step/2-5;
             if(x<lo||x<group.x&&x+5>group.x-group.r-2){x=group.x-2;mid+=Math.max(base,9)/2+1;}
@@ -332,14 +361,18 @@ public final class Dial {
         boolean cluster=!s.is("groupMode","Off");
         List<Label> labels=new ArrayList<>();
         int players=0,maps=0;
-        boolean tracking=focused(pins.getFirst().point);
+        boolean tracking=false;
+        for(var pin:pins)if(focused(pin.point)){tracking=true;break;}
+        boolean solo=tracking&&s.is("focusMode","Solo");
+        double aim=c+turn*(w-12)/span;
+        Group focusedGroup=null;
         for(Pin pin:pins){
             var p=pin.point;
             boolean selected=focused(p);
-            if(tracking&&!selected&&s.is("focusMode","Solo"))continue;
+            if(!cluster&&solo&&!selected)continue;
             boolean custom=p.icon instanceof Waypoints.Mark;
-            if(!custom&&(p.player?players>=s.n("playerLimit"):maps>=s.n("mapLimit")))continue;
-            int size=Math.max(selected?base:diameter(s,pin.distance),9);
+            if(!selected&&!custom&&(p.player?players>=s.n("playerLimit"):maps>=s.n("mapLimit")))continue;
+            int size=Math.max(diameter(s,pin.distance),9);
             int edge=w/2-size/2-7;
             int x=c+(int)Math.round(Math.clamp(pin.angle*(w-12)/span,-edge,edge));
             Group clash=null;
@@ -352,6 +385,7 @@ public final class Dial {
             else if(!cluster)continue;
             if(p.player)players++;else if(!custom)maps++;
             clash.members.add(pin);
+            if(selected){clash.selected=pin;focusedGroup=clash;}
         }
         // Keep the true bearing of the priority marker. Order its neighbors consistently
         // within the same distance band even when two players trade places.
@@ -363,6 +397,11 @@ public final class Dial {
                 .thenComparingInt(pin->priority.equals(pin.point.player?"Players":pin.point.icon instanceof Waypoints.Mark?"Waypoints":"Maps")?0:1)
                 .thenComparing(pin->pin.point.name).thenComparingDouble(Pin::distance));
         }
+        Group expanded=null;
+        if(look!=null){
+            look.hit=null;look.frameTime=now;
+            if(!s.is("groupMode","Smart")||solo)look.clear();
+        }
         for(var group:groups)if(group.members.size()>1){
                 int x=group.x;
                 int lo=left,hi=left+w;
@@ -370,15 +409,17 @@ public final class Dial {
                     if(other.x<x)lo=Math.max(lo,Math.max((x+other.x+1)/2,other.x+other.r+7));
                     if(other.x>x)hi=Math.min(hi,Math.min((x+other.x)/2,other.x-other.r-7));
                 }
-                strip(group,lo,hi,startY+base/2,base,tracking);
+                strip(group,lo,hi,startY+base/2,base,tracking,look,aim);
             }
-        Group expanded=null;
-        if(look!=null){
-            if(s.is("groupMode","Smart"))expanded=look.choose(groups,s,turn,now,c,(w-12)/(double)span);
-            else look.clear();
+        if(look!=null&&s.is("groupMode","Smart")&&!solo){
+            expanded=look.choose(groups,s,turn,now,c,(w-12)/(double)span);
+        }
+        // Give the focused label first choice of space without changing icon slots.
+        if(focusedGroup!=null&&groups.getFirst()!=focusedGroup){
+            groups.remove(focusedGroup);groups.addFirst(focusedGroup);
         }
         int listY=startY+Math.max(base,9)+3, count=0;
-        if(tracking&&expanded!=null&&!focused(expanded.lead().point))listY+=12;
+        if(tracking&&expanded!=null&&expanded!=focusedGroup)listY+=12;
         if(expanded!=null){
             int bottom=g.height()-(s.is("anchor","Bottom")?62:0);
             int below=(bottom-listY)/14,above=(top-2)/14;
@@ -389,18 +430,25 @@ public final class Dial {
             else if(up)listY=top-2-count*14;
         }
         for(var group:groups){
+            if(solo&&group.selected==null)continue;
             var pin=group.lead();
+            if(solo&&!group.selectedDrawn)pin=group.selected;
             var p=pin.point;
             boolean selected=focused(p),custom=p.icon instanceof Waypoints.Mark;
             int color=color(p),x=group.x;
-            int size=selected?base:diameter(s,pin.distance);
+            int size=diameter(s,pin.distance);
             int mid=startY+base/2;
             if(Math.abs(pin.angle)>span/2.0 && (selected||s.is("edge","Arrows"))){
                 int sign=x<c?-1:1;
                 for(int i=0;i<4;i++)g.rect(x+sign*(size/2+3+i),mid-3+i,1,7-2*i,color);
             }
-            symbol(p,x,mid,size,tracking);
-            if(expanded==group)continue;
+            groupedIcon(group,pin,x,mid,size,tracking,look,aim);
+            if(expanded==group&&(group.selected==null||group.members.indexOf(group.selected)<count))continue;
+            if(group.selected!=null){
+                pin=group.selected;p=pin.point;selected=true;
+                custom=p.icon instanceof Waypoints.Mark;color=color(p);
+                if(group.selectedDrawn)x=group.selectedX;
+            }
             if(tracking&&!selected&&s.is("focusMode","Dim"))color=(color&0xffffff)|0x99000000;
             int limit=selected&&s.on("focusLabel")?Math.max(1,rows):rows;
             if(limit==0)continue;

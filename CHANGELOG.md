@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.17.2
+
+- Toggle focus now targets the underlined icon in a group, including players with nicknames. Grouped icons and detail rows keep their order when focus changes.
+
 ## 1.17.1
 
 - Save settings and keybinds immediately. HUD drags and sliders save on release. Icon drawings and waypoint drafts still have explicit saves.
