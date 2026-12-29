@@ -1,13 +1,11 @@
 # Testing TrailStripe
 
-## 1.18.0
+## 1.17.0
 
 - Check compact and wide list controls, Filters, Select, Actions and confirmation for clipping or overlaps, including Last death, Undo and pagination together.
 - Search for more than one page of results. Select all, deselect one and page back. Mark looted, filter by status and verify unrelated rows are unchanged. Test group, color, visibility and focused destinations.
 - Cancel deletion, confirm a bulk deletion and undo it. Repeat for a single deletion. Check dimension isolation, expiry during selection, a recreated waypoint, intervening edits and reload from disk.
 - Toggle Hide looted independently from list filters. Verify the compass keeps a focused looted marker visible.
-
-## 1.17.0
 
 - At both GUI scales, verify the square + button sits immediately after Heart and opens More icons. Verify all 40 drawings fit, Back preserves the selection and choosing Boat saves it with the original color. Check the same gallery for Default icon and Ping icon.
 - Verify the nine quick icons exclude Tree and Crown. Select them from Nature and Symbols, save, reopen and share. Check Library, Create and Edit from the gallery and verify Cancel returns to it. Confirm all ten color swatches remain available.

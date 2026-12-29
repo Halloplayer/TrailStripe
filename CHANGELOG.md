@@ -1,13 +1,11 @@
 # Changelog
 
-## 1.18.0
+## 1.17.0
 
 - Select waypoints across pages and change visibility, looted status, group or color together. Confirm before deleting a selection.
 - Filter by visibility, looted status, type and icon alongside search, group and dimension. Group sharing and visibility controls now live in Filters.
 - Undo the latest single or bulk deletion per dimension during the current session.
 - Optionally hide looted waypoints on the compass while keeping the focused destination visible.
-
-## 1.17.0
 
 - Use + beside the nine quick icons to browse 40 built-in symbols, including Tree and Crown, or open Library, Create and Edit.
 - Create named waypoint icons and share the drawing by itself, with a waypoint or in a group. Preview incoming art before saving.

@@ -1,4 +1,4 @@
-# TrailStripe 1.18.0
+# TrailStripe 1.17.0
 
 TrailStripe supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
@@ -6,7 +6,7 @@ TrailStripe supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. I
 
 ![A focused village on the compass](docs/focus.png)
 
-## Managing waypoints in 1.18.0
+## Managing waypoints in 1.17.0
 
 Open **Y**, choose a dimension and narrow the list with search or **Filters**. Combine visibility, looted status, type, group and a built-in icon. **Clear all** resets the filters and search. Filters only change this list. To hide looted markers on the compass, enable **J → Waypoints → Hide looted**. It starts off. A focused destination always stays visible.
 

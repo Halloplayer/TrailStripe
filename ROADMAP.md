@@ -2,14 +2,12 @@
 
 TrailStripe keeps directions, players and destinations in a narrow compass bar. The design goal is to let players navigate without opening a map or keeping a minimap on screen.
 
-## 1.18.0 - Waypoint management
+## 1.17.0 - Waypoint management, focus and custom icons
 
 - Select waypoints across pages and change visibility, looted status, group or color together. Confirm before deleting a selection.
 - Filter by visibility, looted status, type and icon alongside search, group and dimension. Group sharing and visibility controls now live in Filters.
 - Undo the latest single or bulk deletion per dimension during the current session.
 - Optionally hide looted waypoints on the compass while keeping the focused destination visible.
-
-## 1.17.0 — Focus and custom icons
 
 - Create named waypoint icons and share the drawing by itself, with a waypoint or in a group. Preview incoming art before saving.
 - Find every shortcut on one Keybinds page and scroll through discovery rules without changing pages.
