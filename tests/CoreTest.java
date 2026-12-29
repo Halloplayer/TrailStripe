@@ -174,6 +174,25 @@ public class CoreTest implements Dial.Canvas {
     public static void main(String[] args)throws Exception{
         checkBatch(Files.createTempDirectory("batch"));
         checkArt(Files.createTempDirectory("shared-icons"));
+
+        var originalProfile=new Settings();
+        originalProfile.set("coords","XYZ");originalProfile.set("pingSound","Off");originalProfile.friends("Buddy");
+        originalProfile.set("scale","150");
+        var presetPreview=originalProfile.devPreset();
+        assert originalProfile.n("scale")==150;
+        var studioKeys=new java.util.HashSet<String>();
+        Settings reference=null;
+        if(args.length>0){
+            assert Files.isRegularFile(Path.of(args[0]));
+            reference=Settings.read(Path.of(args[0]));
+        }
+        for(var section:Settings.STUDIO)for(var opt:section){
+            studioKeys.add(opt.key());
+            if(reference!=null)assert reference.get(opt.key()).equals(presetPreview.get(opt.key())):"Refresh Dev's Preset: "+opt.key();
+        }
+        for(var key:Settings.FIELDS.keySet())if(!studioKeys.contains(key))assert originalProfile.get(key).equals(presetPreview.get(key));
+        assert originalProfile.friendNames().equals(presetPreview.friendNames());
+        if(reference!=null)System.out.println("Verified Dev's Preset against local Studio settings");
         CoreTest c=new CoreTest();c.w=320;c.h=240;
         var s=new Settings();
         for(var page:Settings.OPT) for(var opt:page){

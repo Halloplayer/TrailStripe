@@ -20,6 +20,11 @@
 
 - Mark a destination looted and check the lower-right minus on its original colored icon in the waypoint list, compass and focused marker. Check the focused label, dimension changes and clearing the status.
 
+## 1.16.3 and future releases
+
+- Before tagging each version, set `TRAILSTRIPE_DEV_PROFILE` to the current developer profile path and run `python test.py` after rebuilding. Compare all HUD Studio values, refresh only those fields in `resources/dev-preset.json` and update its version. Never commit the profile. CI checks the version, keys and values without needing the private profile.
+- Verify Dev’s Preset from HUD Studio on an isolated profile. Check the preview, Cancel and Save & close. Confirm all eight slots and non-Studio settings are untouched.
+
 ## 1.16.2
 
 - Check Ping sound in Social & pings on fresh and upgraded profiles. Verify All for new profiles and the old Off default, preserve Received, then select Off and reopen. Reset should restore All.

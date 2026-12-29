@@ -16,6 +16,11 @@
 - Spot looted destinations by the small minus badge and muted name. The focused label also says Looted.
 - Upgrade profiles using two detail rows to three once. You can switch back to two and keep that choice.
 
+## 1.16.3
+
+- Open J > HUD Studio > Presets > Dev’s Preset to preview the developer’s compass style. Save & close applies it without replacing your eight preset slots.
+- Refresh the in-game screenshots with the developer’s HUD settings.
+
 ## 1.16.2
 
 - Ping sound now defaults to All for both your own and incoming pings. Existing Received settings stay in place. Profiles using the previous Off default switch to All. Select Off again to keep pings silent.

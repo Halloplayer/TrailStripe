@@ -1,0 +1,29 @@
+{
+  "version": "1.18.0",
+  "studio": {
+    "theme": "Midnight",
+    "background": "Theme",
+    "opacity": "65",
+    "shadow": "On",
+    "labelBack": "On",
+    "idle": "35",
+    "panel": "Theme",
+    "text": "Theme",
+    "red": "Theme",
+    "accent": "Orange",
+    "person": "Theme",
+    "destination": "Theme",
+    "scale": "80",
+    "width": "420",
+    "anchor": "Top",
+    "margin": "8",
+    "align": "Center",
+    "offset": "0",
+    "groupMode": "Smart",
+    "overlap": "Players",
+    "stripIcons": "4",
+    "lookDelay": "300",
+    "lookAngle": "4",
+    "groupRows": "5"
+  }
+}

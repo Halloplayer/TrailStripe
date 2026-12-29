@@ -299,14 +299,20 @@
                 String text=panel.edit.style();@copy@;confirm=false;status="Style copied";init();
             });
             btn(half+4,126,half,19,"Import clipboard","Load a copied TrailStripe style.",()->load(true));
+            btn(0,150,block,19,"Dev’s Preset","Preview the developer's HUD Studio settings. Your saved slots stay unchanged.",()->{
+                confirm=false;
+                try{panel.edit=panel.edit.devPreset();status="Dev’s Preset loaded. Save & close to keep.";}
+                catch(IllegalArgumentException ex){status="Could not load Dev’s Preset";}
+                init();
+            });
             back("Back to Studio");
         }
         @Override void drawPanel(Surface g){
             heading(g,"PRESETS");
             sampleHud(g,panel.edit,top+20,.72f);
             middle(g,saved?"Saved preset":"Empty slot",83,MUTED);
-            if(!status.isEmpty())message(g,status,155,confirm?GOLD:status.startsWith("Could")||status.startsWith("Missing")?BAD:GOOD);
-            middle(g,"Presets include visual settings only",179,MUTED);
+            if(!status.isEmpty())message(g,status,180,confirm?GOLD:status.startsWith("Could")||status.startsWith("Missing")?BAD:GOOD);
+            else middle(g,"Presets include visual settings only",180,MUTED);
         }
     }
     public static final class Palette extends WayScreen {

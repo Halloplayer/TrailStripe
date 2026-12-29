@@ -18,6 +18,14 @@ Choose **Select** and pick individual rows, or **Select all** to include every m
 
 **Undo** restores the latest single or bulk deletion in the selected dimension until you disconnect or delete again there. Expired and recreated locations are skipped. Restored destinations do not replace your current focus.
 
+## Try Dev’s Preset
+
+Open **J → HUD Studio → Presets → Dev’s Preset** to preview the developer’s Midnight bar with an orange pointer, 80% scale, 420 width and player-first marker groups. Choose **Save & close** in settings to keep it or **Cancel** to revert. The eight saved slots stay yours. Only Appearance, Colors, Position & size and Marker groups change. The screenshots also use a 270-degree view and biome display, which you can adjust separately.
+
+![Dev’s Preset in HUD Studio](docs/presets.png)
+
+[See the compass without focus](docs/compass.png)
+
 ## Multiplayer in 1.15.0
 
 Open **J → Players → Social & pings**. The status line shows the active connection. Choose **Apply** and **Save & close** to keep changes.
@@ -189,7 +197,7 @@ Type a name, group, icon or coordinate to filter as you type. Clear the field to
 
 The list adapts to your GUI scale. Scroll over the rows to change pages, or click **Previous** and **Next**. On narrow screens, hover over **Focus** or **Share** to read the full name, coordinates and group.
 
-![Editing Nether waypoints from the Overworld](docs/manager.png)
+![Managing waypoints in the Overworld](docs/manager.png)
 
 **Send a waypoint.** Use **Y → Share → Send waypoint**. This sends a single copy to eligible members of your **Share with** audience in your current dimension, without a chat message. You can send a location in a different vanilla dimension. The sender, recipients and host or dedicated relay need TrailStripe 1.15.0 or later. Enable **Share markers** on the sender and integrated host. For older versions, use **Copy** or the optional **Chat draft**.
 

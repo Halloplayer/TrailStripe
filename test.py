@@ -13,6 +13,7 @@ version = meta["version"]
 gson = sorted((cache / "com/google/code/gson/gson").glob("*/*.jar"))[0]
 jar = root / f"trailstripe-{version}-fabric.jar"
 with zipfile.ZipFile(jar) as archive:
+    assert json.loads(archive.read("dev-preset.json"))["version"] == version, "Review Dev's Preset for this release"
     assert archive.read("LICENSE") == (root / "LICENSE").read_bytes()
     assert archive.testzip() is None
     assert len(set(archive.namelist())) == len(archive.namelist())
@@ -47,4 +48,4 @@ with tempfile.TemporaryDirectory() as test:
     cp = os.pathsep.join(map(str, (jar, gson, test, *netty)))
     subprocess.run(["javac", "-proc:none", "-encoding", "UTF-8", "-cp", cp, "-d", test,
                     root / "tests/CoreTest.java"], check=True)
-    subprocess.run(["java", "-ea", "-cp", cp, "wayfinder.CoreTest"], cwd=test, check=True)
+    subprocess.run(["java", "-ea", "-cp", cp, "wayfinder.CoreTest", *([os.environ["TRAILSTRIPE_DEV_PROFILE"]] if "TRAILSTRIPE_DEV_PROFILE" in os.environ else [])], cwd=test, check=True)
