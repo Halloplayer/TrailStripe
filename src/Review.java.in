@@ -143,6 +143,7 @@
         void change(Settings.Opt opt,String choice){
             if(panel!=null){
                 panel.edit.set(opt.key(),choice);
+                error=panel.persist()?"":"Could not save setting";
                 init();return;
             }
             if(!validStore())return;
@@ -170,7 +171,7 @@
                 int thumb=106*ROWS/Settings.DISCOVERY.length;
                 g.rect(left+block-10,top+53,4,106,0xbb101722);
                 g.rect(left+block-10,top+53+firstRule*(106-thumb)/(Settings.DISCOVERY.length-ROWS),4,thumb,GOLD);
-                if(error.isEmpty())middle(g,panel==null?"Changes save immediately to this profile":"Use Save & close to apply changes",190,0xffeeeeee);
+                if(error.isEmpty())middle(g,"Changes save immediately to this profile",190,0xffeeeeee);
                 return;
             }
             middle(g,files?"Paste a local .txt, .json or folder path":count()>0&&queue.get(cursor).shared()!=null?"Shared by "+queue.get(cursor).shared().sender():"Waypoint inbox",25,0xffffcd61);

@@ -382,7 +382,14 @@ public final class Client implements Wayfinder.Bridge {
         var eligible=Dial.eligiblePlayers(config,candidates,me.getX(),me.getY(),me.getZ());
         String name=Guide.aimedPlayer(eligible,@aimEntity@,@aimView@);
         var store=book;
-        int index=name.isEmpty()?book.aimedIndex(config,me.getX(),me.getY(),me.getZ(),yaw):-1;
+        int index=-1;
+        if(name.isEmpty()){
+            var pin=book.aimedMarker(config,eligible,me.getX(),me.getY(),me.getZ(),yaw);
+            if(pin!=null){
+                if(pin.player())name=pin.name();
+                else index=book.all().indexOf(pin.icon());
+            }
+        }
         if(name.isEmpty()&&index<0){
             if(active!=null||!current.isEmpty()){
                 clearPlayer();
@@ -741,6 +748,18 @@ public final class Client implements Wayfinder.Bridge {
             activeFile=dest;
             return true;
         }
+        boolean persist(){
+            failed=true;
+            if(!commit())return false;
+            config=edit.copy();
+            cooldown=0;
+            try{
+                if(!config.focusName().isEmpty())clearOtherFocus(null);
+                else refreshProjection();
+            }catch(java.io.IOException ex){return false;}
+            failed=false;
+            return true;
+        }
         private String found="";
         private int tab,tabY,block,left,top,pitch,bh,underline,lineWidth;
         private boolean failed;
@@ -769,7 +788,7 @@ public final class Client implements Wayfinder.Bridge {
             }
         }
         private boolean assign(InputKey key){
-            if(key!=null)pending[listening]=key;
+            if(key!=null){pending[listening]=key;saveKeys();}
             listening=-1;
             init();
             return true;
@@ -800,9 +819,9 @@ public final class Client implements Wayfinder.Bridge {
                 String label=names[i]+": "+(listening==i?"> "+ui("Press a key")+" <":display(pending[i])+(other.isEmpty()?"":" *"));
                 var value=button(x,y,w-86,bh,label,hint,()->{listening=n;init();});
                 if(modified||listening==i)@gold@
-                var clear=button(x+w-84,y,42,bh,ui("Clear"),"Remove this shortcut.",()->{pending[n]=InputApi.UNKNOWN;init();});
+                var clear=button(x+w-84,y,42,bh,ui("Clear"),"Remove this shortcut.",()->{pending[n]=InputApi.UNKNOWN;saveKeys();init();});
                 clear.active=!pending[i].equals(InputApi.UNKNOWN);
-                var reset=button(x+w-40,y,40,bh,ui("Reset"),"Restore "+display(original)+".",()->{pending[n]=original;init();});
+                var reset=button(x+w-40,y,40,bh,ui("Reset"),"Restore "+display(original)+".",()->{pending[n]=original;saveKeys();init();});
                 reset.active=modified;
             }
         }
@@ -811,7 +830,7 @@ public final class Client implements Wayfinder.Bridge {
             boolean changed=Arrays.stream(options).anyMatch(edit::changed);
             if(changed)@gold@
             var reset=button(x+w-40,y,40,bh,ui("Reset"),"Restore all defaults in "+label+".",()->{
-                for(var opt:options)edit.reset(opt);
+                for(var opt:options)edit.reset(opt);persist();
                 init();
             });
             reset.active=changed;
@@ -822,12 +841,13 @@ public final class Client implements Wayfinder.Bridge {
                     var mc=Minecraft.getInstance();@show@(new FindOptions(this,true));
                 });
                 if(edit.socialChanged())@gold@
-                var reset=button(friendX+w-40,y,40,bh,ui("Reset"),"Reset friends, personal markers, audience and ping options.",()->{edit.resetSocial();init();});
+                var reset=button(friendX+w-40,y,40,bh,ui("Reset"),"Reset friends, personal markers, audience and ping options.",()->{edit.resetSocial();persist();init();});
                 reset.active=edit.socialChanged();
             }
         private void resetPage(){
             if(tab==KEYS)for(int i=0;i<actions.length;i++)pending[i]=actions[i].getDefaultKey();
             else edit.reset(tab);
+            if(tab==KEYS)saveKeys();else persist();
             init();
         }
         public Panel(Screen previous){super(Component.literal("TrailStripe"));this.previous=previous;for(int i=0;i<actions.length;i++)pending[i]=current(actions[i]);}
@@ -895,23 +915,18 @@ public final class Client implements Wayfinder.Bridge {
                 }
                 var opt=options[i];
                 settingRow(this,this::button,edit,opt,x,y,w,bh,found.equals(opt.key()),choice->{
-                    edit.set(opt.key(),choice);init();
+                    edit.set(opt.key(),choice);persist();init();
                 });
             }
             }
             int footer=layout.footer();
-            int k=(block-8)/3;
+            int k=(block-4)/2;
             var reset=button(left,footer,k,19,ui("Reset tab"),"Restore the defaults for this tab.",this::resetPage);
             reset.active=changed>0;
-            button(left+k+4,footer,k,19,ui("Cancel"),"Discard all unsaved changes.",this::onClose);
-            button(left+2*k+8,footer,block-2*k-8,19,failed?"Retry save":ui("Save & close"),failed?"Save failed. Check the profile and file permissions.":"Apply and save your changes.",()->{
-                if(commit()){
-                    saveKeys();config=edit;
-                    try{if(!config.focusName().isEmpty())clearOtherFocus(null);else refreshProjection();}
-                    catch(java.io.IOException e){failed=true;init();return;}
-                    cooldown=0;onClose();
-                }else {failed=true;init();}
-            });
+            button(left+k+4,footer,block-k-4,19,failed?"Retry save":ui("Done"),
+                failed?"Save failed. Check the profile and file permissions.":"Changes save automatically.",()->{
+                    if(!failed||persist())onClose();else init();
+                });
             int sx=left;
             searchBox=new EditBox(Minecraft.getInstance().font,sx+1,top+1,left+block/2-56-sx,14,Component.literal("Search settings"));
             searchBox.setHint(Component.literal("Search…"));

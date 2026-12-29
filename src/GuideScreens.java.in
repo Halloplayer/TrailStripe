@@ -86,7 +86,7 @@
                 var opt=Settings.GUIDE[i];
                 int y=20+i*21;
                 settingRow(this,this::btn,panel.edit,opt,0,y,block,19,false,choice->{
-                    panel.edit.set(opt.key(),choice);init();
+                    panel.edit.set(opt.key(),choice);error=panel.persist()?"":"Could not save setting";init();
                 });
             }
             back("Back to settings");
@@ -94,7 +94,7 @@
         @Override void drawPanel(Surface g){
             heading(g,"NAVIGATION");
             middle(g,panel.edit.on("deathGuide")&&panel.edit.is("deathLimit","Off")?"Turn on Death history under Travel":"Shared by players and waypoints",171,0xffffcd61);
-            middle(g,"Use Save & close to apply changes",187,0xffdddddd);
+            middle(g,"Changes save automatically",187,0xffdddddd);
         }
     }
 

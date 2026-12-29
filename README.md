@@ -20,7 +20,7 @@ Choose **Select** and pick individual rows, or **Select all** to include every m
 
 ## Try Dev’s Preset
 
-Open **J → HUD Studio → Presets → Dev’s Preset** to preview the developer’s Midnight bar with an orange pointer, 80% scale, 420 width and player-first marker groups. Choose **Save & close** in settings to keep it or **Cancel** to revert. The eight saved slots stay yours. Only Appearance, Colors, Position & size and Marker groups change. The screenshots also use a 270-degree view and biome display, which you can adjust separately.
+Open **J → HUD Studio → Presets → Dev’s Preset** to apply the developer’s Midnight bar with an orange pointer, 80% scale, 420 width and player-first marker groups. The preset takes effect immediately. The eight saved slots stay yours. Only Appearance, Colors, Position & size and Marker groups change. The screenshots also use a 270-degree view and biome display, which you can adjust separately.
 
 ![Dev’s Preset in HUD Studio](docs/presets.png)
 
@@ -28,12 +28,12 @@ Open **J → HUD Studio → Presets → Dev’s Preset** to preview the develope
 
 ## Multiplayer in 1.15.0
 
-Open **J → Players → Social & pings**. The status line shows the active connection. Choose **Apply** and **Save & close** to keep changes.
+Open **J → Players → Social & pings**. The status line shows the active connection. Changes save automatically.
 
 - **Share with** controls outbound distant positions, pings and shared waypoints. Everyone is the default. Friends uses the comma-separated usernames above the controls and sends those names to the relay. Team uses the scoreboard. Nobody keeps your outgoing markers local. The server still knows where you are. Other mods and ordinary Minecraft entity tracking are unaffected.
 - **Restricted audiences** need TrailStripe 1.14.0 or later on the relay. On older relays a restricted client skips shared marker participation. An older host can still show players using its own world data. Use a trusted server with authenticated usernames. Changing an audience cannot retract coordinates already received.
 - **Y → Players** lists other players shown in the server’s tab list, even beyond entity tracking range. Search usernames or nicknames. **Friends** also includes saved names absent from the tab list, labeled **Not listed**. Select **Add friend** or **Remove friend** to change your own list. There is no invitation. Team uses the server’s scoreboard team, which a server operator can manage with the Minecraft team command.
-- **Focus** follows one player when their position is available. **Edit** sets a local nickname and marker color. Opening Players from Y saves changes immediately. From **J → Players → Social & pings**, use **Apply → Save & close**. You can also enter comma-separated usernames there. The list alone does not provide anyone’s coordinates.
+- **Focus** follows one player when their position is available. **Edit** sets a local nickname and marker color. Opening Players from Y saves changes immediately. Edits from **J → Players → Social & pings** also save automatically. You can also enter comma-separated usernames there. The list alone does not provide anyone’s coordinates.
 - **Pings** use your local symbol, color and optional sound. Ping sound defaults to **All** for your own and incoming pings. Choose **Received** or **Off** under **J → Players → Social & pings**. Ping lifetime and reach remain in Waypoints. No menu opens and no chat message is sent.
 - **Share a group** by opening Y, selecting a named group and choosing Filters → Share group → Copy group. Send the copied text privately. Each group can include up to 128 visible non-death locations from one dimension. The recipient uses Y → Import → Paste group with the matching dimension selected, reviews the list and selects Import group. TrailStripe backs up the current list and skips duplicates. Manual clipboard sharing is independent of the relay.
 
@@ -43,7 +43,7 @@ Open **J → Players → Social & pings**. The status line shows the active conn
 
 Look toward overlapping players, waypoints or map markers for 300 ms to read their names and distances. Turn away to return to a compact strip. The lead icon stays on its bearing and a focused waypoint comes first. Dots mean more markers are present than fit. The focused entry can show an ETA as you approach.
 
-Open **J → HUD Studio → Marker groups**. Choose **Smart** for automatic expansion, **Strip** for icons only with the usual lead label, or **Off** for the lead marker alone. Set priority, strip size (2–6 icons), delay (0–1,000 ms), aim tolerance (2–12°) and list size (2–8 rows). Choose **Apply**, then **Save & close** in settings. The list uses the available space above or below the compass.
+Open **J → HUD Studio → Marker groups**. Choose **Smart** for automatic expansion, **Strip** for icons only with the usual lead label, or **Off** for the lead marker alone. Set priority, strip size (2–6 icons), delay (0–1,000 ms), aim tolerance (2–12°) and list size (2–8 rows). Changes save as you make them. The list uses the available space above or below the compass.
 
 Both values of the old count-badge setting upgrade to Smart for global and local profiles and old presets. Player filters, hidden waypoints and Solo focus still apply. New presets remember your choices.
 
@@ -52,7 +52,7 @@ Both values of the old count-badge setting upgrade to Smart for global and local
 ## Added in 1.12.0
 
 - **Draw a waypoint icon.** Open **Y → Edit** or **+ New**, select a symbol, then choose **+ → Edit**. Click squares to change pixels. Preview the design at different sizes and colors. Undo keeps the previous 64 edits. **Save icon** immediately updates all uses of that symbol in this Minecraft instance, even if you later cancel the waypoint. **Reset → Save icon** returns to the resource pack or built-in drawing.
-- **Fine-tune the HUD.** In **J → HUD Studio → Position & size → Move HUD**, drag the compass into place and use the four arrows to move one HUD pixel at a time. Apply the move, apply the position settings, then choose **Save & close**. Try TrailStripe, Evergreen or Sunset under Appearance.
+- **Fine-tune the HUD.** In **J → HUD Studio → Position & size → Move HUD**, drag the compass into place and use the four arrows to move one HUD pixel at a time. Releasing the mouse saves the move. Try TrailStripe, Evergreen or Sunset under Appearance.
 - **Choose optional shortcuts.** Use **J → Keybinds** to open HUD Studio, toggle biome display, cycle coordinates through Off, XZ and XYZ or toggle focus for waypoints and players. These are unbound until assigned.
 - **Use localized controls.** Minecraft’s German and Simplified Chinese settings translate tab names, setting names, common values and shortcut labels. Some dialogs and tooltips still use English. Printable key names continue to follow the Windows keyboard layout.
 
@@ -80,9 +80,9 @@ Misc also contains Idle delay and the switches for hiding the HUD in chat, inven
 
 Press **J** to edit settings. The line above the tabs identifies the active profile and counts settings that differ from their defaults on the current tab. **Reset tab** also restores its nested options. Orange text marks customized values, including ones saved earlier.
 
-- **Apply** in a Studio section returns your changes to the preview. In Move HUD, Apply first returns you to Position & size. **Cancel** or Escape discards that adjustment.
-- **Back** returns to the previous menu. **Save & close** in settings writes your changes to the selected profile.
-- **Y** opens your waypoint list. Saving a waypoint, accepting a discovery and changing discovery rules from this list take effect immediately. Canceling the settings screen leaves those changes intact.
+- Settings save immediately. Dragging saves on mouse release. Use **Apply HEX** for a typed color.
+- **Back** and **Done** return to the previous menu. Custom icon drawings, waypoint edits and saving a style to a preset slot still require confirmation.
+- **Y** opens your waypoint list. Saving a waypoint, accepting a discovery and changing discovery rules from this list take effect immediately. Closing settings leaves those changes intact.
 
 ## Navigate to a waypoint
 
@@ -94,7 +94,7 @@ In the editor, **Expires** defaults to Never. Click it for a list of durations o
 
 ## Travel and discovery
 
-Press **Y → Review → Discovery settings**. Discovery starts off. Turn it on and choose a rule independently for beds, portals, lodestones, bells, spawners and each structure type. Changes here save immediately to the active profile. Use **J → Waypoints → Discovery settings** to try several changes before saving. Choose **Save & close** to apply them or **Cancel** to discard them. Use the mouse wheel or arrow buttons to browse rules or the search bar in **J** to jump directly to a rule such as Village.
+Press **Y → Review → Discovery settings**. Discovery starts off. Turn it on and choose a rule independently for beds, portals, lodestones, bells, spawners and each structure type. Changes here save immediately to the active profile. Changes in **J → Waypoints → Discovery settings** save the same way. Use the mouse wheel or arrow buttons to browse rules or the search bar in **J** to jump directly to a rule such as Village.
 
 | Rule | Result |
 | --- | --- |
@@ -152,17 +152,17 @@ Open **J → HUD Studio** to customize the bar. If you used the old Style tab, y
 | Section | Controls |
 | --- | --- |
 | [Appearance](docs/appearance.png) | Bar theme, background, panel opacity, text shadows, label panels and idle opacity. Subtitle black uses Minecraft’s subtitle opacity. |
-| [Colors](docs/colors.png) | Choose a role and a swatch, or enter a six-digit HEX color. Apply accepts the typed color. Reset follows the theme again. |
+| [Colors](docs/colors.png) | Choose a role and a swatch, or enter a six-digit HEX color. Apply HEX validates and saves the typed color. Reset follows the theme again. |
 | [Position & size](docs/sliders.png) | Adjust HUD scale from 50% to 200%, width, anchor, margin, alignment and horizontal offset. Use [Move HUD](docs/move.png) to drag the full-size bar. |
 | [Presets](docs/presets.png) | Save and load styles or share visual settings through the clipboard. |
 
-Choose **Apply** to review your edits, then **Back to settings → Save & close** to keep them.
+Each change saves automatically. Choose **Back to Studio** when finished.
 
 ![HUD Studio in Minecraft](docs/studio.png)
 
-**Profiles** start global. In a world, click **Profile** to make a local copy for this save or server across all dimensions. The profile name appears above the settings tabs. Switching back to Global restores the global draft. Save & close removes the local override. Profile files use opaque names in config/trailstripe-profiles. Keybinds stay global. On Windows, printable key labels in TrailStripe follow the active keyboard layout. Switching layouts keeps the same physical shortcuts. Waypoint lists keep their own world and dimension storage.
+**Profiles** start global. In a world, click **Profile** to make a local copy for this save or server across all dimensions. The profile name appears above the settings tabs. Switching back to Global immediately restores global settings and removes the local override. Profile files use opaque names in config/trailstripe-profiles. Keybinds stay global. On Windows, printable key labels in TrailStripe follow the active keyboard layout. Switching layouts keeps the same physical shortcuts. Waypoint lists keep their own world and dimension storage.
 
-**Presets** use eight local slots under config/trailstripe-presets. Click Slot to choose a number directly or use the arrows. Save style writes to an empty slot immediately. For an occupied slot, choose Replace to confirm. Load style and Import clipboard update the preview. Export to clipboard copies the visual style only. Friends, keybinds, locations, server addresses and player visibility filters stay private.
+**Presets** use eight local slots under config/trailstripe-presets. Click Slot to choose a number directly or use the arrows. Save style writes to an empty slot immediately. For an occupied slot, choose Replace to confirm. Load style and Import clipboard apply and save the style immediately. Export to clipboard copies the visual style only. Friends, keybinds, locations, server addresses and player visibility filters stay private.
 
 | Where | What to adjust |
 | --- | --- |
@@ -205,7 +205,7 @@ The list adapts to your GUI scale. Scroll over the rows to change pages, or clic
 
 ![A received waypoint in the review inbox](docs/inbox.png)
 
-**Toggle focus** keeps your existing shortcut. Assign it under **J → Keybinds** if unbound. Aim at a player or within 10° of a visible waypoint and press once to switch directly to it. An eligible player under the crosshair takes priority over a waypoint behind them. Press again on the same target to unfocus. When aiming at neither, press to clear focus or, if already clear, restore the last available target from this session.
+**Toggle focus** keeps your existing shortcut. Assign it under **J → Keybinds** if unbound. Aim at a player or within 10° of a visible waypoint and press once to switch directly to it. An eligible player under the crosshair takes priority. Otherwise aim within 10 degrees of a player or waypoint on the compass. The closest direction wins, with distance breaking ties. Press again on the same target to unfocus. When aiming at neither, press to clear focus or, if already clear, restore the last available target from this session.
 
 **Share a location.** Choose **Share** and review the coordinates. **Copy** puts a readable message on the clipboard. **Chat draft** opens Minecraft chat. Only press Enter if everyone in that chat should see the coordinates. No group, world name or server address is included.
 
@@ -227,7 +227,7 @@ Without a compatible relay, pings stay local. Players on 1.10.4 or 1.10.5 can st
 
 Up to eight pings can be active. A repeated ping refreshes its timer. They expire after 15 seconds by default and clear on dimension change or disconnect. Change lifetime (5–120 seconds) under **J → Waypoints**. Pings and quick waypoints target the first block under the crosshair in loaded terrain. Aiming at empty sky creates nothing. For pings beyond the old reach limit, update the sender and host or dedicated relay to 1.15.1 or later. This tab also controls saved marker visibility, labels, range, arrival hiding and the default icon. Arrival hiding preserves the saved location.
 
-**Choose friends.** Open **J → Players → Social & pings**. Enter comma-separated Minecraft usernames, click Apply, set Players to Friends and choose Save & close. Matching ignores case. Choosing Friends as your outgoing audience sends your list to the relay. Visibility, range and sneaking rules still apply. Reset tab on Players clears the list when saved.
+**Choose friends.** Open **J → Players → Social & pings**. Enter comma-separated Minecraft usernames, press Enter or Back, then set Players to Friends. Matching ignores case. Choosing Friends as your outgoing audience sends your list to the relay. Visibility, range and sneaking rules still apply. Reset tab on Players clears the list when saved.
 
 **Search settings.** Type a keyword in the top-left search field in J. Pick a result to open its tab. A chevron marks the matching option.
 
@@ -238,7 +238,7 @@ Up to eight pings can be active. A repeated ping refreshes its timer. They expir
 
 - Press **Y** and select **Focus**. A gold outline marks the active target. Choose **Unfocus** to end navigation. The list shows the estimated X/Z in the paired dimension. The compass keeps your target’s icon and shows its dimension. A bearing is available between the Overworld and Nether.
 - In **J → Waypoints → Navigation**, choose Dim, Priority or Solo and adjust Focus distance. In **J → Travel**, configure Dimension guide and Death history. Enable Clear deaths within only if you want automatic removal. This uses distance, not item pickup. Save a death marker with Keep permanently to protect it.
-- Press **J → Keybinds** and assign **Quick waypoint** to save the block under your crosshair as a cyan marker. **New waypoint** opens the full editor. Use **Save & close** to apply key changes. On narrow displays the tab is labeled Keys.
+- Press **J → Keybinds** and assign **Quick waypoint** to save the block under your crosshair as a cyan marker. **New waypoint** opens the full editor. Key changes save immediately. On narrow displays the tab is labeled Keys.
 - Death markers use the position observed by the client when it detects death. A server that respawns players instantly may skip this state. Portal targets assume standard Overworld and Nether scaling. Actual portal links can vary.
 
 
@@ -252,7 +252,7 @@ Waypoints are local to the profile in config/trailstripe-waypoints. Each singlep
 
 ## Controls and display
 
-Press J for settings. Toggle HUD, New waypoint, Quick waypoint and Temporary ping are unbound by default. Open Keybinds to change all eleven shortcuts. Select an action and press a key or mouse button. Esc cancels capture, and Clear unbinds the action. An asterisk warns of shared shortcuts. Save & close applies the changes to Minecraft Controls. Use the left and right arrows to cycle through choices. Hover over an arrow to preview its value. Click the middle label to choose directly from a list showing the current and default values. Reset restores the default. Save & close writes config/trailstripe.json. Escape discards the current edits.
+Press J for settings. Toggle HUD, New waypoint, Quick waypoint and Temporary ping are unbound by default. Open Keybinds to change all eleven shortcuts. Select an action and press a key or mouse button. Esc cancels capture, and Clear unbinds the action. An asterisk warns of shared shortcuts. Changes update Minecraft Controls immediately. Use the left and right arrows to cycle through choices. Hover over an arrow to preview its value. Click the middle label to choose directly from a list showing the current and default values. Reset restores the default. Settings save automatically. Done and Escape close the screen.
 
 ![General settings](docs/layout.png)
 

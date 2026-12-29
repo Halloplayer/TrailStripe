@@ -558,13 +558,26 @@ public abstract static class WayScreen extends Screen {
         int page;
         int matches;
         @Override boolean submitField(){
-            if(friends||!input.isFocused())return false;
+            if(!input.isFocused())return false;
+            if(friends){onClose();return true;}
             page=0;init();return true;
         }
         String lastTerm="";
         boolean filtering;
         void filterNow(){filtering=true;page=0;init();filtering=false;}
         final Settings social;
+        boolean saveSocial(){
+            panel.edit=social;
+            error=panel.persist()?"":"Could not save player settings";
+            return error.isEmpty();
+        }
+        boolean saveNames(){
+            try{social.friends(input.getValue());return saveSocial();}
+            catch(IllegalArgumentException ex){error=ex.getMessage();return false;}
+        }
+        @Override public void onClose(){
+            if(!friends||input.getValue().equals(social.friendNames())||saveNames())super.onClose();
+        }
         FindOptions(Panel panel,boolean friends){
             super(panel,null,"Settings");this.panel=panel;this.friends=friends;social=friends?panel.edit.copy():null;
         }
@@ -580,23 +593,19 @@ public abstract static class WayScreen extends Screen {
             }
             lastTerm=term;
             addRenderableWidget(input);setInitialFocus(input);
-            btn(0,206,70,19,friends?"Cancel":"Back","Return to settings.",this::onClose);
+            btn(0,206,70,19,"Back","Return to settings.",this::onClose);
             if(friends){
                 for(int i=0;i<Settings.SOCIAL.length;i++){
                     var opt=Settings.SOCIAL[i];
-                    settingRow(this,this::btn,social,opt,0,48+i*21,block,19,false,choice->{social.set(opt.key(),choice);init();});
+                    settingRow(this,this::btn,social,opt,0,48+i*21,block,19,false,choice->{social.set(opt.key(),choice);saveSocial();init();});
                 }
                 int half=(block-4)/2;
                 btn(0,134,half,19,"Players","Add or remove friends, focus a player or edit their marker.",()->{
-                    try{social.friends(input.getValue());@show@(new PlayersView(this));}
-                    catch(IllegalArgumentException ex){error=ex.getMessage();}
+                    if(saveNames())@show@(new PlayersView(this));
                 });
-                var reset=btn(half+4,134,half,19,"Clear focus","Stop following a player.",()->{social.follow("");init();});reset.active=!social.focusName().isEmpty();
-                btn(block-58,23,58,20,"Clear","Remove all names.",()->input.setValue(""));
-                btn(block-96,206,96,19,"Apply","Return to settings. Use Save & close to keep changes.",()->{
-                    try{social.friends(input.getValue());panel.edit=social;onClose();}
-                    catch(IllegalArgumentException ex){error=ex.getMessage();}
-                });
+                var reset=btn(half+4,134,half,19,"Clear focus","Stop following a player.",()->{social.follow("");saveSocial();init();});reset.active=!social.focusName().isEmpty();
+                btn(block-58,23,58,20,"Clear","Remove all names.",()->{input.setValue("");saveNames();});
+                btn(block-96,206,96,19,"Revert text","Discard unfinished names.",()->{input.setValue(social.friendNames());error="";});
                 return;
             }
             String needle=term.strip().toLowerCase(Locale.ROOT);

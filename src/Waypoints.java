@@ -395,13 +395,18 @@ public final class Waypoints {
             }
             persist(list);
         }
-        public int aimedIndex(Settings settings,double x,double y,double z,double yaw){
-            if(!settings.on("marks"))return -1;
+        // A direct crosshair hit wins first. Otherwise rank compass targets by
+        // horizontal alignment, then distance, without requiring matching pitch.
+        public Dial.Point aimedMarker(Settings settings,List<Dial.Point> eligible,double x,double y,double z,double yaw){
             long now=System.currentTimeMillis();
-            return Dial.arrange(settings,visible,x,y,z,yaw).stream()
-                .filter(pin->Math.abs(pin.angle())<=10&&!((Mark)pin.point().icon()).expired(now))
+            var candidates=new ArrayList<Dial.Point>();
+            if(settings.on("marks"))candidates.addAll(visible);
+            for(var player:eligible)candidates.add(settings.focusName().equalsIgnoreCase(player.name())
+                ?new Dial.Point(true,player.name(),player.x(),player.y(),player.z(),player.teamColor(),player.icon(),true,player.tint()):player);
+            return Dial.arrange(settings,candidates,x,y,z,yaw).stream()
+                .filter(pin->Math.abs(pin.angle())<=10&&(pin.point().player()||!((Mark)pin.point().icon()).expired(now)))
                 .min(Comparator.comparingDouble((Dial.Pin p)->Math.abs(p.angle())).thenComparingDouble(Dial.Pin::distance))
-                .map(pin->entries.indexOf(pin.point().icon())).orElse(-1);
+                .map(Dial.Pin::point).orElse(null);
         }
         public int restorableIndex(Mark remembered){
             long now=System.currentTimeMillis();

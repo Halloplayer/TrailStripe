@@ -130,7 +130,7 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;''',
   attr.update(manager='mc.getResourceManager()',resource='manager.getResource(Identifier.fromNamespaceAndPath("trailstripe",path))',stream='res.get().open()',sound='me.playSound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP,.6f,1.35f)',chatClass='net.minecraft.client.gui.screens.ChatScreen',containerClass='net.minecraft.client.gui.screens.inventory.AbstractContainerScreen',paste='mc.keyboardHandler.getClipboard()')
  drag="""@Override public boolean mouseClicked(EVENT e,boolean twice){return (e.button()==0&&begin(e.x(),e.y()))||super.mouseClicked(e,twice);}
         @Override public boolean mouseDragged(EVENT e,double dx,double dy){return move(e.x(),e.y())||super.mouseDragged(e,dx,dy);}
-        @Override public boolean mouseReleased(EVENT e){if(drag>=0){init();return true;}return super.mouseReleased(e);}"""
+        @Override public boolean mouseReleased(EVENT e){if(drag>=0){saveAdjustment();init();return true;}return super.mouseReleased(e);}"""
  if i<5:
   drag=drag.replace('EVENT e,boolean twice','EVENT e').replace('EVENT e','double mx,double my,int mb').replace('e,twice','mx,my,mb').replace('(e,dx','(mx,my,mb,dx').replace('(e);','(mx,my,mb);').replace('e.x()','mx').replace('e.y()','my').replace('e.button()','mb')
  if i<8:

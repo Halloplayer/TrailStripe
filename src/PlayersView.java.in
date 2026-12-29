@@ -45,10 +45,11 @@
                 if(social!=null){
                     edit.accept(draft);
                     social.input.setValue(draft.friendNames());
+                    if(!social.saveSocial()){error=social.error;return false;}
                 }else{
                     var next=draft.copy();
                     edit.accept(next);
-                    if(panel!=null)panel.edit=next;
+                    if(panel!=null){panel.edit=next;if(!panel.persist()){error="Could not save player settings";return false;}}
                     else{
                         if(!next.save(activeFile)){error="Could not save player settings";return false;}
                         config=next;
@@ -130,7 +131,7 @@
                 write(g,fit(g,alias.isEmpty()?id:id+" · "+alias,space),18,y+4,focus?GOLD:0xfff6f7fa);
                 write(g,status,w-4-g.measure(status),y+4,info==null?MUTED:GOOD);
             }
-            if(error.isEmpty())middle(g,social!=null?"Use Apply, then Save & close":panel!=null?"Use Save & close to keep edits":"Changes save immediately",footer-13,MUTED);
+            if(error.isEmpty())middle(g,"Changes save immediately",footer-13,MUTED);
             middle(g,rows.size()+(rows.size()==1?" player  ·  ":" players  ·  ")+(page+1)+" / "+pages(),footer+5,GOLD);
         }
     }

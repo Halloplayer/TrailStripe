@@ -2,6 +2,9 @@
 
 ## 1.17.1
 
+- Read the active profile before closing settings after each toggle, reset, picker, preset, swatch and drag release. Check options.txt after rebinding. Reopen after Escape. Verify canceled custom icons and incomplete HEX text stay unchanged. Test a read-only profile and Retry save.
+- Aim directly at a second player, toggle twice, then repeat with the player 45 blocks away and camera pitched down. Switch to a waypoint and check player filters.
+
 - At 2560 × 1440 and GUI scale 3, switch from Misc to Keybinds and back. Verify the search field, tabs, Manage and footer stay aligned. Check all 11 bindings, Clear and Reset on one screen. Repeat at compact width.
 
 ## 1.17.0
@@ -25,7 +28,7 @@
 ## 1.16.3 and future releases
 
 - Before tagging each version, set `TRAILSTRIPE_DEV_PROFILE` to the current developer profile path and run `python test.py` after rebuilding. Compare all HUD Studio values, refresh only those fields in `resources/dev-preset.json` and update its version. Never commit the profile. CI checks the version, keys and values without needing the private profile.
-- Verify Dev’s Preset from HUD Studio on an isolated profile. Check the preview, Cancel and Save & close. Confirm all eight slots and non-Studio settings are untouched.
+- Verify Dev’s Preset from HUD Studio on an isolated profile. Verify immediate persistence and close with Done. Confirm all eight slots and non-Studio settings are untouched.
 
 ## 1.16.2
 
@@ -62,7 +65,7 @@
 
 ## 1.14.0
 
-- Open Social & pings at narrow and wide scales, edit friends, toggle audience and choose Player marker. Check Cancel, Apply, Save & close, nickname, color, focus, resets and reload.
+- Open Social & pings at narrow and wide scales, edit friends, toggle audience and choose Player marker. Check automatic saves, nickname, color, focus, resets and reload.
 - Join with Nobody already saved. Check both the guest relay frame and host snapshot. Allow a friend and verify both directions, then revoke access. Repeat with a scoreboard team and a nonmember on a dedicated test server before relying on server policy.
 - Confirm that a 1.10.6 host still receives default pings and that restricted clients skip sharing on legacy hosts. Verify no chat or menu opens. Reconnect and respawn with different saved profiles.
 - Verify group export omits hidden and death locations. Test malformed groups, incorrect dimensions, repeated imports, backup files and cancelling the preview.
@@ -76,7 +79,7 @@
 
 ## 1.12.0
 
-1. Open a new waypoint, enter a name and edit the selected icon. Test empty art, undo, toggling a pixel, cancel and save. Check the original waypoint draft survives. Restart with and without a resource pack and verify Reset returns to the current fallback. Ensure local artwork never appears in share text.
+1. Open a new waypoint, enter a name and edit the selected icon. Test empty art, undo, toggling a pixel, cancel and save. Check the original waypoint draft survives. Restart with and without a resource pack and verify Reset returns to the current fallback. Ensure built-in icon overrides stay local and custom drawings can be shared.
 2. Check both Keybinds pages at GUI scales 2 and 3. Assign three free shortcuts on page two and test each after saving. Check conflict warnings, Find navigation, reset and cancellation. Keep N assigned to Review suggestion.
 3. In Appearance select each new theme. In Move HUD click each direction, confirm one pixel of movement away from the bounds, and check Cancel and Apply. Test the smallest width, full width, a bottom anchor and GUI scaling.
 4. Switch Minecraft between English, German and Simplified Chinese. Verify tab widths, labels, controls, search and settings values. Check that changing the Windows input layout still updates key labels.
@@ -122,7 +125,7 @@ On two clients, verify the existing shortcut survives the rename. Aim directly a
 1. Run `python test.py`. The core suite checks every registered setting for unique choices, numeric order, both directions, wrapping, label formatting, picker capacity and the original default after Reset.
 2. In a disposable world at 960 x 720, compare GUI scales 2 and 3. Resize while a menu is open. Check alignment, readable values and units, hit areas, tooltips, and no overlapping or unreachable controls.
 3. Compare General, HUD Studio, Navigation and Discovery side by side. Use both arrows, choose a value directly, cancel a choice, and reset. Verify orange text for changes and a disabled Reset at the default. Check that long labels reveal their full text on hover.
-4. Verify Tab, Enter, Escape, Back, Cancel and Save. Confirm changes from J apply on Save and changes from Y discovery settings save immediately. Reopen to check persistence.
+4. Verify Tab, Enter, Escape, Back, Cancel and Save. Confirm changes from J and Y save immediately. Reopen to check persistence.
 5. Check keybinds, HUD Studio, waypoint lists and editor, review, sharing and import. Exercise empty, crowded, long-name and error states. Check focused markers with boss bars visible. Update screenshots when layouts change.
 
 ## 1.10.3 structure entry
@@ -143,7 +146,7 @@ For future tests, switch keyboard layouts with Keybinds open, review numbered po
 
 Local verification passed on 1.21.4 with Fabric Loader 0.20.1. At 960 × 720, GUI scales 2 and 3 passed widget bounds and overlap checks across five pages, village Auto-save, navigation and End City search. A separate generated plains village test at scale 2 verified the structure ID and center from a position inside its bounds. Remote servers, live resizing and the other structure types in-game remain untested. Core tests cover all 21 rules and their variants.
 
-1. Open Discovery settings from both Y and J. Cycle all five pages in both directions. Search for End City, verify page five opens, then cancel a draft change.
+1. Open Discovery settings from both Y and J. Scroll through the rules in both directions. Search for End City, change its rule and verify persistence after Escape.
 2. With Discovery on, enter a generated village in a local world. Check the center waypoint, dismiss it and verify repeated checks stay quiet. Test Ignore and Auto-save with fresh locations.
 3. Disable Visited structures and verify that map destinations and aimed bells still follow their own rules. Join a remote world and check that local visits cannot carry over.
 4. Load a profile with the old Map structures rule and check the migrated settings. Check the review prompt, individual resets, group reset and profile reload.
@@ -152,8 +155,8 @@ Local verification passed on 1.21.4 with Fabric Loader 0.20.1. At 960 × 720, GU
 
 - Check that the Style tab is gone and General has six controls on one page. Open each Studio section and find Bar theme from the main search. Check that the search opens Appearance directly.
 - Verify that Discovery has one master switch alongside its rules. Check both ways into the same screen from Waypoints and Review.
-- In Colors, type an invalid HEX value and press Apply. The editor must stay open. Correct the value, apply once and reopen Colors to verify it. Cancel a later edit and check the previous selection.
-- In Position & size, change scale, cancel and reopen. Check drag placement and the slider controls. Save and reload a preset in a disposable profile.
+- In Colors, type an invalid HEX value and press Apply. The editor must stay open. Correct the value, apply once and reopen Colors to verify it. Leave a partial HEX value and use Back. Check the previous selection.
+- In Position & size, change scale, press Escape and reopen. Verify the new scale persisted. Check drag placement and the slider controls. Save and reload a preset in a disposable profile.
 - The core suite checks that all 90 existing settings have unique registrations and that old settings and exported presets retain their values.
 
 ## 1.8.0 interface audit

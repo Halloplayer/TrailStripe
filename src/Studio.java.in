@@ -223,7 +223,7 @@
             }
             if(panel.localFile!=null){
                 String label="Profile: "+(panel.local?(worldScope!=null&&worldScope.startsWith("world/")?"World":"Server"):"Global");
-                var value=btn(half+4,133,half,21,label,"Enable a local copy. Switching back loads global settings and removes this override on Save & close.",()->{
+                var value=btn(half+4,133,half,21,label,"Enable a local copy. Switching back loads global settings and removes this override immediately.",()->{
                     if(panel.local){
                         panel.localDraft=panel.edit;
                         panel.edit=panel.globalDraft!=null?panel.globalDraft:Settings.read(Wayfinder.FILE);
@@ -232,6 +232,7 @@
                         panel.edit=panel.localDraft!=null?panel.localDraft:panel.edit.copy();
                     }
                     panel.local=!panel.local;
+                    if(!panel.persist())error="Could not save profile";else error="";
                     init();
                 });
                 if(panel.local)@gold@
@@ -242,7 +243,7 @@
             heading(g,"HUD STUDIO");
             sampleHud(g,panel.edit,top+22,.82f);
             if(panel.localFile==null)middle(g,"Global profile",163,MUTED);
-            middle(g,"Use Save & close in settings to keep edits",185,MUTED);
+            middle(g,"Changes save automatically",185,MUTED);
         }
     }
     static void sampleHud(Surface g,Settings draft,int y,float cap){
@@ -277,7 +278,7 @@
             try{
                 if(!clipboard&&java.nio.file.Files.size(preset())>8192)throw new IllegalArgumentException();
                 panel.edit=panel.edit.applyStyle(clipboard?@paste@:java.nio.file.Files.readString(preset()));
-                status="Style applied to preview";
+                status=panel.persist()?"Style applied":"Could not save style";
             }catch(Exception ex){status="Missing or invalid TrailStripe style";}
             init();
         }
@@ -293,15 +294,15 @@
             });
             btn(third-18,102,18,19,">","Next preset",()->chooseSlot(slot+1));
             btn(third+4,102,third,19,confirm?"Replace":"Save style","Save the preview to the selected slot.",this::saveSlot);
-            var reset=btn(2*third+8,102,third,19,"Load style",saved?"Apply this slot to your preview.":"This slot is empty.",()->load(false));
+            var reset=btn(2*third+8,102,third,19,"Load style",saved?"Apply this slot immediately.":"This slot is empty.",()->load(false));
             reset.active=saved;
             btn(0,126,half,19,"Export to clipboard","Copy visual settings only.",()->{
                 String text=panel.edit.style();@copy@;confirm=false;status="Style copied";init();
             });
             btn(half+4,126,half,19,"Import clipboard","Load a copied TrailStripe style.",()->load(true));
-            btn(0,150,block,19,"Dev’s Preset","Preview the developer's HUD Studio settings. Your saved slots stay unchanged.",()->{
+            btn(0,150,block,19,"Dev’s Preset","Apply the developer's HUD Studio settings. Your saved slots stay unchanged.",()->{
                 confirm=false;
-                try{panel.edit=panel.edit.devPreset();status="Dev’s Preset loaded. Save & close to keep.";}
+                try{panel.edit=panel.edit.devPreset();status=panel.persist()?"Dev’s Preset applied":"Could not save preset";}
                 catch(IllegalArgumentException ex){status="Could not load Dev’s Preset";}
                 init();
             });
@@ -325,13 +326,18 @@
         Palette(Studio p,int role){super(p,null,"Colors");panel=p.panel;draft=panel.edit.copy();index=role;}
         Settings.Opt field(){return Settings.COLORS[index];}
         int color(){return draft.rgb(field().key(),index);}
-        void refresh(){hex=null;error="";init();}
+        void refresh(){hex=null;init();}
+        boolean saveColor(){
+            panel.edit=draft;
+            error=panel.persist()?"":"Could not save color";
+            return error.isEmpty();
+        }
         boolean acceptHex(){
             String v=hex.getValue().strip();
             if(v.equalsIgnoreCase(originalHex))return true;
             if(!v.matches("#?[0-9a-fA-F]{6}")){error="Enter six HEX digits";return false;}
             draft.set(field().key(),"#"+v.replace("#","").toUpperCase(Locale.ROOT));
-            return true;
+            return saveColor();
         }
         void switchRole(int role){
             if(!acceptHex())return;
@@ -339,7 +345,7 @@
         }
         void applyColors(){
             if(!acceptHex())return;
-            panel.edit=draft;onClose();
+            onClose();
         }
         @Override boolean submitField(){
             if(!hex.isFocused())return false;
@@ -360,21 +366,21 @@
             });
             btn(block-60,21,18,19,">","Next color role",()->switchRole((index+1)%6));
             if(draft.changed(opt))@gold@
-            var reset=btn(block-40,21,40,19,"Reset","Restore the theme color.",()->{draft.reset(opt);refresh();});
+            var reset=btn(block-40,21,40,19,"Reset","Restore the theme color.",()->{draft.reset(opt);saveColor();refresh();});
             reset.active=draft.changed(opt);
             var test=draft.copy();
             for(int i=0;i<swatches.length;i++){
                 String name=Settings.SWATCHES[i];
                 test.set(opt.key(),name);swatches[i]=test.rgb(opt.key(),index);
-                btn(i%4*(block/4),58+(i/4)*24,block/4-2,18,name,"",()->{draft.set(opt.key(),name);refresh();});
+                btn(i%4*(block/4),58+(i/4)*24,block/4-2,18,name,"",()->{draft.set(opt.key(),name);saveColor();refresh();});
             }
             String entered=hex==null?null:hex.getValue();
             originalHex=String.format("#%06X",color()&0xffffff);
             hex=new EditBox(mc.font,left+2,top+150,block-84,18,Component.literal("HEX"));
             hex.setMaxLength(7);hex.setValue(entered==null?originalHex:entered);addRenderableWidget(hex);
             int half=(block-4)/2;
-            btn(0,206,half,19,"Cancel","Discard color changes.",this::onClose);
-            btn(half+4,206,half,19,"Apply","Keep colors in the Studio preview.",this::applyColors);
+            btn(0,206,half,19,"Back","Discard unfinished HEX input.",this::onClose);
+            btn(half+4,206,half,19,"Apply HEX","Validate and save the typed color.",this::applyColors);
         }
         @Override void drawPanel(Surface g){
             heading(g,"HUD COLORS");
@@ -408,10 +414,14 @@
         }
         boolean slider(int i){return !groups()&&(appearance?i==2:i<2);}
         int rowY(int i){return groups()?18+i*21:18+i*21+11*(appearance?(i>2?1:0):Math.min(2,i));}
-        void applyDraft(){
+        void saveAdjustment(){
             if(previous instanceof CanvasEditor owner)owner.draft=draft;
-            else panel.edit=draft;
-            onClose();
+            panel.edit=draft;
+            error=panel.persist()?"":"Could not save adjustment";
+        }
+        @Override public void onClose(){
+            if(drag>=0)saveAdjustment();
+            super.onClose();
         }
         float scale(){return draft.n("scale")/100f;}
         Dial.Frame frame(){return Dial.frame(draft,(int)(this.WIDTH/scale()),(int)(this.HEIGHT/scale()));}
@@ -421,7 +431,7 @@
             if(position){
                 top=frame().top()*scale()<30?this.HEIGHT-25:4;
                 btn(0,0,66,19,"Reset","Center at the top.",()->{
-                    for(int i=2;i<options.length;i++)draft.reset(options[i]);init();
+                    for(int i=2;i<options.length;i++)draft.reset(options[i]);saveAdjustment();init();
                 });
                 int start=(block-288)/2+66;
                 String[] arrows={"←","↑","↓","→"};
@@ -440,24 +450,21 @@
                             if(margin<0){draft.set("anchor","Top");margin=y;}
                             draft.set("margin",Integer.toString(margin));
                         }
-                        init();
+                        saveAdjustment();init();
                     });
                 }
-                btn(block-138,0,66,19,"Cancel","Discard this move.",this::onClose);
-                btn(block-68,0,68,19,"Apply","Return to Position & size.",this::applyDraft);
+                btn(block-68,0,68,19,"Done","Return to Position & size.",this::onClose);
             }else{
                 for(int i=0;i<options.length;i++){
                     var opt=options[i];
                     settingRow(this,this::btn,draft,opt,0,rowY(i),block,18,i==found,choice->{
-                        draft.set(opt.key(),choice);init();
+                        draft.set(opt.key(),choice);saveAdjustment();init();
                     });
                 }
                 if(!appearance&&!groups())btn(0,175,block,19,"Move HUD","Drag the full-size preview.",()->{
                     var mc=Minecraft.getInstance();@show@(new CanvasEditor(this));
                 });
-                int half=(block-4)/2;
-                btn(0,206,half,19,"Cancel","Discard these adjustments.",this::onClose);
-                btn(half+4,206,half,19,"Apply","Return to Studio. Save & close keeps edits.",this::applyDraft);
+                back("Back to Studio");
             }
         }
         @dragEvents@

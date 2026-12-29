@@ -2,6 +2,9 @@
 
 ## 1.17.1
 
+- Save settings and keybinds immediately. HUD drags and sliders save on release. Icon drawings and waypoint drafts still have explicit saves.
+- Aim Toggle focus at a player on the compass even when looking above or below them. Direct player hits take priority.
+
 - Keep Keybinds the same width as the other settings tabs. All 11 shortcuts stay on one screen.
 
 ## 1.17.0
