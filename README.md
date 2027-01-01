@@ -2,7 +2,7 @@
 
 TrailStripe supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
-[Download the latest release · 1.17.2](https://github.com/Halloplayer/TrailStripe/releases/latest) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Test guide](TESTING.md) · [Report an issue](https://github.com/Halloplayer/TrailStripe/issues/new)
+[Download the latest release · 1.17.3](https://github.com/Halloplayer/TrailStripe/releases/latest) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Test guide](TESTING.md) · [Report an issue](https://github.com/Halloplayer/TrailStripe/issues/new)
 
 ![A focused village on the compass](docs/focus.png)
 
@@ -272,7 +272,7 @@ Existing Wayfinder HUD profiles keep using config/wayfinder-hud.json and config/
 
 ## Downloads and automated builds
 
-Download the 1.17.2 Fabric JAR from the [latest release](https://github.com/Halloplayer/TrailStripe/releases/latest). The source ZIP is for development. SHA256SUMS.txt lists checksums for both downloads and the release notes.
+Download the 1.17.3 Fabric JAR from the [latest release](https://github.com/Halloplayer/TrailStripe/releases/latest). The source ZIP is for development. SHA256SUMS.txt lists checksums for both downloads and the release notes.
 
 [Build and release](https://github.com/Halloplayer/TrailStripe/actions/workflows/build.yml) runs on pushes to main, pull requests to main and manual runs. Successful runs keep a downloadable TrailStripe artifact for 14 days.
 
