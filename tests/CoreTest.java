@@ -266,7 +266,7 @@ public class CoreTest implements Dial.Canvas {
         var controls=new HashSet<String>();
         for(var sections:List.of(Settings.OPT,Settings.STUDIO,new Settings.Opt[][]{Settings.DISCOVERY,Settings.GUIDE,Settings.SOCIAL}))
             for(var section:sections)for(var opt:section)assert controls.add(opt.key()):opt.key();
-        assert controls.size()==128&&!controls.contains("pingRange");
+        assert controls.size()==129&&!controls.contains("pingRange");
         assert controls.equals(Settings.FIELDS.keySet());
         var tabs=new Settings();
         tabs.set("discover","On");tabs.set("beds","Ignore");tabs.set("beacon","Off");
@@ -765,7 +765,10 @@ public class CoreTest implements Dial.Canvas {
         sites.visit(rules,siteBook,"minecraft:ancient_city",0,-40,0);
         assert sites.pending.isEmpty();
         rules.set("discover","On");
-        assert Settings.SITES.size()==21;
+        assert Settings.SITES.size()==22;
+        String vanilla=System.getProperty("trailstripe.structures","");
+        if(!vanilla.isEmpty())for(String id:vanilla.split(","))assert Settings.knownSite("minecraft:"+id):id;
+        assert !Settings.knownSite("custom:trail_ruins");
         int siteX=0;
         for(var site:Settings.SITES){
             siteX+=200;
@@ -782,7 +785,7 @@ public class CoreTest implements Dial.Canvas {
             rules.set(site.key(),"Auto-save");
             sites.visit(rules,siteBook,"minecraft:"+site.ids()[0],siteX,80,40);
         }
-        assert sites.flush(siteBook)==21&&siteBook.all().size()==21;
+        assert sites.flush(siteBook)==Settings.SITES.size()&&siteBook.all().size()==Settings.SITES.size();
         rules.set("villages","Suggest");
         rules.set("explore","Off");
         sites.visit(rules,siteBook,"minecraft:village_plains",11,72,22);

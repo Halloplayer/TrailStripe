@@ -12,6 +12,7 @@ public final class Relay {
         relay=true;
         registerPackets();
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.@event@.register(world->{
+            discoverGuests(world);
             relayPings(world,null);
             broadcast(world,null);
         });
@@ -62,7 +63,75 @@ public final class Relay {
             }
         }
     }
+    record Visit(String id,int bx,int by,int bz){}
+    static List<Visit> enteredStructures(@serverWorld@ world,@blockPos@ feet,int cx,int cz){
+        var results=new ArrayList<Visit>();
+        var chunks=@chunks@;
+        var chunk=chunks.@loaded@(cx,cz);
+        if(chunk==null)return results;
+        for(var ref:chunk.@refs@().entrySet()){
+            for(long packed:ref.getValue()){
+                var origin=chunks.@loaded@((int)packed,(int)(packed>>32));
+                if(origin==null)continue;
+                var start=origin.@startFor@(ref.getKey());
+                if(start==null||!(@validStart@))continue;
+                var bounds=start.@box@();
+                if(!bounds.@inside@(feet))continue;
+                // The overall box spans gaps between buildings and tunnels.
+                boolean entered=false;
+                for(var piece:start.@pieces@()){
+                    if(piece.@pieceBox@().@inside@(feet)){entered=true;break;}
+                }
+                if(!entered)continue;
+                var id=@structureId@;
+                var pos=bounds.@center@();
+                if(id!=null&&Settings.knownSite(id.toString()))results.add(new Visit(id.toString(),@xyz@));
+            }
+        }
+        return results;
+    }
+    // A guest can only enable checks at their own server-authoritative position.
+    record Explore(boolean enabled) implements @payload@ {
+        static final @channel@<Explore> ID=new @channel@<>(@identifier@("trailstripe","explore_v1"));
+        public @channel@<Explore> @packetType@(){return ID;}
+    }
+    record Entered(String id,PlayerSync.Target center) implements @payload@ {
+        static final @channel@<Entered> ID=new @channel@<>(@identifier@("trailstripe","entered_v1"));
+        public @channel@<Entered> @packetType@(){return ID;}
+    }
+    private static final Map<Object,List<Visit>> explorers=new WeakHashMap<>();
+    static void discoverGuests(@serverWorld@ world){
+        if(explorers.isEmpty())return;
+        int tick=@serverTicks@;
+        for(var me:world.players()){
+            var previous=explorers.get(me);
+            if(previous==null||me.isSpectator()||!me.isAlive()||Math.floorMod(tick+me.getUUID().hashCode(),5)!=0)continue;
+            if(!ServerPlayNetworking.canSend(me,Entered.ID))continue;
+            var here=enteredStructures(world,@feet@,(int)Math.floor(me.getX())>>4,(int)Math.floor(me.getZ())>>4);
+            for(var site:here){
+                if(previous.contains(site)&&Math.floorMod(tick+me.getUUID().hashCode(),100)!=0)continue;
+                var center=new PlayerSync.Target(@serverDimension@,site.bx(),site.by(),site.bz());
+                ServerPlayNetworking.send(me,new Entered(site.id(),center));
+            }
+            explorers.put(me,here);
+        }
+    }
+    static void registerExploration(){
+        PayloadTypeRegistry.@c2s@().register(Explore.ID,new @codec@<io.netty.buffer.ByteBuf,Explore>(){
+            public Explore decode(io.netty.buffer.ByteBuf b){return new Explore(b.readBoolean());}
+            public void encode(io.netty.buffer.ByteBuf b,Explore p){b.writeBoolean(p.enabled());}
+        });
+        PayloadTypeRegistry.@s2c@().register(Entered.ID,new @codec@<io.netty.buffer.ByteBuf,Entered>(){
+            public Entered decode(io.netty.buffer.ByteBuf b){return new Entered(PlayerSync.get(b,128),PlayerSync.Target.read(b));}
+            public void encode(io.netty.buffer.ByteBuf b,Entered p){PlayerSync.put(b,p.id(),128);p.center().write(b);}
+        });
+        ServerPlayNetworking.registerGlobalReceiver(Explore.ID,(packet,ctx)->{
+            if(packet.enabled())explorers.putIfAbsent(ctx.player(),List.of());
+            else explorers.remove(ctx.player());
+        });
+    }
     static void registerPackets(){
+        registerExploration();
         var pingCodec=new @codec@<io.netty.buffer.ByteBuf,PingPacket>(){
             public PingPacket decode(io.netty.buffer.ByteBuf b){return new PingPacket(PlayerSync.Target.read(b));}
             public void encode(io.netty.buffer.ByteBuf b,PingPacket packet){packet.target().write(b);}

@@ -46,6 +46,13 @@ public final class Settings {
         new Site("desertTemples","Desert Temple",2,0xffcf70,"desert_pyramid","desert_temple"),
         new Site("jungleTemples","Jungle Temple",8,0x88df96,"jungle_pyramid","jungle_temple"),
         new Site("huts","Swamp Hut",8,0x88df96,"swamp_hut"),
+        new Site("camps","Abandoned Camp",12,0xe8c783,
+            "abandoned_camp_bamboo_jungle","abandoned_camp_birch_forest","abandoned_camp_cherry_grove",
+            "abandoned_camp_dappled_forest","abandoned_camp_flower_forest","abandoned_camp_forest",
+            "abandoned_camp_meadow","abandoned_camp_old_growth_birch_forest","abandoned_camp_old_growth_pine_taiga",
+            "abandoned_camp_old_growth_spruce_taiga","abandoned_camp_pale_garden","abandoned_camp_savanna",
+            "abandoned_camp_snowy_taiga","abandoned_camp_sparse_jungle","abandoned_camp_swamp",
+            "abandoned_camp_taiga","abandoned_camp_windswept_forest","abandoned_camp_wooded_badlands"),
         new Site("trailRuins","Trail Ruins",3,0xe89c70,"trail_ruins"),
         new Site("chambers","Trial Chambers",4,0x65e8ce,"trial_chambers"),
         new Site("cities","Ancient City",7,0x65e8ce,"ancient_city"),
@@ -62,6 +69,7 @@ public final class Settings {
         new Site("endCities","End City",4,0xc088ff,"end_city")
     );
     static final Map<String,Site> BY_ID=new HashMap<>();
+    public static boolean knownSite(String id){return BY_ID.containsKey(id);}
     static Opt rule(String key,String name,String hint){
         return o(key,name,hint+" Suggest queues for review. Auto-save adds to Discovered.","Suggest|Auto-save|Ignore");
     }
@@ -73,14 +81,14 @@ public final class Settings {
             rule("beds","Beds","Sleep in a bed or set your spawn there."),
             rule("portals","Portals","Enter or aim at a Nether or End portal."),
             rule("stones","Lodestones","Aim at a lodestone."),
-            on("explore","Visited structures","Enter a generated structure piece in a local world. Empty gaps between rooms do not count."),
+            on("explore","Visited structures","Enter a generated structure piece. Guests need a 1.17.3+ host or server. Player sharing is independent."),
             // The old mapDiscovery flag defaulted to On and was written even when untouched.
             o("mapSuggestions","Map destinations","Allow maps to suggest or auto-save places before you visit. Compass markers are independent.","Off|On"),
             rule("bells","Bells","Aim at a bell to mark a meeting point, including on servers."),
             rule("spawners","Spawners","Aim at a monster or trial spawner.")
         ));
         for(var site:SITES){
-            rules.add(rule(site.key(),site.name(),"Discover this structure in local worlds or from a supported map marker."));
+            rules.add(rule(site.key(),site.name(),"Discover this structure on entry or from a supported map marker."));
             for(String id:site.ids())BY_ID.put("minecraft:"+id,site);
         }
         DISCOVERY=rules.toArray(Opt[]::new);

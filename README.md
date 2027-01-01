@@ -108,16 +108,18 @@ Press **Y → Review → Discovery settings**. Discovery starts off. Turn it on 
 
 Beds are suggested or saved only after you sleep in one or Minecraft confirms that using it set your spawn. Servers that suppress the standard spawn confirmation may require sleeping. Aim at a bell, lodestone, portal or spawner to mark it. A bell gets its own waypoint because players can place one anywhere.
 
-**Visited structures** works in singleplayer and for the player hosting a LAN world. Every ten ticks during play, TrailStripe checks whether your feet are inside an individual generated piece, such as a room or path. It marks the structure center only after entry. Both your chunk and the structure’s starting chunk must already be loaded. A center can be underground or inside a wall. Use it as a navigation reference.
+**Visited structures** works in singleplayer, hosted worlds and on dedicated servers. For guests, both the guest and the host or server need TrailStripe 1.17.3 or later. Set **Discovery** and **Visited structures** to On and choose **Suggest** or **Auto-save** for the structure. Each guest opts in independently. The server checks its own record of that player's position and sends the structure type and center only to the visitor. No player tracking, chat messages or sharing permissions are needed.
+
+Your feet must enter a generated piece such as a room or path. Walking above buried ruins or through a gap between pieces does not count. Both your chunk and the structure's starting chunk must already be loaded. A center can be underground or inside a wall. Use it as a navigation reference.
 
 | Area | Individual rules |
 | --- | --- |
-| Overworld | Village, Pillager Outpost, Woodland Mansion, Igloo, Desert Temple, Jungle Temple, Swamp Hut, Trail Ruins, Ruined Portal |
+| Overworld | Village, Pillager Outpost, Woodland Mansion, Igloo, Desert Temple, Jungle Temple, Swamp Hut, Trail Ruins, Ruined Portal, Abandoned Camp (26.3+) |
 | Underground | Trial Chambers, Ancient City, Mineshaft, Stronghold |
 | Coast and ocean | Ocean Monument, Shipwreck, Ocean Ruins, Buried Treasure |
 | Nether and End | Nether Fortress, Bastion Remnant, Nether Fossil, End City |
 
-**Map destinations** starts off, including on upgrade. Turn it on to allow suggestions and automatic saves from maps before visiting. Ordinary map icons on the compass are independent. This option also works on remote servers, where TrailStripe cannot check structure boundaries. It uses markers from your configured map source, including village, mansion, monument, trial chamber, jungle temple, swamp hut and red X treasure markers. Map and visit detections share the rule for that structure type. Check the map in its home dimension.
+**Map destinations** starts off, including on upgrade. Turn it on to allow suggestions and automatic saves from maps before visiting. Ordinary map icons on the compass are independent. This option also works on servers without TrailStripe. It uses markers from your configured map source, including village, mansion, monument, trial chamber, jungle temple, swamp hut and red X treasure markers. Map and visit detections share the rule for that structure type. Check the map in its home dimension.
 
 **Travel ETA** is on by default under J → Waypoints. Focus a waypoint or player with Y. The label shows estimated time from recent closing speed when it fits. The estimate clears when you stop or move away and resets after a large jump, a target change or a dimension change. It cannot predict detours.
 

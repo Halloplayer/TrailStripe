@@ -8,6 +8,16 @@
     }
     static void registerMarkers(){
         Relay.registerPackets();
+        ClientPlayNetworking.registerGlobalReceiver(Entered.ID,(packet,ctx)->{
+            var mc=ctx.client();
+            var pos=packet.center();
+            if(mc.level==null||mc.level!=waypointLevel||mc.player==null||mc.getSingleplayerServer()!=null||
+               !config.on("discover")||!config.on("explore")||mc.player.isSpectator()||!pos.valid()||
+               !pos.dimension().equals(@dimension@)||!Settings.knownSite(packet.id())||
+               Math.abs(mc.player.getX()-pos.bx())>256||Math.abs(mc.player.getZ()-pos.bz())>256)return;
+            var site=new Visit(packet.id(),pos.bx(),pos.by(),pos.bz());
+            if(arrivals.size()<64&&!arrivals.contains(site))arrivals.addLast(site);
+        });
         ClientPlayNetworking.registerGlobalReceiver(SharePacket.ID,(packet,ctx)->{
             var mc=ctx.client();
             if(mc.level==null||mc.level!=joinedLevel||mc.level!=waypointLevel||book==null||shares==null)return;
@@ -57,16 +67,22 @@
         var me=mc.player;
         if(me!=null&&(config.is("pingSound","All")||incoming&&config.is("pingSound","Received")))@sound@;
     }
+    static boolean exploring;
     static void syncMarkers(Minecraft mc){
         boolean local=mc.getSingleplayerServer()!=null;
         if(local)hostRule=config.audience();
         relay=local&&config.on("sharePlayers");
         if(mc.level!=joinedLevel||mc.getConnection()!=joinedConnection||mc.player!=joinedPlayer){
             joinedPlayer=mc.player;joinedConnection=mc.getConnection();sentRule=null;
-            joinedLevel=mc.level;registered=null;received=null;participating=false;retry=0;
+            joinedLevel=mc.level;registered=null;exploring=false;received=null;participating=false;retry=0;
         }
         if(mc.level==null||mc.player==null||mc.getConnection()==null)return;
         if(!local){
+            boolean check=config.on("discover")&&config.on("explore");
+            if(check!=exploring&&ClientPlayNetworking.canSend(Explore.ID)){
+                ClientPlayNetworking.send(new Explore(check));
+                exploring=check;
+            }
             boolean modern=ClientPlayNetworking.canSend(AudiencePacket.ID);
             boolean want=config.on("sharePlayers")&&(modern||config.is("audience","Everyone"));
             var next=config.audience();

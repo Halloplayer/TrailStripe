@@ -15,6 +15,7 @@ jar = root / f"trailstripe-{version}-fabric.jar"
 # All settings tabs must use the shared panel width, including Keybinds.
 panel = (root / "src/Client.java.in").read_text(encoding="utf-8").split("var layout=UiLayout.panel(sw,sh,rows);", 1)[1]
 assert panel.lstrip().startswith("block=layout.width();"), "Settings width varies by tab"
+structures = set()
 with zipfile.ZipFile(jar) as archive:
     assert json.loads(archive.read("dev-preset.json"))["version"] == version, "Review Dev's Preset for this release"
     assert archive.read("LICENSE") == (root / "LICENSE").read_bytes()
@@ -26,6 +27,13 @@ with zipfile.ZipFile(jar) as archive:
     for game in meta["depends"]["minecraft"]:
         name = "wayfinder/v" + game.replace(".", "_") + "/Client.class"
         assert int.from_bytes(archive.read(name)[6:8], "big") == 65, name
+        with zipfile.ZipFile(cache / game / "client.jar") as vanilla:
+            ids = {Path(n).stem for n in vanilla.namelist()
+                   if n.startswith("data/minecraft/worldgen/structure/") and n.endswith(".json")}
+            assert ids, game
+            structures.update(ids)
+        assert b"explore_v1" in archive.read(name.replace("/Client.", "/Relay$Explore."))
+        assert b"entered_v1" in archive.read(name.replace("/Client.", "/Relay$Entered."))
         # Player list UI strings must survive the intermediary mapping pass.
         players = archive.read(name.replace("/Client.", "/Client$PlayersView."))
         assert b"No other players listed" in players and b"No other method_" not in players
@@ -40,7 +48,7 @@ with zipfile.ZipFile(jar) as archive:
         if locale == "en_us":
             expected = keys
         assert keys == expected and all(data[k].strip() for k in keys)
-        assert sum(k.startswith("trailstripe.option.") for k in keys) == 128
+        assert sum(k.startswith("trailstripe.option.") for k in keys) == 129
         assert "trailstripe.option.pingrange" not in keys
         assert sum(k.startswith("key.wayfinder.") for k in keys) == 11
     print("JAR resources, locales and adapters verified", flush=True)
@@ -51,4 +59,4 @@ with tempfile.TemporaryDirectory() as test:
     cp = os.pathsep.join(map(str, (jar, gson, test, *netty)))
     subprocess.run(["javac", "-proc:none", "-encoding", "UTF-8", "-cp", cp, "-d", test,
                     root / "tests/CoreTest.java"], check=True)
-    subprocess.run(["java", "-ea", "-cp", cp, "wayfinder.CoreTest", *([os.environ["TRAILSTRIPE_DEV_PROFILE"]] if "TRAILSTRIPE_DEV_PROFILE" in os.environ else [])], cwd=test, check=True)
+    subprocess.run(["java", "-ea", "-Dtrailstripe.structures=" + ",".join(sorted(structures)), "-cp", cp, "wayfinder.CoreTest", *([os.environ["TRAILSTRIPE_DEV_PROFILE"]] if "TRAILSTRIPE_DEV_PROFILE" in os.environ else [])], cwd=test, check=True)

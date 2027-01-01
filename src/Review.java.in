@@ -187,7 +187,12 @@
                 int thumb=106*ROWS/Settings.DISCOVERY.length;
                 g.rect(left+block-10,top+53,4,106,0xbb101722);
                 g.rect(left+block-10,top+53+firstRule*(106-thumb)/(Settings.DISCOVERY.length-ROWS),4,thumb,GOLD);
-                if(error.isEmpty())middle(g,"Changes save immediately to this profile",190,0xffeeeeee);
+                if(error.isEmpty()){
+                    var mc=Minecraft.getInstance();
+                    boolean unsupported=rules().on("discover")&&rules().on("explore")&&mc.level!=null&&
+                        mc.getSingleplayerServer()==null&&mc.getConnection()!=null&&!ClientPlayNetworking.canSend(Explore.ID);
+                    middle(g,unsupported?"Structure visits need a 1.17.3+ host or server":"Changes save immediately to this profile",190,unsupported?GOLD:0xffeeeeee);
+                }
                 return;
             }
             middle(g,files?"Paste a local .txt, .json or folder path":count()>0&&queue.get(cursor).shared()!=null?"Shared by "+queue.get(cursor).shared().sender():"Waypoint inbox",25,0xffffcd61);

@@ -2,6 +2,9 @@
 
 ## 1.17.3
 
+- Detect structure visits for guests on updated hosts and dedicated servers. Only the visitor gets the result. Player sharing can stay off. Discovery settings explain when a remote server lacks support.
+- Added Abandoned Camp discovery for all 18 variants on Minecraft 26.3 and later.
+
 - Choose Everyone, Friends or an individual player from Send waypoint. Search usernames and nicknames. Your saved sharing limit still applies. Private selection needs a 1.17.3+ host or server.
 - Check **Never suggest this location again** before dismissing a discovery to keep it out of future suggestions and automatic saves in that world and dimension.
 

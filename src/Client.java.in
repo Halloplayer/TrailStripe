@@ -58,6 +58,7 @@ public final class Client implements Wayfinder.Bridge {
     }
     static void registerEvents(){
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.@event@.register(world->{
+            discoverGuests(world);
             var active=host;
             if(active==null||active.server()!=@worldServer@)return;
             relayPings(world,active.self());
@@ -171,11 +172,18 @@ public final class Client implements Wayfinder.Bridge {
         playerGoal=null;playerId="";remoteHint="";books.clear();shares=null;inboxes.clear();pendingLinks.clear();links.clear();
     }
     static Journey.Discoveries finds=new Journey.Discoveries();
-    record Visit(String id,int bx,int by,int bz){}
+    static final Deque<Visit> arrivals=new ArrayDeque<>();
     static java.util.concurrent.CompletableFuture<List<Visit>> visits;
     static void visitStructures(Minecraft mc){
         var server=mc.getSingleplayerServer();
-        if(server==null||!config.on("explore")){visits=null;return;}
+        if(!config.on("explore")){visits=null;arrivals.clear();return;}
+        if(server==null){
+            while(!arrivals.isEmpty()){
+                var site=arrivals.removeFirst();
+                finds.visit(config,book,site.id(),site.bx(),site.by(),site.bz());
+            }
+            return;
+        }
         if(visits!=null){
             if(!visits.isDone())return;
             var done=visits;
@@ -190,32 +198,9 @@ public final class Client implements Wayfinder.Bridge {
         var dim=@localDim@;
         int cx=(int)Math.floor(me.getX())>>4,cz=(int)Math.floor(me.getZ())>>4;
         visits=java.util.concurrent.CompletableFuture.supplyAsync(()->{
-            var results=new ArrayList<Visit>();
             var world=@localWorld@;
-            if(world==null)return results;
-            var chunks=@chunks@;
-            var chunk=chunks.@loaded@(cx,cz);
-            if(chunk==null)return results;
-            for(var ref:chunk.@refs@().entrySet()){
-                for(long packed:ref.getValue()){
-                    var origin=chunks.@loaded@((int)packed,(int)(packed>>32));
-                    if(origin==null)continue;
-                    var start=origin.@startFor@(ref.getKey());
-                    if(start==null||!(@validStart@))continue;
-                    var bounds=start.@box@();
-                    if(!bounds.@inside@(feet))continue;
-                    // The overall box spans gaps between buildings and tunnels.
-                    boolean entered=false;
-                    for(var piece:start.@pieces@()){
-                        if(piece.@pieceBox@().@inside@(feet)){entered=true;break;}
-                    }
-                    if(!entered)continue;
-                    var id=@structureId@;
-                    var pos=bounds.@center@();
-                    if(id!=null)results.add(new Visit(id.toString(),@xyz@));
-                }
-            }
-            return results;
+            if(world==null)return List.<Visit>of();
+            return enteredStructures(world,feet,cx,cz);
         },server);
     }
     static int probe;
@@ -225,7 +210,7 @@ public final class Client implements Wayfinder.Bridge {
         var target=currentTarget();
         route.sample(config.on("eta")&&config.on("enabled")?target:null,config.focusName(),
             me.getX(),me.getY(),me.getZ(),System.nanoTime());
-        if(config.is("discover","Off")||me.isSpectator()){visits=null;return;}
+        if(config.is("discover","Off")||me.isSpectator()){visits=null;arrivals.clear();return;}
         if(!config.is("beds","Ignore")){
             var pos=@sleepPos@.orElse(null);
             if(pos!=null)finds.slept(@xyz@);
@@ -285,7 +270,7 @@ public final class Client implements Wayfinder.Bridge {
     private static String notice="",prompt="",sharePrompt="",shortSharePrompt="";
     private static void notifyUser(String message){notice=message;noticeTicks=60;}
     static void updateBook(Minecraft mc){
-        if(mc.level!=waypointLevel||mc.player==null)visits=null;
+        if(mc.level!=waypointLevel||mc.player==null){visits=null;arrivals.clear();}
         if(mc.level==null||mc.player==null){if(worldScope!=null){selectProfile(null);guide=new Guide();resetSession();finds=new Journey.Discoveries();route=new Journey();}pings.clear();waypointLevel=null;book=null;projection=null;wasDead=false;noticeTicks=0;return;}
         if(waypointLevel==mc.level)return;
         pings.clear();book=null;

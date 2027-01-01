@@ -2,6 +2,9 @@
 
 ## 1.17.3
 
+- For every supported game JAR, verify that each vanilla worldgen structure ID maps to a discovery rule. Check Suggest, Ignore and Auto-save for all rules.
+- With two 1.21.4 clients and player sharing disabled, enable discovery on the guest only. Visit the surface above a generated Trail Ruin, then enter a buried piece. Only the guest should receive the suggestion after entry. Recheck a Trial Chambers gap and room as host. Older hosts should show the compatibility hint in Discovery settings.
+
 - In a hosted world with a friend and a non-friend, test each Send waypoint option, nickname search, and actual inbox contents. Check an older recipient, a restricted audience and a relay without the targeting channel. Never broadcast a private request through an older relay.
 - Verify the native Minecraft checkbox starts unchecked. Click its square to toggle it on and off, then check it for one discovery. Navigate to another and back, verify each state, then dismiss. Reopen the world and revisit. Verify the same type is suppressed nearby, while other types, dimensions and worlds are unaffected. Verify unchecked dismissal, saving and shared waypoint reviews do not create exclusions.
 
