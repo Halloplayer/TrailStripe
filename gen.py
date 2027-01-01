@@ -135,6 +135,12 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;''',
   drag=drag.replace('EVENT e,boolean twice','EVENT e').replace('EVENT e','double mx,double my,int mb').replace('e,twice','mx,my,mb').replace('(e,dx','(mx,my,mb,dx').replace('(e);','(mx,my,mb);').replace('e.x()','mx').replace('e.y()','my').replace('e.button()','mb')
  if i<8:
   drag=drag.replace('init()','method_25426()').replace('mouseClicked','method_25402').replace('mouseDragged','method_25403').replace('mouseReleased','method_25406').replace('EVENT','class_11909').replace('e.x()','e.comp_4798()').replace('e.y()','e.comp_4799()').replace('e.button()','e.method_74245()')
+ if i<8:
+  attr.update(checkbox='class_4286.method_54787',checkPos='method_54789',checkSelected='method_54794',
+              checkTip='method_54793',checkChange='method_54791',checkBuild='method_54788')
+ else:
+  attr.update(checkbox='net.minecraft.client.gui.components.Checkbox.builder',checkPos='pos',checkSelected='selected',
+              checkTip='tooltip',checkChange='onValueChange',checkBuild='build')
  attr.update(dragEvents=drag.replace('EVENT','net.minecraft.client.input.MouseButtonEvent'))
  if i<8:
   attr.update(passUse='class_1269.field_5811',spawnKey='msg.method_10851() instanceof class_2588 tr&&tr.method_11022().equals("block.minecraft.set_spawn")',sleepPos='me.method_18398()')

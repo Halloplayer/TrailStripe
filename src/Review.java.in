@@ -135,11 +135,13 @@
                 editing=queue.get(cursor);
                 if(editing.shared()==null){
                     var item=editing;
-                    btn(0,123,block,18,(never.contains(item)?"[x] ":"[ ] ")+"Never suggest this location again",
-                        "Only applies when you dismiss. Matches this type within "+config.n("near")+" blocks in this dimension.",()->{
-                            if(!never.add(item))never.remove(item);
-                            init();
-                        });
+                    var label=Component.literal("Never suggest this location again");
+                    var hint=Tooltip.create(Component.literal("Only applies when you dismiss. Matches this type within "+config.n("near")+" blocks in this dimension."));
+                    addRenderableWidget(@checkbox@(label,mc.font)
+                        .@checkPos@(left+1,top+123).@checkSelected@(never.contains(item))
+                        .@checkTip@(hint).@checkChange@((widget,checked)->{
+                            if(checked)never.add(item);else never.remove(item);
+                        }).@checkBuild@());
                 }
                 rename=new EditBox(mc.font,left+44,top+(editing.shared()==null?101:113),block-46,18,Component.literal("Waypoint name"));
                 rename.setMaxLength(32);rename.setValue(names.getOrDefault(editing,row.mark().name()));
