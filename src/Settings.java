@@ -228,6 +228,9 @@ public final class Settings {
         friends(String.join(", ",next));
     }
     public boolean friend(String name){return friends.contains(name.toLowerCase(Locale.ROOT));}
+    public PlayerSync.Audience waypointFriends(){
+        return new PlayerSync.Audience("Friends",friends);
+    }
     public PlayerSync.Audience audience(){
         return new PlayerSync.Audience(on("sharePlayers")?get("audience"):"Nobody",is("audience","Friends")&&on("sharePlayers")?friends:Set.of());
     }

@@ -30,6 +30,22 @@ public class CoreTest implements Dial.Canvas {
             assert audience.allows("Other",false)==mode.equals("Everyone");
             if(!mode.equals("Friends"))assert audience.names().isEmpty();
         }
+        s.set("audience","Everyone");
+        var one=new PlayerSync.Audience("Friends",Set.of("alex"));
+        for(var choice:List.of(one,s.waypointFriends(),s.audience())){
+            var buf=io.netty.buffer.Unpooled.buffer();
+            choice.write(buf);
+            var decoded=PlayerSync.Audience.read(buf);
+            assert s.audience().permitsShare(decoded,"Alex",false);
+            assert s.audience().permitsShare(decoded,"Steve",false)==(choice!=one);
+            assert s.audience().permitsShare(decoded,"Outsider",true)==choice.mode().equals("Everyone");
+            buf.release();
+        }
+        s.set("audience","Team");
+        assert !s.audience().permitsShare(one,"Alex",false);
+        assert s.audience().permitsShare(one,"Alex",true);
+        assert !s.audience().permitsShare(one,"Steve",true);
+        s.set("audience","Nobody");
         s.set("sharePlayers","Off");assert !s.audience().allows("Alex",true);
         s.follow("Alex");s.customize("alex","Buddy","#12AB34");
         s.set("range","16");s.set("playerLabel","Off");s.set("edge","Hide");
@@ -809,6 +825,19 @@ public class CoreTest implements Dial.Canvas {
         assert repeat.flush(known)==0;
         repeat.block(detect,known,"minecraft:nether_portal",102,90,99);
         assert repeat.pending.size()==1;
+        var rejected=repeat.pending.getFirst();
+        var exclusions=new Waypoints.Book(path,"exclusions","minecraft:overworld");
+        assert exclusions.ignoreDiscovery(rejected,5);
+        var reopened=new Waypoints.Book(path,"exclusions","minecraft:overworld");
+        assert reopened.all().isEmpty()&&reopened.ignoredDiscovery(rejected);
+        assert !new Waypoints.Book(path,"exclusions","minecraft:the_nether").ignoredDiscovery(rejected);
+        assert !new Waypoints.Book(path,"another","minecraft:overworld").ignoredDiscovery(rejected);
+        assert !reopened.ignoredDiscovery(rejected.rename("Bed"));
+        var fresh=new Journey.Discoveries();
+        fresh.block(detect,reopened,"minecraft:nether_portal",103,91,99);
+        assert fresh.pending.isEmpty();
+        fresh.block(detect,reopened,"minecraft:nether_portal",118,91,99);
+        assert fresh.pending.size()==1;
         repeat.suggest(10);
         known.change(-1,new Waypoints.Mark("Upper exit",102,90,99,123,5,true));
         repeat.prune(known,5);

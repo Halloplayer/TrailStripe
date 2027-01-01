@@ -1,5 +1,10 @@
 # Testing TrailStripe
 
+## 1.17.3
+
+- In a hosted world with a friend and a non-friend, test each Send waypoint option, nickname search, and actual inbox contents. Check an older recipient, a restricted audience and a relay without the targeting channel. Never broadcast a private request through an older relay.
+- Check the dismissal box for one discovery, navigate to another and back, then dismiss. Reopen the world and revisit. Verify the same type is suppressed nearby, while other types, dimensions and worlds are unaffected. Verify unchecked dismissal, saving and shared waypoint reviews do not create exclusions.
+
 ## 1.17.2
 
 - Stack two waypoints and a nicknamed player at the same bearing. Try Smart and Strip with rotating and north-locked compasses. Aim at each displayed icon and toggle twice. Check the underline, target identity, stable icon positions and detail order. Move away and verify direct player targeting still works.

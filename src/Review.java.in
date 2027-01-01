@@ -21,6 +21,7 @@
         EditBox input,rename;
         final Map<Suggestion,String> names=new IdentityHashMap<>();
         Suggestion editing;
+        final Set<Suggestion> never=Collections.newSetFromMap(new IdentityHashMap<>());
         void remember(){
             if(editing!=null&&rename!=null)names.put(editing,rename.getValue());
             editing=null;rename=null;
@@ -65,7 +66,12 @@
                     else destination().change(-1,mark.forReview(hide));
                 }catch(java.io.IOException ex){error="Cannot save waypoint or backup";return;}
             }
-            status=(save?(files?"Imported ":hide?"Saved and hidden ":"Saved "):files?"Skipped ":"Dismissed ")+row.mark().name();
+            if(!files&&!save&&never.contains(queue.get(cursor))){
+                if(!destination().ignoreDiscovery(row.mark(),config.n("near"))){
+                    error="Could not save exclusion. Nothing dismissed.";return;
+                }
+                status="Will no longer suggest "+row.mark().name()+" here";
+            }else status=(save?(files?"Imported ":hide?"Saved and hidden ":"Saved "):files?"Skipped ":"Dismissed ")+row.mark().name();
             if(files)cursor=(cursor+1)%count();else {
                 var item=queue.remove(cursor);
                 if(item.shared()==null)item.source().pending.remove(item.mark());
@@ -127,7 +133,15 @@
                 if(count()>1)btn(half+4,145,half,19,"Skip","",()->advance(false,false));
             }else{
                 editing=queue.get(cursor);
-                rename=new EditBox(mc.font,left+44,top+113,block-46,18,Component.literal("Waypoint name"));
+                if(editing.shared()==null){
+                    var item=editing;
+                    btn(0,123,block,18,(never.contains(item)?"[x] ":"[ ] ")+"Never suggest this location again",
+                        "Only applies when you dismiss. Matches this type within "+config.n("near")+" blocks in this dimension.",()->{
+                            if(!never.add(item))never.remove(item);
+                            init();
+                        });
+                }
+                rename=new EditBox(mc.font,left+44,top+(editing.shared()==null?101:113),block-46,18,Component.literal("Waypoint name"));
                 rename.setMaxLength(32);rename.setValue(names.getOrDefault(editing,row.mark().name()));
                 addRenderableWidget(rename);
                 int third=(block-8)/3;
@@ -190,9 +204,9 @@
                 case "minecraft:the_end"->"End";
                 default->row.dim();
             };
-            location(g,m,files?row.dim():"Dimension: "+label,files?62:44);
+            location(g,m,files?row.dim():"Dimension: "+label,files?62:queue.get(cursor).shared()==null?36:44);
             String hint=files?"Preview  /  "+preview.invalid()+" invalid":"";
-            if(!files)write(g,"Name",1,118,GOLD);
+            if(!files)write(g,"Name",1,queue.get(cursor).shared()==null?106:118,GOLD);
             else middle(g,!note.isEmpty()?note:hint,130,note.isEmpty()?MUTED:GOLD);
             middle(g,(cursor+1)+" / "+count(),173,0xffffffff);
         }

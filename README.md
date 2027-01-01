@@ -1,4 +1,4 @@
-# TrailStripe 1.17.2
+# TrailStripe 1.17.3
 
 TrailStripe supports the 15 stable Fabric versions from 1.21.4 through 26.4.1. Install the matching Fabric API for your game. Use Java 21 for Minecraft 1.21.x and Java 25 for 26.x. Mod Menu is optional.
 
@@ -199,7 +199,9 @@ The list adapts to your GUI scale. Scroll over the rows to change pages, or clic
 
 ![Managing waypoints in the Overworld](docs/manager.png)
 
-**Send a waypoint.** Use **Y → Share → Send waypoint**. This sends a single copy to eligible members of your **Share with** audience in your current dimension, without a chat message. You can send a location in a different vanilla dimension. The sender, recipients and host or dedicated relay need TrailStripe 1.15.0 or later. Enable **Share markers** on the sender and integrated host. For older versions, use **Copy** or the optional **Chat draft**.
+**Send a waypoint.** Open **Y → Share → Send waypoint**. Choose **Everyone**, **Friends** or **Send** beside one online player. Search by username or nickname. Each send stays within your saved **Share with** audience and reaches eligible recipients in your current dimension without using chat. The waypoint itself can be in another vanilla dimension. Enable **Share markers** on the sender and integrated host. Choosing recipients requires a 1.17.3+ sender and host or dedicated relay. Recipients can use 1.15.0 or later. Older compatible relays only offer your saved audience.
+
+**Dismiss a discovery permanently.** In Review, check **Never suggest this location again** and click **Dismiss**. TrailStripe remembers that discovery type in this world and dimension using the current **Merge within** distance. This also prevents automatic saves there. Leaving the box unchecked dismisses the current suggestion. Saving a waypoint never creates an exclusion.
 
 **Receive waypoints** defaults to On under **J → Waypoints**. Press **N** within eight seconds of a share or open **Y → Review** later. Check the sender, name, dimension, coordinates, color and icon, then choose **Save waypoint**, **Save & Hide** or **Dismiss**. Discovery can stay off. TrailStripe stores up to 64 pending shares per world or server across reconnects. A sender cannot change or revoke your saved copy.
 

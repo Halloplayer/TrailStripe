@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.17.3
+
+- Choose Everyone, Friends or an individual player from Send waypoint. Search usernames and nicknames. Your saved sharing limit still applies. Private selection needs a 1.17.3+ host or server.
+- Check **Never suggest this location again** before dismissing a discovery to keep it out of future suggestions and automatic saves in that world and dimension.
+
 ## 1.17.2
 
 - Toggle focus now targets the underlined icon in a group, including players with nicknames. Grouped icons and detail rows keep their order when focus changes.

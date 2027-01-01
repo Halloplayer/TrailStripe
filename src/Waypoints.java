@@ -442,10 +442,41 @@ public final class Waypoints {
             var list=new ArrayList<>(entries);
             if(list.removeIf(m->m.deathTime>0&&m.distance(x,y,z)<=radius))persist(list);
         }
+        private record Ignored(String type,int x,Integer y,int z,int radius){
+            boolean matches(Mark m){
+                return type.equals(m.name())&&Math.abs(x-m.x())<=radius&&Math.abs(z-m.z())<=radius
+                    &&(y==null||m.y()==null||Math.abs(y-m.y())<=radius);
+            }
+        }
+        private final Path ignoredFile;
+        private List<Ignored> ignored=List.of();
+        private boolean ignoredReadOnly;
+        public boolean ignoredDiscovery(Mark m){
+            for(var item:ignored)if(item.matches(m))return true;
+            return false;
+        }
+        public boolean ignoreDiscovery(Mark m,int radius){
+            if(ignoredReadOnly)return false;
+            if(ignoredDiscovery(m))return true;
+            var next=new ArrayList<>(ignored);
+            next.add(new Ignored(m.name(),m.x(),m.y(),m.z(),radius));
+            if(!Settings.write(ignoredFile,JSON.toJson(next)))return false;
+            ignored=List.copyOf(next);
+            return true;
+        }
         public Book(Path dir,String world,String dimension){
             this.dimension=dimension;
             UUID id=UUID.nameUUIDFromBytes((world+"\u0000"+dimension).getBytes(StandardCharsets.UTF_8));
             file=dir.resolve(id+".json");
+            ignoredFile=dir.resolve("ignored-discoveries").resolve(id+".json");
+            if(!Files.notExists(ignoredFile))try{
+                var list=List.copyOf(Arrays.asList(JSON.fromJson(Files.readString(ignoredFile),Ignored[].class)));
+                for(var item:list)if(item.type()==null||item.radius()<0||item.radius()>32)throw new IOException("Invalid exclusion");
+                ignored=list;
+            }catch(RuntimeException|IOException e){
+                ignoredReadOnly=true;
+                System.err.println("[TrailStripe] Could not load "+ignoredFile+": "+e);
+            }
             if(Files.notExists(file))return;
             try{
                 Mark[] loaded=JSON.fromJson(Files.readString(file),Mark[].class);

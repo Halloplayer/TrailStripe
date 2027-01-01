@@ -128,9 +128,28 @@ public final class Relay {
         public @channel@<SharePacket> @packetType@(){return ID;}
     }
     static final Set<Object> listeners=Collections.newSetFromMap(new WeakHashMap<>());
-    static final Map<Object,String> pending=new WeakHashMap<>();
+    // Only the request needs a new channel. Older clients receive the original packet.
+    record DirectedShare(PlayerSync.Audience recipients,String text) implements @payload@ {
+        static final @channel@<DirectedShare> ID=new @channel@<>(@identifier@("trailstripe","waypoint_targets_v1"));
+        public @channel@<DirectedShare> @packetType@(){return ID;}
+    }
+    static final Map<Object,DirectedShare> pending=new WeakHashMap<>();
     static final Map<Object,Long> lastSend=new WeakHashMap<>();
     static void registerShares(){
+        PayloadTypeRegistry.@c2s@().register(DirectedShare.ID,new @codec@<io.netty.buffer.ByteBuf,DirectedShare>(){
+            public DirectedShare decode(io.netty.buffer.ByteBuf b){
+                return new DirectedShare(PlayerSync.Audience.read(b),PlayerSync.get(b,1024));
+            }
+            public void encode(io.netty.buffer.ByteBuf b,DirectedShare p){
+                p.recipients().write(b);
+                PlayerSync.put(b,p.text(),1024);
+            }
+        });
+        ServerPlayNetworking.registerGlobalReceiver(DirectedShare.ID,(packet,ctx)->{
+            var sender=ctx.player();
+            if(!queue(sender,packet)&&ServerPlayNetworking.canSend(sender,SharePacket.ID))
+                ServerPlayNetworking.send(sender,new SharePacket("0",""));
+        });
         var codec=new @codec@<io.netty.buffer.ByteBuf,SharePacket>(){
             public SharePacket decode(io.netty.buffer.ByteBuf b){
                 return new SharePacket(PlayerSync.get(b,64),PlayerSync.get(b,1024));
@@ -149,21 +168,26 @@ public final class Relay {
                 else listeners.remove(sender);
                 return;
             }
-            long now=System.nanoTime();
-            Long last=lastSend.get(sender);
-            if(last!=null&&now-last<1_000_000_000L)return;
-            lastSend.put(sender,now);
-            if(relay)pending.put(sender,packet.text());
-            else if(ServerPlayNetworking.canSend(sender,SharePacket.ID))
+            if(!queue(sender,new DirectedShare(everyone,packet.text()))&&ServerPlayNetworking.canSend(sender,SharePacket.ID))
                 ServerPlayNetworking.send(sender,new SharePacket("0",""));
         });
+    }
+    static boolean queue(Object sender,DirectedShare share){
+        long now=System.nanoTime();
+        Long last=lastSend.get(sender);
+        if(last!=null&&now-last<1_000_000_000L)return true;
+        lastSend.put(sender,now);
+        if(!relay)return false;
+        pending.put(sender,share);
+        return true;
     }
     static void relayShares(@serverWorld@ world,UUID owner){
         if(!relay){pending.clear();return;}
         if(pending.isEmpty())return;
         for(var sender:world.players()){
-            String text=pending.remove(sender);
-            if(text==null)continue;
+            var request=pending.remove(sender);
+            if(request==null)continue;
+            String text=request.text();
             boolean host=Objects.equals(owner,sender.getUUID());
             int count=0;
             if((host||subscribed.contains(sender))&&!sender.isSpectator()&&!sender.isInvisible()&&sender.isAlive()
@@ -172,7 +196,7 @@ public final class Relay {
                 var audience=rule(sender,host);
                 for(var viewer:world.players()){
                     if(viewer==sender||viewer.isSpectator()||!listeners.contains(viewer))continue;
-                    if(!audience.allows(viewer.getName().getString(),viewer.isAlliedTo(sender)))continue;
+                    if(!audience.permitsShare(request.recipients(),viewer.getName().getString(),viewer.isAlliedTo(sender)))continue;
                     if(ServerPlayNetworking.canSend(viewer,SharePacket.ID)){
                         ServerPlayNetworking.send(viewer,packet);
                         count++;

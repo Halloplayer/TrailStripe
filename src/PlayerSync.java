@@ -21,6 +21,9 @@ public final class PlayerSync {
                 default->false;
             };
         }
+        public boolean permitsShare(Audience recipients,String viewer,boolean allied){
+            return allows(viewer,allied)&&recipients.allows(viewer,allied);
+        }
         public void write(ByteBuf buf){
             put(buf,mode,12);put(buf,mode.equals("Friends")?String.join(",",names):"",1024);
         }

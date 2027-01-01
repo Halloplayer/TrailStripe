@@ -421,6 +421,110 @@ public abstract static class WayScreen extends Screen {
         }
     }
     static long lastWaypointSend=System.nanoTime()-2_000_000_000L;
+    static final class Recipients extends WayScreen {
+        final Exchange exchange;
+        final String text;
+        final List<String> rows=new ArrayList<>();
+        NavigableMap<String,Object> online=detectedPlayers();
+        EditBox search;
+        int page,ticks;
+        String query="";
+        boolean directed;
+        static final int PAGE=5;
+        Recipients(Exchange exchange,String text){
+            super(exchange,exchange.store,"Send waypoint");
+            this.exchange=exchange;this.text=text;
+        }
+        void update(){
+            boolean changed=search!=null&&!query.equals(search.getValue());
+            if(changed)page=0;
+            if(++ticks>=20){
+                ticks=0;
+                var next=detectedPlayers();
+                if(!next.equals(online)){online=next;changed=true;}
+            }
+            if(changed)build(true);
+        }
+        @Override public void init(){build(false);}
+        void build(boolean reuse){
+            boolean refocus=reuse&&search!=null&&search.isFocused();
+            layout();
+            var mc=Minecraft.getInstance();
+            directed=available(mc)&&ClientPlayNetworking.canSend(DirectedShare.ID);
+            boolean onlyFriends=config.is("audience","Friends");
+            int half=(block-4)/2;
+            String all=onlyFriends?"Friends":config.is("audience","Team")?"Team":"Everyone";
+            boolean split=directed&&!onlyFriends;
+            btn(0,23,split?half:block,19,all,"Send to all eligible "+all.toLowerCase(Locale.ROOT)+" in your dimension.",()->send(null));
+            if(split){
+                var tabButton=btn(half+4,23,block-half-4,19,"Friends","Send to eligible friends in your dimension.",()->send(""));
+                tabButton.active=!config.friendNames().isEmpty();
+            }
+            if(directed){
+                if(search!=null)query=search.getValue();
+                if(!reuse){
+                    search=new EditBox(mc.font,left+1,top+48,block-2,17,Component.literal("Search players"));
+                    search.setHint(Component.literal("Search by username or nickname"));
+                    search.setMaxLength(48);search.setValue(query);
+                }
+                addRenderableWidget(search);
+                if(refocus)setInitialFocus(search);
+                rows.clear();
+                String term=query.strip().toLowerCase(Locale.ROOT);
+                for(String id:online.keySet()){
+                    if(onlyFriends&&!config.friend(id)||!id.matches("[A-Za-z0-9_]{1,16}"))continue;
+                    if((id+" "+config.alias(id)).toLowerCase(Locale.ROOT).contains(term))rows.add(id);
+                }
+                rows.sort(Comparator.comparingInt((String id)->config.friend(id)?0:1).thenComparing(String.CASE_INSENSITIVE_ORDER));
+                page=Math.clamp(page,0,pages()-1);
+                for(int i=0;i<PAGE&&page*PAGE+i<rows.size();i++){
+                    String id=rows.get(page*PAGE+i);
+                    btn(block-56,70+19*i,56,17,"Send","Send only to "+id+".",()->send(id));
+                }
+                if(page>0)btn(0,166,68,17,"Previous","",()->{page--;init();});
+                if(page+1<pages())btn(block-68,166,68,17,"Next","",()->{page++;init();});
+            }
+            back("Back");
+        }
+        int pages(){return Math.max(1,(rows.size()+PAGE-1)/PAGE);}
+        void send(String target){
+            var mc=Minecraft.getInstance();
+            if(!validStore()||!available(mc)||!store.all().contains(exchange.outgoing)){error="Location or relay unavailable.";return;}
+            if(System.nanoTime()-lastWaypointSend<1_100_000_000L){error="Wait a second before sending again";return;}
+            if(target==null){
+                ClientPlayNetworking.send(new SharePacket("",text));
+            }else{
+                if(!ClientPlayNetworking.canSend(DirectedShare.ID)){error="Update the relay for private sends.";return;}
+                if(!target.isEmpty()&&!detectedPlayers().containsKey(target)){error="Player is no longer online.";return;}
+                var recipients=target.isEmpty()?config.waypointFriends():
+                    new PlayerSync.Audience("Friends",Set.of(target.toLowerCase(Locale.ROOT)));
+                ClientPlayNetworking.send(new DirectedShare(recipients,text));
+            }
+            lastWaypointSend=System.nanoTime();
+            exchange.status="Sending…";
+            onClose();
+        }
+        @Override void drawPanel(Surface g){
+            heading(g,"Send · "+exchange.outgoing.name());
+            if(!directed){
+                middle(g,"Individual and friends-only sends",90,GOLD);
+                middle(g,"need a 1.17.3+ host or server.",105,MUTED);
+            }else{
+                if(rows.isEmpty())middle(g,query.isBlank()?"No eligible players listed":"No matching players",110,MUTED);
+                for(int i=0;i<PAGE&&page*PAGE+i<rows.size();i++){
+                    String id=rows.get(page*PAGE+i),alias=config.alias(id);
+                    int y=70+i*19,w=block-59;
+                    g.rect(left,top+y,w,17,i%2==0?0xcf111822:0xcf1e2b3b);
+                    g.icon(online.get(id),true,left+3,top+y+2,13);
+                    String tag=config.friend(id)?"Friend":"";
+                    write(g,fit(g,alias.isEmpty()?id:id+" · "+alias,w-26-g.measure(tag)),20,y+5,0xffffffff);
+                    write(g,tag,w-4-g.measure(tag),y+5,GOOD);
+                }
+                middle(g,(page+1)+" / "+pages(),170,GOLD);
+            }
+            if(error.isEmpty())middle(g,"Your dimension · Share with: "+config.get("audience"),192,MUTED);
+        }
+    }
     public static final class Exchange extends WayScreen {
         private final Manager manager;
         private final Waypoints.Mark outgoing;
@@ -473,12 +577,9 @@ public abstract static class WayScreen extends Screen {
                     preview=new Navigation.Share(store.dimension,outgoing);
                     String text=preview.text();
                     if(validStore()&&available(mc)){
-                        btn((block-158)/2,153,158,19,"Send waypoint","Send privately through the relay to your selected audience in this dimension. No chat message.",()->{
-                            if(!validStore()||!available(mc)||!store.all().contains(outgoing)){error="Location unavailable.";return;}
-                            if(System.nanoTime()-lastWaypointSend<1_100_000_000L){status="Wait a second before sending again";return;}
-                            lastWaypointSend=System.nanoTime();
-                            ClientPlayNetworking.send(new SharePacket("",text));
-                            status="Sending…";
+                        btn((block-158)/2,153,158,19,"Send waypoint","Choose recipients for this copy. No chat message.",()->{
+                            status="";
+                            @show@(new Recipients(this,text));
                         });
                     }
                     btn(block-166,206,68,19,"Copy","Copy the waypoint to your clipboard.",()->{@copy@;status="Copied";});

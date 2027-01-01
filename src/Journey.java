@@ -84,7 +84,7 @@ public final class Journey {
             if(mode.equals("Ignore")||(!mode.equals("Auto-save")&&pending.size()>=64))return;
             for(var queued:pending)if(queued.name().equals(m.name())&&close(queued,m))return;
             for(var seen:observed)if(seen.name().equals(m.name())&&close(seen,m))return;
-            if(saved(book,m))return;
+            if(book.ignoredDiscovery(m)||saved(book,m))return;
             if(observed.size()>=256)observed.removeFirst();
             observed.add(m);
             if(mode.equals("Auto-save"))automatic.add(m.grouped("Discovered"));
